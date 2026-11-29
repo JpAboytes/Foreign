@@ -122,8 +122,14 @@ export default {
     },
     updates: {
       url: "https://u.expo.dev/82b7e50c-dca6-4025-988a-090c649ce802",
+      // Explícito (son los valores por defecto): busca al cargar y nunca bloquea el arranque
+      // esperando un update; la política de descarga/recarga vive en services/updatesService.ts.
+      checkAutomatically: "ON_LOAD",
+      fallbackToCacheTimeout: 0,
     },
     extra: {
+      // Se fija al publicar: `EXPO_UPDATE_CRITICAL=1 eas update ...` fuerza recarga inmediata.
+      critical: process.env.EXPO_UPDATE_CRITICAL === "1",
       router: {
         origin: false,
       },

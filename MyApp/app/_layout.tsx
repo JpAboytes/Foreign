@@ -5,6 +5,7 @@ import { UserProvider } from '../context/UserContext';
 import { NotificationProvider } from '../context/NotificationContext';
 import { RaiteProvider } from '../context/RaiteContext';
 import ErrorState from '../components/common/ErrorState';
+import { useUpdatesOnForeground } from '../hooks/useUpdatesOnForeground';
 import { initMonitoring, captureError, wrapRoot } from '../services/monitoring';
 
 initMonitoring();
@@ -18,6 +19,7 @@ export function ErrorBoundary({ error, retry }: { error: Error; retry: () => Pro
 }
 
 function RootLayout() {
+  useUpdatesOnForeground();
   return (
     <NotificationProvider>
       <UserProvider>
