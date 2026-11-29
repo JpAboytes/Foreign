@@ -1,5 +1,6 @@
 import { supabase } from './supabase/client';
 import { excludeBlocked } from './moderationService';
+import { track } from './analyticsService';
 
 export interface ForumUser {
   id: string;
@@ -108,6 +109,7 @@ export const createQuestion = async (questionText: string, userId: string): Prom
     .select('id')
     .single();
   if (error) throw error;
+  void track('forum_question_created');
   return data.id;
 };
 

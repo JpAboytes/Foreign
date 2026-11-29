@@ -1,5 +1,6 @@
 import { supabase } from './supabase/client';
 import { uploadImageToSupabase } from './imageService';
+import { track } from './analyticsService';
 
 // Interfaces
 export interface Post {
@@ -143,7 +144,9 @@ export const createPostRecord = async (
 // Crear una nueva publicación (sube la imagen y guarda el post)
 export const createPost = async (postData: PostInput, imageUri: string): Promise<string> => {
   const imageUrl = await uploadPostImage(imageUri, postData.userId);
-  return await createPostRecord(postData.userId, postData.caption, imageUrl);
+  const id = await createPostRecord(postData.userId, postData.caption, imageUrl);
+  void track('post_created');
+  return id;
 };
 
 // Dar o quitar like. La notificación al autor la crea un trigger en la base de datos.

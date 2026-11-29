@@ -16,6 +16,36 @@ export type Database = {
   }
   public: {
     Tables: {
+      analytics_events: {
+        Row: {
+          app_version: string | null
+          created_at: string
+          id: number
+          name: string
+          platform: string | null
+          props: Json
+          user_id: string
+        }
+        Insert: {
+          app_version?: string | null
+          created_at?: string
+          id?: never
+          name: string
+          platform?: string | null
+          props?: Json
+          user_id?: string
+        }
+        Update: {
+          app_version?: string | null
+          created_at?: string
+          id?: never
+          name?: string
+          platform?: string | null
+          props?: Json
+          user_id?: string
+        }
+        Relationships: []
+      }
       blocks: {
         Row: {
           blocked_id: string
