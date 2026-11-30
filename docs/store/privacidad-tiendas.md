@@ -8,7 +8,8 @@ Estado: borrador derivado del código al 2026-11-28 (`MyApp/app.config.js`, `MyA
 - Permisos: ubicación solo en uso (`ACCESS_COARSE/FINE_LOCATION`, `NSLocationWhenInUse`); cámara; fotos (`READ_MEDIA_IMAGES`); notificaciones. Sin ubicación en segundo plano.
 - Ubicación: se lee en el dispositivo para centrar el mapa. `saveUserLocation` no persiste nada. Se guardan coordenadas solo si el usuario crea un lugar en el mapa (coordenadas del lugar) o una solicitud de raite (origen opcional y destino), y estas últimas son visibles solo para los amigos destinatarios (RLS). Al buscar lugares se envían coordenadas aproximadas y texto a Google Places (`googlePlacesService.ts`).
 - Sentry (`services/monitoring.ts`): `sendDefaultPii: false`, `tracesSampleRate: 0.1`; solo activo si hay DSN. Envía errores y diagnóstico (tipo de dispositivo y SO, versión de la app, trazas), no se establece identidad de usuario en el código revisado.
-- Sin SDK de analítica ni de publicidad; sin tracking entre apps (no se usa ATT).
+- Analítica propia (`services/analyticsService.ts`, tabla `analytics_events`, migración 22): eventos de uso (`screen_view` con ruta sin IDs, `post_created`, `forum_question_created`, `message_sent`, `report_submitted`) con plataforma y versión de la app, vinculados al `user_id` de la cuenta. Sin texto del usuario, IDs de contenido, ubicación ni identificadores de dispositivo; solo los admins pueden leerla; no se comparte con terceros ni se usa para tracking. Se borra con la cuenta (`on delete cascade`).
+- Sin SDK de analítica de terceros ni de publicidad; sin tracking entre apps (no se usa ATT).
 - Borrado de cuenta dentro de la app (Configuración) y por correo; borra perfil, contenido, mensajes, tokens y archivos.
 - Moderación: reportar, bloquear, cola de reportes para admin, aceptación de términos (fecha y versión).
 
@@ -28,7 +29,8 @@ Tracking: **No**. Ningún dato se usa para rastrear (no hay publicidad ni interc
 | Location: Coarse Location | Sí (solo cuando se publica un lugar o raite o se busca con Places) | Sí | No | Funcionalidad (mapa, recomendaciones cercanas, raites). Duda 1 |
 | Location: Precise Location | Sí (mismo caso; coordenadas exactas del GPS en raite/Places) | Sí | No | Funcionalidad. Duda 1 |
 | Diagnostics: Crash Data / Performance Data / Other Diagnostic Data | Sí (Sentry, si hay DSN) | No, mientras no se asocie identidad. Duda 2 | No | Análisis y funcionalidad de la app (detección y corrección de errores) |
-| Sensitive Info, Health, Financial, Contacts, Browsing/Search History, Purchases, Usage Data | No | n/a | n/a | n/a |
+| Usage Data: Product Interaction (Interacciones con la app) | Sí | Sí (ligada al `user_id`) | No | Analítica (uso de pantallas y acciones clave). No se usa para tracking ni se comparte con terceros |
+| Sensitive Info, Health, Financial, Contacts, Browsing/Search History, Purchases | No | n/a | n/a | n/a |
 
 Notas: Sign in with Apple y Google pueden aportar correo (posiblemente relay privado), nombre y foto, ya contemplados arriba. El contenido de usuario (fotos, publicaciones) es público para otros usuarios; Apple lo trata como "recolectado" igualmente.
 
@@ -52,6 +54,7 @@ Preguntas generales:
 | Messages: Other in-app messages | Sí | No | No | Funcionalidad |
 | App activity: Other user-generated content (publicaciones, foro, calificaciones, lugares, reportes) | Sí | No | Sí | Funcionalidad, Seguridad y prevención de fraude (moderación) |
 | App info and performance: Crash logs, Diagnostics | Sí (Sentry, si hay DSN) | No (proveedor de servicio) | No | Análisis |
+| App activity: App interactions (Interacciones con la app) | Sí | No | No | Análisis (analítica propia, vinculada a la cuenta; no se comparte con terceros ni se usa para publicidad) |
 | Device or other IDs (token push) | Sí | No (Expo/FCM/APNs como proveedores de servicio) | Sí (si se aceptan notificaciones) | Funcionalidad |
 | Financial info, Health, Contacts, Calendar, Audio, Files, Web browsing | No | n/a | n/a | n/a |
 

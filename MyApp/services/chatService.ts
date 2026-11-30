@@ -1,4 +1,5 @@
 import { supabase } from './supabase/client';
+import { track } from './analyticsService';
 import type { Mentor } from './mentorService';
 
 // Interfaces
@@ -312,7 +313,9 @@ export const getOrCreateDirectSession = async (userId: string, friendId: string)
 export const sendMessage = async (sessionId: string, senderId: string, text: string) => {
   const trimmed = text.trim();
   if (!trimmed) return;
-  return sendChatMessage(sessionId, senderId, trimmed);
+  const id = await sendChatMessage(sessionId, senderId, trimmed);
+  void track('message_sent');
+  return id;
 };
 
 // Mensajes en orden cronológico para la pantalla de chat, en tiempo real.
