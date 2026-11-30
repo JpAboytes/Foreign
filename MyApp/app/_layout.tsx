@@ -1,11 +1,12 @@
 // app/_layout.tsx
 import { useEffect } from 'react';
-import { Stack } from 'expo-router';
+import { Stack, usePathname } from 'expo-router';
 import { UserProvider } from '../context/UserContext';
 import { NotificationProvider } from '../context/NotificationContext';
 import { RaiteProvider } from '../context/RaiteContext';
 import ErrorState from '../components/common/ErrorState';
 import { useUpdatesOnForeground } from '../hooks/useUpdatesOnForeground';
+import { trackScreen } from '../services/analyticsService';
 import { initMonitoring, captureError, wrapRoot } from '../services/monitoring';
 
 initMonitoring();
@@ -18,12 +19,22 @@ export function ErrorBoundary({ error, retry }: { error: Error; retry: () => Pro
   return <ErrorState message="Algo salió mal. Intenta de nuevo." onRetry={retry} />;
 }
 
+/** Registra la pantalla actual (ruta sin IDs) en la analítica; no renderiza nada. */
+function ScreenTracker() {
+  const pathname = usePathname();
+  useEffect(() => {
+    void trackScreen(pathname);
+  }, [pathname]);
+  return null;
+}
+
 function RootLayout() {
   useUpdatesOnForeground();
   return (
     <NotificationProvider>
       <UserProvider>
         <RaiteProvider>
+          <ScreenTracker />
           <Stack screenOptions={{ headerShown: false }}>
             <Stack.Screen name="login" options={{ gestureEnabled: false }} />
             <Stack.Screen name="(drawer)" options={{ gestureEnabled: false }} />

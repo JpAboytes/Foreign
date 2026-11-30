@@ -1,4 +1,5 @@
 import { supabase } from './supabase/client';
+import { track } from './analyticsService';
 
 // Tipos de contenido que se pueden reportar (coincide con el check de public.reports).
 export type ReportTarget =
@@ -32,6 +33,7 @@ export const reportContent = async (
     .from('reports')
     .insert({ reporter_id: reporterId, target_type: targetType, target_id: targetId, reason: text });
   if (error) throw error;
+  void track('report_submitted', { target_type: targetType });
 };
 
 export const blockUser = async (blockerId: string, blockedId: string): Promise<void> => {
