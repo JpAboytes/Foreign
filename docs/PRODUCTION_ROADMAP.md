@@ -79,7 +79,8 @@ Definidos en `.claude/agents/`. El **tech-lead** orquesta y los demás ejecutan.
 - [ ] TestFlight + Play Internal Testing → cerrado → producción
 - [~] Fichas de las tiendas: textos, screenshots, clasificación por edad, Data Safety, cuenta demo
   - Borradores en `docs/store/` (2026-11-28): textos es-MX y en-US con conteos de caracteres, App Privacy y Data Safety, clasificación por edad, procedimiento de cuenta demo y checklist de assets (icono 1024 sin alfa: cumple). Pendiente: screenshots reales y feature graphic, URLs públicas (soporte, marketing, privacidad, borrado, términos), revisión y aprobación del dueño (dudas listadas en cada archivo), crear la cuenta demo y capturar todo en las consolas.
-- [ ] EAS Update en el canal `production` para hotfixes
+- [~] EAS Update en el canal `production` para hotfixes
+  - 2026-11-29 (rama `agents/2026-11-29-eas-update-check`): hecho `services/updatesService.ts` + hook `useUpdatesOnForeground` (verifica al arrancar y al volver a primer plano, throttle 15 min, descarga y aplica en el siguiente arranque en frío; recarga inmediata solo con `extra.critical`), `updates.checkAutomatically`/`fallbackToCacheTimeout` explícitos y `extra.critical` (vía `EXPO_UPDATE_CRITICAL=1`) en `app.config.js`, tests Jest y runbook `docs/release/eas-update.md`. Pendiente: projectId de Expo bloqueado (Fase 1), primera publicación y prueba en un build de preview.
 
 ## 4. Decisiones del dueño (2026-10-18)
 1. Bundle ID / package: **`mx.foreign.app`**; nombre visible "Foreign"; scheme `foreign`.
