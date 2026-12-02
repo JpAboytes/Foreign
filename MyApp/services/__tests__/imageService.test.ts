@@ -72,6 +72,10 @@ describe('processImage', () => {
     await processImage('u', { width: 500, quality: 0.3 });
     expect(mockManipulate).toHaveBeenCalledWith('u', [{ resize: { width: 500 } }], { compress: 0.3, format: 'jpeg' });
   });
+  it('respeta quality 0 (no la reemplaza por el valor por defecto)', async () => {
+    await processImage('u', { quality: 0 });
+    expect(mockManipulate).toHaveBeenCalledWith('u', [{ resize: { width: 1000 } }], { compress: 0, format: 'jpeg' });
+  });
   it('relanza el error del manipulador', async () => {
     const err = new Error('x');
     mockManipulate.mockRejectedValue(err);

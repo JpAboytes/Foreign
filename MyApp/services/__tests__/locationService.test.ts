@@ -141,18 +141,18 @@ describe('addMapLocation', () => {
 });
 
 describe('deleteMapLocation', () => {
-  it('devuelve true si borró la fila', async () => {
+  it('devuelve true si borró la fila y deja el permiso a la RLS (sin filtrar por autor)', async () => {
     mockResults.map_locations = { data: [{ id: 'l1' }], error: null };
-    expect(await deleteMapLocation('l1', 'u1')).toBe(true);
-    expect(mockCalls[0].args).toEqual([['delete'], ['eq', 'id', 'l1'], ['eq', 'created_by', 'u1'], ['select', 'id']]);
+    expect(await deleteMapLocation('l1')).toBe(true);
+    expect(mockCalls[0].args).toEqual([['delete'], ['eq', 'id', 'l1'], ['select', 'id']]);
   });
   it('devuelve false si no se borró nada (sin permisos)', async () => {
     mockResults.map_locations = { data: [], error: null };
-    expect(await deleteMapLocation('l1', 'u2')).toBe(false);
+    expect(await deleteMapLocation('l1')).toBe(false);
   });
   it('devuelve false si hay error', async () => {
     mockResults.map_locations = { data: null, error: { message: 'x' } };
-    expect(await deleteMapLocation('l1', 'u1')).toBe(false);
+    expect(await deleteMapLocation('l1')).toBe(false);
   });
 });
 
