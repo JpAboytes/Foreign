@@ -147,7 +147,7 @@ export function useMap(userId: string | null) {
     }
     
     try {
-      const success = await deleteMapLocation(locationId, userId);
+      const success = await deleteMapLocation(locationId);
       
       if (success) {
         // Actualizar lista de ubicaciones

@@ -39,7 +39,7 @@ export const processImage = async (
     const processed = await ImageManipulator.manipulateAsync(
       uri,
       [{ resize: { width: options.width || 1000 } }],
-      { compress: options.quality || 0.7, format: ImageManipulator.SaveFormat.JPEG }
+      { compress: options.quality ?? 0.7, format: ImageManipulator.SaveFormat.JPEG }
     );
     
     return processed.uri;

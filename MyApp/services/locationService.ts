@@ -141,16 +141,14 @@ export const addMapLocation = async (
 };
 
 // Eliminar una ubicación del mapa (RLS solo permite al autor o a un admin)
-export const deleteMapLocation = async (
-  locationId: string,
-  userId: string
-): Promise<boolean> => {
+// La RLS (`map_locations_delete_own_or_admin`) decide quién puede borrar:
+// el autor o un admin. Si no hay permiso, el delete no afecta filas.
+export const deleteMapLocation = async (locationId: string): Promise<boolean> => {
   try {
     const { data, error } = await supabase
       .from('map_locations')
       .delete()
       .eq('id', locationId)
-      .eq('created_by', userId)
       .select('id');
     if (error) throw error;
     if (!data || data.length === 0) {

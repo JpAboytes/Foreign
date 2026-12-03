@@ -18,7 +18,12 @@ export class GooglePlacesService {
           key: this.apiKey,
         },
       });
-      return response.data.results;
+      const { status, results, error_message } = response.data ?? {};
+      if (status === 'ZERO_RESULTS') return [];
+      if (status !== 'OK') {
+        throw new Error(`Google Places respondió ${status ?? 'sin estado'}${error_message ? `: ${error_message}` : ''}`);
+      }
+      return results ?? [];
     } catch (error) {
       console.error('Error fetching places:', error);
       throw error;
