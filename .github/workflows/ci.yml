@@ -30,3 +30,18 @@ jobs:
         run: npx --yes expo-doctor@1.21.6
       - name: Tests
         run: npx jest --watchAll=false
+
+  db-tests:
+    # Pruebas pgTAP de RLS (supabase/tests/database/*.test.sql) sobre una base nueva con todas las migraciones.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          # Versión fijada; la misma que se usa en local (ver supabase/tests/README.md).
+          version: 2.122.1
+      - name: Iniciar Postgres local (aplica las migraciones)
+        run: supabase db start
+      - name: Pruebas pgTAP
+        run: supabase test db

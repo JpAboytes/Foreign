@@ -1,0 +1,54 @@
+# Configuración SOLO para desarrollo local y CI (`supabase start`, `supabase db start`, `supabase test db`).
+# No se envía al proyecto remoto (zoidnphuqxuvocoelrfj) y no contiene secretos.
+# CLI fijada en .github/workflows/ci.yml (supabase 2.122.1).
+project_id = "foreign"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db]
+port = 54322
+shadow_port = 54320
+major_version = 17
+
+[db.migrations]
+enabled = true
+
+# Sin seed.sql: las pruebas crean sus propios datos.
+[db.seed]
+enabled = false
+
+[realtime]
+enabled = true
+
+[storage]
+enabled = true
+file_size_limit = "50MiB"
+
+[auth]
+enabled = true
+site_url = "http://127.0.0.1:3000"
+additional_redirect_urls = ["foreign://"]
+jwt_expiry = 3600
+enable_signup = true
+
+[auth.email]
+enable_signup = true
+enable_confirmations = false
+
+# Servicios que las pruebas no necesitan (más rápido en CI).
+[studio]
+enabled = false
+
+[local_smtp]
+enabled = false
+
+[analytics]
+enabled = false
+
+[edge_runtime]
+enabled = false
