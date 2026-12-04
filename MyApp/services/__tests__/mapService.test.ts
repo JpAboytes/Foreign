@@ -31,6 +31,7 @@ jest.mock('../supabase/client', () => {
 });
 jest.mock('../imageService', () => ({ uploadImageToSupabase: jest.fn() }));
 
+import { ObjectionableContentError } from '../../utils/contentFilter';
 import { createLocation, getAllLocations, getLocationsByType, getFriendsLocations } from '../mapService';
 
 const row = {
@@ -103,5 +104,23 @@ describe('mapService', () => {
       createLocation('u1', { title: 'a', description: '', coords: { latitude: 1, longitude: 2 }, types: [], rating: 3 })
     ).rejects.toThrow('boom');
     expect(mockDeleteEq).toHaveBeenCalledWith('id', 'new-id');
+  });
+});
+
+describe('mapService: filtro de contenido', () => {
+  const base = { coords: { latitude: 1, longitude: 2 }, types: ['favoritos'], rating: 5 };
+
+  it('createLocation rechaza título ofensivo y no inserta', async () => {
+    await expect(createLocation('u1', { ...base, title: 'Bar de putos', description: '' })).rejects.toBeInstanceOf(
+      ObjectionableContentError
+    );
+    expect(mockInsertSingle).not.toHaveBeenCalled();
+  });
+
+  it('createLocation rechaza descripción ofensiva y no inserta', async () => {
+    await expect(createLocation('u1', { ...base, title: 'Cafe', description: 'dueño pendejo' })).rejects.toThrow(
+      'Tu texto contiene lenguaje ofensivo'
+    );
+    expect(mockInsertSingle).not.toHaveBeenCalled();
   });
 });

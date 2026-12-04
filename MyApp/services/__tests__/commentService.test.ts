@@ -24,6 +24,7 @@ jest.mock('../supabase/client', () => {
 });
 
 const callsOf = (m: string) => mockCalls.filter((c) => c.m === m).map((c) => c.a);
+import { ObjectionableContentError } from '../../utils/contentFilter';
 import { getPostComments, addComment, deleteComment } from '../commentService';
 
 const crow = (id: string, uid: string, over: any = {}) => ({
@@ -98,5 +99,23 @@ describe('commentService', () => {
   it('deleteComment lanza si hay error', async () => {
     mockResult = { data: null, error: { message: 'rls' } };
     await expect(deleteComment('p1', 'c1')).rejects.toEqual({ message: 'rls' });
+  });
+});
+
+describe('commentService: filtro de contenido', () => {
+  const user = { id: 'u1', name: 'Ana', image: null };
+  beforeEach(() => {
+    mockResult = { data: { id: 'c9' }, error: null };
+    mockCalls.length = 0;
+  });
+
+  it('addComment rechaza texto ofensivo y no inserta', async () => {
+    await expect(addComment('p1', { text: 'qué culero', user })).rejects.toBeInstanceOf(ObjectionableContentError);
+    expect(callsOf('insert')).toHaveLength(0);
+  });
+
+  it('addComment acepta texto limpio', async () => {
+    await expect(addComment('p1', { text: 'Excelente computadora', user })).resolves.toBe('c9');
+    expect(callsOf('insert')).toHaveLength(1);
   });
 });

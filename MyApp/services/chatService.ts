@@ -1,5 +1,6 @@
 import { supabase } from './supabase/client';
 import { track } from './analyticsService';
+import { assertCleanContent } from '../utils/contentFilter';
 import type { Mentor } from './mentorService';
 
 // Interfaces
@@ -178,6 +179,7 @@ export const startChatSession = async (
   mentorId: string,
   initialMessage: string
 ): Promise<string> => {
+  assertCleanContent(initialMessage); // antes de crear la sesión
   try {
     const { data: existing, error: findError } = await supabase
       .from('chat_sessions')
@@ -242,6 +244,7 @@ export const getChatMessages = (sessionId: string, callback: (messages: ChatMess
 
 // Enviar mensaje y actualizar la última actividad de la sesión.
 export const sendChatMessage = async (sessionId: string, senderId: string, text: string): Promise<string> => {
+  assertCleanContent(text);
   try {
     const { data, error } = await supabase
       .from('messages')

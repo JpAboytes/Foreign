@@ -4,6 +4,7 @@ jest.mock('../supabase/client', () => ({
   supabase: require('../../test-utils/supabaseMock').sharedMock.client,
 }));
 
+import { ObjectionableContentError } from '../../utils/contentFilter';
 import {
   startChatSession,
   sendChatMessage,
@@ -127,5 +128,28 @@ describe('chatService', () => {
   it('findDirectSession devuelve null si no hay sesión', async () => {
     mock.queue('chat_sessions', null);
     expect(await findDirectSession('a', 'b')).toBeNull();
+  });
+});
+
+describe('chatService: filtro de contenido', () => {
+  const inserts = () => mock.calls.filter((c) => c.ops.some(([o]) => o === 'insert'));
+
+  it('sendChatMessage rechaza texto ofensivo y no inserta ni actualiza', async () => {
+    await expect(sendChatMessage('s1', 'u1', 'vete a la verga')).rejects.toBeInstanceOf(ObjectionableContentError);
+    expect(mock.calls).toHaveLength(0);
+  });
+
+  it('startChatSession rechaza el primer mensaje ofensivo antes de crear la sesión', async () => {
+    await expect(startChatSession('stu', 'men', 'hijo de puta')).rejects.toThrow(
+      'Tu texto contiene lenguaje ofensivo. Edítalo antes de publicarlo.'
+    );
+    expect(mock.calls).toHaveLength(0);
+  });
+
+  it('sendChatMessage envía texto limpio', async () => {
+    mock.queue('messages', { id: 'm1' });
+    mock.queue('chat_sessions', null);
+    await expect(sendChatMessage('s1', 'u1', 'Nos vemos en la computadora')).resolves.toBe('m1');
+    expect(inserts()).toHaveLength(1);
   });
 });

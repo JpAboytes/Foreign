@@ -1,6 +1,7 @@
 import { supabase } from './supabase/client';
 import { excludeBlocked } from './moderationService';
 import { track } from './analyticsService';
+import { assertCleanContent } from '../utils/contentFilter';
 
 export interface ForumUser {
   id: string;
@@ -103,6 +104,7 @@ export const getQuestions = async (blockedIds: string[] = []): Promise<ForumQues
 
 // Crear una nueva pregunta
 export const createQuestion = async (questionText: string, userId: string): Promise<string> => {
+  assertCleanContent(questionText);
   const { data, error } = await supabase
     .from('forum_questions')
     .insert({ title: questionText.trim(), user_id: userId })
@@ -156,6 +158,7 @@ export const getAnswer = async (answerId: string, currentUserId?: string): Promi
 
 // Crear una respuesta. La notificación al autor de la pregunta la crea un trigger.
 export const createAnswer = async (questionId: string, answerText: string, userId: string): Promise<string> => {
+  assertCleanContent(answerText);
   const { data, error } = await supabase
     .from('forum_answers')
     .insert({ question_id: questionId, content: answerText.trim(), user_id: userId })
@@ -194,6 +197,7 @@ export const getAnswerComments = async (answerId: string, blockedIds: string[] =
 
 // Comentar una respuesta. La notificación al autor de la respuesta la crea un trigger.
 export const addAnswerComment = async (answerId: string, content: string, userId: string): Promise<string> => {
+  assertCleanContent(content);
   const { data, error } = await supabase
     .from('forum_answer_comments')
     .insert({ answer_id: answerId, content: content.trim(), user_id: userId })

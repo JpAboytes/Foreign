@@ -22,6 +22,7 @@ import * as ImagePicker from 'expo-image-picker';
 import * as ImageManipulator from 'expo-image-manipulator';
 import { uploadProfileImage } from '../../services/imageService';
 import { updateUserProfile } from '../../services/profileService';
+import { ObjectionableContentError } from '../../utils/contentFilter';
 import { Ionicons } from '@expo/vector-icons'; // Added Ionicons
 
 // Default image asset (optional, but good practice)
@@ -123,6 +124,10 @@ export default function EditProfileScreen() {
             Alert.alert("Éxito", "Perfil actualizado correctamente.");
             router.back();
         } catch (error) {
+            if (error instanceof ObjectionableContentError) {
+                Alert.alert("Contenido no permitido", error.message);
+                return;
+            }
             console.error("Error updating profile: ", error);
             Alert.alert("Error", "No se pudo guardar el perfil.");
         } finally {

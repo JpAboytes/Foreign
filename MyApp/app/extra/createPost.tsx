@@ -8,6 +8,7 @@ import { createPostRecord, uploadPostImage } from '../../services/postService';
 import { useUser } from '../../context/UserContext';
 import { useRouter } from 'expo-router';
 import { Dimensions } from 'react-native';
+import { ObjectionableContentError } from '../../utils/contentFilter';
 import MaxWidthContainer from '../../components/MaxWidthContainer';
 
 
@@ -36,6 +37,10 @@ export default function createPost() {
       Alert.alert("✅ Publicación guardada");
       router.replace('/(drawer)/(tabs)/feed');
     } catch (error) {
+      if (error instanceof ObjectionableContentError) {
+        Alert.alert("Contenido no permitido", error.message);
+        return;
+      }
       console.error("❌ Error al guardar post:", error);
       Alert.alert("Error", "No se pudo guardar la publicación.");
     }

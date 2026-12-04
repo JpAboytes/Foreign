@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { supabase } from './supabase/client';
+import { assertCleanContent } from '../utils/contentFilter';
 import type { Tables, TablesUpdate } from '../types/supabase';
 
 // Interfaces
@@ -55,6 +56,10 @@ export const createOrUpdateUserProfile = async (
   if (!profileData) return;
   const update = profileToUpdate(profileData);
   if (Object.keys(update).length === 0) return;
+  assertCleanContent(update.name);
+  assertCleanContent(update.origin);
+  assertCleanContent(update.university);
+  (update.interests ?? []).forEach((interest) => assertCleanContent(interest));
 
   const { error } = await supabase.from('profiles').update(update).eq('id', userId);
   if (error) {

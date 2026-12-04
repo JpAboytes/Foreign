@@ -1,4 +1,6 @@
 import { useState, useEffect } from 'react';
+import { Alert } from 'react-native';
+import { ObjectionableContentError } from '../utils/contentFilter';
 import {
   getPostComments,
   addComment,
@@ -67,6 +69,10 @@ export function useComments(postId: string | null, currentUser: UserProfile | nu
       
       setNewComment('');
     } catch (error) {
+      if (error instanceof ObjectionableContentError) {
+        Alert.alert('Contenido no permitido', error.message);
+        return;
+      }
       console.error('Error adding comment:', error);
     }
   };

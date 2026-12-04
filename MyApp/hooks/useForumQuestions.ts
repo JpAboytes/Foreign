@@ -1,4 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
+import { Alert } from 'react-native';
+import { ObjectionableContentError } from '../utils/contentFilter';
 import { getBlockedIds } from '../services/moderationService';
 import { getQuestions, createQuestion, ForumQuestion } from '../services/forumService';
 
@@ -34,6 +36,10 @@ export function useForumQuestions(userId?: string | null) {
       await loadQuestions();
       return id;
     } catch (error) {
+      if (error instanceof ObjectionableContentError) {
+        Alert.alert('Contenido no permitido', error.message);
+        return null;
+      }
       console.error('Error al crear pregunta:', error);
       return null;
     }

@@ -1,6 +1,7 @@
 import { supabase } from './supabase/client';
 import { uploadImageToSupabase } from './imageService';
 import { track } from './analyticsService';
+import { assertCleanContent } from '../utils/contentFilter';
 
 // Interfaces
 export interface Post {
@@ -129,6 +130,7 @@ export const createPostRecord = async (
   caption: string,
   imageUrl: string
 ): Promise<string> => {
+  assertCleanContent(caption);
   const { data, error } = await supabase
     .from('posts')
     .insert({ user_id: userId, caption, image_url: imageUrl })
@@ -143,6 +145,7 @@ export const createPostRecord = async (
 
 // Crear una nueva publicación (sube la imagen y guarda el post)
 export const createPost = async (postData: PostInput, imageUri: string): Promise<string> => {
+  assertCleanContent(postData.caption); // antes de subir la imagen
   const imageUrl = await uploadPostImage(imageUri, postData.userId);
   const id = await createPostRecord(postData.userId, postData.caption, imageUrl);
   void track('post_created');

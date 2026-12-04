@@ -1,4 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
+import { Alert } from 'react-native';
+import { ObjectionableContentError } from '../utils/contentFilter';
 import { 
   getReceivedChatSessions, 
   getSentChatSessions,
@@ -81,6 +83,10 @@ export function useChats(userId: string, isMentor: boolean) {
       await sendChatMessage(activeSession.id, userId, newMessage.trim());
       setNewMessage('');
     } catch (error) {
+      if (error instanceof ObjectionableContentError) {
+        Alert.alert('Contenido no permitido', error.message);
+        return;
+      }
       console.error('Error enviando mensaje:', error);
     }
   };
@@ -93,6 +99,10 @@ export function useChats(userId: string, isMentor: boolean) {
       const sessionId = await startChatSession(userId, mentorId, initialMessage.trim());
       return sessionId;
     } catch (error) {
+      if (error instanceof ObjectionableContentError) {
+        Alert.alert('Contenido no permitido', error.message);
+        return null;
+      }
       console.error('Error iniciando chat:', error);
       return null;
     }

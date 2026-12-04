@@ -16,6 +16,7 @@ jest.mock('../supabase/client', () => ({
   },
 }));
 
+import { ObjectionableContentError } from '../../utils/contentFilter';
 import { registerWithEmail, acceptTerms, TERMS_VERSION } from '../auth';
 
 describe('aceptación de términos', () => {
@@ -27,6 +28,13 @@ describe('aceptación de términos', () => {
 
   it('registerWithEmail rechaza el registro sin aceptar los términos y no llama a Supabase', async () => {
     await expect(registerWithEmail('a@b.mx', 'secreto1', { name: 'Ana' })).rejects.toThrow(/Términos y Condiciones/);
+    expect(mockSignUp).not.toHaveBeenCalled();
+  });
+
+  it('registerWithEmail rechaza un nombre ofensivo y no llama a Supabase', async () => {
+    await expect(registerWithEmail('a@b.mx', 'secreto1', { name: 'Puto el que lo lea' }, true)).rejects.toBeInstanceOf(
+      ObjectionableContentError
+    );
     expect(mockSignUp).not.toHaveBeenCalled();
   });
 

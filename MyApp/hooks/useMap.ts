@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import * as Location from 'expo-location';
+import { ObjectionableContentError } from '../utils/contentFilter';
 import { 
   getCurrentLocation, 
   getMapLocations, 
@@ -134,7 +135,7 @@ export function useMap(userId: string | null) {
       return null;
     } catch (err) {
       console.error('Error agregando ubicación:', err);
-      setError('No se pudo agregar la ubicación');
+      setError(err instanceof ObjectionableContentError ? err.message : 'No se pudo agregar la ubicación');
       return null;
     }
   };
