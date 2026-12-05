@@ -4,6 +4,11 @@
 D (sin relación con A/B) y C (admin vía `user_roles`). Verifica comportamiento (quién lee o escribe qué),
 no nombres de políticas, así que pasa con o sin `20261114000020_merge_permissive_policies.sql`.
 
+`supabase/tests/database/content_filter.test.sql` prueba el filtro de contenido del servidor
+(`20261205000023_content_filter_server.sql`): la función `private.contains_objectionable_content` (ofensivos con
+acentos, leetspeak, letras repetidas, separadores, plurales y frases; limpios y falsos positivos como «computadora»
+o «Culiacán»), los triggers `content_filter_check` de cada tabla y que `authenticated` no pueda leer la lista.
+
 ## Correr en local
 
 ```bash

@@ -170,3 +170,20 @@ export const maskObjectionableContent = (text: string): string => {
 export const assertCleanContent = (text: string | null | undefined): void => {
   if (text && containsObjectionableContent(text)) throw new ObjectionableContentError();
 };
+
+/**
+ * ¿Es el error del trigger de Postgres (20261205000023_content_filter_server.sql)? PostgREST lo devuelve
+ * con code 'P0001' y hint 'objectionable_content'.
+ */
+export const isServerObjectionableContentError = (error: unknown): boolean => {
+  if (!error || typeof error !== 'object') return false;
+  const e = error as { code?: unknown; hint?: unknown; message?: unknown };
+  return (
+    e.hint === 'objectionable_content' ||
+    (e.code === 'P0001' && typeof e.message === 'string' && e.message === OBJECTIONABLE_CONTENT_MESSAGE)
+  );
+};
+
+/** Convierte el rechazo del servidor en `ObjectionableContentError`; cualquier otro error se devuelve igual. */
+export const mapServerContentError = <E>(error: E): E | ObjectionableContentError =>
+  isServerObjectionableContentError(error) ? new ObjectionableContentError() : error;
