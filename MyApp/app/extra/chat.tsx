@@ -19,6 +19,7 @@ import {
 } from '../../services/chatService';
 import { excludeBlocked } from '../../services/moderationService';
 import { markChatNotificationsRead } from '../../services/notificationService';
+import { ObjectionableContentError } from '../../utils/contentFilter';
 import { useModeration } from '../../hooks/useModeration';
 import { useBlockedIds } from '../../hooks/useBlockedIds';
 import MaxWidthContainer from '../../components/MaxWidthContainer';
@@ -78,6 +79,10 @@ export default function ChatScreen() {
     } catch (error) {
       console.error('Error enviando mensaje:', error);
       setInput(text);
+      if (error instanceof ObjectionableContentError) {
+        Alert.alert('Contenido no permitido', error.message);
+        return;
+      }
       // 42501: la RLS rechazó el mensaje (hay un bloqueo entre los dos usuarios).
       const blocked = (error as { code?: string })?.code === '42501';
       Alert.alert(

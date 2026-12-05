@@ -1,4 +1,5 @@
 import { supabase } from './supabase/client';
+import { assertCleanContent } from '../utils/contentFilter';
 import { uploadImageToSupabase } from './imageService';
 import type { Tables } from '../types/supabase';
 
@@ -70,6 +71,8 @@ export const createLocation = async (
   userId: string,
   location: CreateLocationInput
 ): Promise<string> => {
+  assertCleanContent(location.title);
+  assertCleanContent(location.description); // antes de subir imágenes
   try {
     const imageUrls =
       location.images && location.images.length > 0

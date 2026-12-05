@@ -31,8 +31,9 @@ export default function ForumScreen() {
   const handleAddQuestion = async () => {
     if (!questionText.trim() || !user) return;
 
-    await addQuestion(questionText, user.id);
-    setQuestionText('');
+    const id = await addQuestion(questionText, user.id);
+    // Si falla (p. ej. lenguaje ofensivo) se conserva el texto para editarlo.
+    if (id) setQuestionText('');
   };
 
   const navigateToQuestionDetail = (question: ForumQuestion) => {

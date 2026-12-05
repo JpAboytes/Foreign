@@ -27,6 +27,7 @@ const callsOf = (m: string) => mockCalls.filter((c) => c.m === m).map((c) => c.a
 const mockTrack = jest.fn<(...a: any[]) => Promise<void>>();
 jest.mock('../analyticsService', () => ({ track: (...a: any[]) => mockTrack(...a) }));
 
+import { ObjectionableContentError } from '../../utils/contentFilter';
 import {
   getQuestions,
   createQuestion,
@@ -258,6 +259,37 @@ describe('forumService', () => {
     it('addAnswerComment lanza en error', async () => {
       mockResult = { data: null, error: err };
       await expect(addAnswerComment('a1', 'x', 'u1')).rejects.toEqual(err);
+    });
+  });
+
+  describe('filtro de contenido', () => {
+    beforeEach(() => {
+      mockResult = { data: { id: 'new' }, error: null };
+    });
+
+    it('createQuestion rechaza texto ofensivo, no inserta ni registra analítica', async () => {
+      await expect(createQuestion('¿Dónde hay putas?', 'u1')).rejects.toBeInstanceOf(ObjectionableContentError);
+      expect(callsOf('insert')).toHaveLength(0);
+      expect(mockTrack).not.toHaveBeenCalled();
+    });
+
+    it('createAnswer rechaza texto ofensivo y no inserta', async () => {
+      await expect(createAnswer('q1', 'eres un imbécil', 'u1')).rejects.toBeInstanceOf(ObjectionableContentError);
+      expect(callsOf('insert')).toHaveLength(0);
+    });
+
+    it('addAnswerComment rechaza texto ofensivo y no inserta', async () => {
+      await expect(addAnswerComment('a1', 'te voy a matar', 'u1')).rejects.toThrow(
+        'Tu texto contiene lenguaje ofensivo. Edítalo antes de publicarlo.'
+      );
+      expect(callsOf('insert')).toHaveLength(0);
+    });
+
+    it('con texto limpio las tres funciones insertan', async () => {
+      await createQuestion('¿Hay disputa por la renta?', 'u1');
+      await createAnswer('q1', 'Revisa tu contrato', 'u1');
+      await addAnswerComment('a1', 'Gracias', 'u1');
+      expect(callsOf('insert')).toHaveLength(3);
     });
   });
 });

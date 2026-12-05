@@ -30,6 +30,7 @@ jest.mock('../supabase/client', () => ({
   },
 }));
 
+import { ObjectionableContentError } from '../../utils/contentFilter';
 import {
   getCurrentLocation, saveUserLocation, getMapLocations, addMapLocation, deleteMapLocation,
   getAddressFromCoordinates, searchLocation, calculateDistance,
@@ -199,5 +200,16 @@ describe('calculateDistance', () => {
     const d = calculateDistance(19.4326, -99.1332, 25.6866, -100.3161);
     expect(d).toBeGreaterThan(690);
     expect(d).toBeLessThan(720);
+  });
+});
+
+describe('addMapLocation: filtro de contenido', () => {
+  const loc = { title: 'Taquería', coordinates: { latitude: 1, longitude: 2 }, type: 'restaurant' as const };
+  it('rechaza título o descripción ofensivos (lanza, no devuelve null) y no inserta', async () => {
+    await expect(addMapLocation({ ...loc, title: 'puta madre' }, 'u1')).rejects.toBeInstanceOf(ObjectionableContentError);
+    await expect(addMapLocation({ ...loc, description: 'fuck this' }, 'u1')).rejects.toBeInstanceOf(
+      ObjectionableContentError
+    );
+    expect(mockCalls).toHaveLength(0);
   });
 });

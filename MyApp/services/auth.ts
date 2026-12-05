@@ -4,6 +4,7 @@ import * as Crypto from 'expo-crypto';
 import type { AuthError, User } from '@supabase/supabase-js';
 import { supabase } from './supabase/client';
 import { unregisterPushToken } from './pushService';
+import { assertCleanContent } from '../utils/contentFilter';
 
 export type AuthUser = User;
 
@@ -73,6 +74,10 @@ export const registerWithEmail = async (
   if (!acceptedTerms) {
     throw new Error('Debes aceptar los Términos y Condiciones para crear tu cuenta.');
   }
+  assertCleanContent(profileData.name);
+  assertCleanContent(profileData.origin);
+  assertCleanContent(profileData.university);
+  (profileData.interests ?? []).forEach((interest) => assertCleanContent(interest));
   const { data, error } = await supabase.auth.signUp({
     email,
     password,

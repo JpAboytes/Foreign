@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Alert } from 'react-native';
 import { UserProfile } from '../services/userService';
+import { ObjectionableContentError } from '../utils/contentFilter';
 import { 
   getUserProfileById, 
   updateUserProfile, 
@@ -73,6 +74,10 @@ export function useProfile(userId: string, currentUserId: string | null) {
       setEditing(false);
       Alert.alert('Éxito', 'Perfil actualizado correctamente');
     } catch (error) {
+      if (error instanceof ObjectionableContentError) {
+        Alert.alert('Contenido no permitido', error.message);
+        return;
+      }
       console.error('Error actualizando perfil:', error);
       Alert.alert('Error', 'No se pudo actualizar el perfil');
     }

@@ -29,6 +29,7 @@ jest.mock('../supabase/client', () => ({
   },
 }));
 
+import { ObjectionableContentError } from '../../utils/contentFilter';
 import {
   profileFromRow, profileToUpdate, createOrUpdateUserProfile, getUserProfile,
   saveProfileToStorage, getProfileFromStorage, isUserAdmin,
@@ -146,5 +147,21 @@ describe('isUserAdmin', () => {
   it('devuelve false si la RPC falla', async () => {
     mockRpc.mockResolvedValue({ data: null, error: new Error('x') });
     expect(await isUserAdmin()).toBe(false);
+  });
+});
+
+describe('createOrUpdateUserProfile: filtro de contenido', () => {
+  it.each([
+    ['nombre', { name: 'Don Pendejo' }],
+    ['origen', { origin: 'la verga' }],
+    ['intereses', { interests: ['música', 'putas'] }],
+  ])('rechaza %s ofensivo y no actualiza', async (_label, data) => {
+    await expect(createOrUpdateUserProfile('u1', data as any)).rejects.toBeInstanceOf(ObjectionableContentError);
+    expect(mockCalls).toHaveLength(0);
+  });
+
+  it('acepta un perfil limpio', async () => {
+    await createOrUpdateUserProfile('u1', { name: 'Ana', origin: 'Culiacán', interests: ['música'] });
+    expect(mockCalls.length).toBeGreaterThan(0);
   });
 });

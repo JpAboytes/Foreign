@@ -1,5 +1,6 @@
 import { supabase } from './supabase/client';
 import { excludeBlocked } from './moderationService';
+import { assertCleanContent } from '../utils/contentFilter';
 
 // Interfaces
 export interface Comment {
@@ -53,6 +54,7 @@ export const addComment = async (
   postId: string,
   comment: Omit<Comment, 'id' | 'created_at'>
 ): Promise<string> => {
+  assertCleanContent(comment.text);
   const { data, error } = await supabase
     .from('comments')
     .insert({ post_id: postId, user_id: comment.user.id, text: comment.text })

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { View, Text, FlatList, TouchableOpacity, StyleSheet, TextInput, ActivityIndicator, RefreshControl } from 'react-native';
+import { View, Text, FlatList, TouchableOpacity, StyleSheet, TextInput, ActivityIndicator, RefreshControl, Alert } from 'react-native';
 import { Image } from 'expo-image';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -8,6 +8,7 @@ import ModerationActions from '../../components/moderation/ModerationActions';
 import { getBlockedIds } from '../../services/moderationService';
 import { ForumAnswer, ForumComment, addAnswerComment, getAnswer, getAnswerComments, toggleAnswerLike } from '../../services/forumService';
 import { formatTimeAgo } from '../../utils/formatters';
+import { ObjectionableContentError } from '../../utils/contentFilter';
 
 export default function AnswerDetailScreen() {
   const router = useRouter();
@@ -67,6 +68,10 @@ export default function AnswerDetailScreen() {
       setNewComment('');
       await loadComments();
     } catch (error) {
+      if (error instanceof ObjectionableContentError) {
+        Alert.alert('Contenido no permitido', error.message);
+        return;
+      }
       console.error("Error al añadir comentario:", error);
     }
   };

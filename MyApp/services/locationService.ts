@@ -1,4 +1,5 @@
 import { supabase } from './supabase/client';
+import { assertCleanContent } from '../utils/contentFilter';
 import type { Tables } from '../types/supabase';
 import * as Location from 'expo-location';
 
@@ -111,6 +112,8 @@ export const addMapLocation = async (
   location: Omit<MapLocation, 'id' | 'createdAt'>,
   userId: string
 ): Promise<string | null> => {
+  assertCleanContent(location.title);
+  assertCleanContent(location.description);
   try {
     const { data, error } = await supabase
       .from('map_locations')

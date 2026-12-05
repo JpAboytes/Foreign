@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, FlatList, StyleSheet, ActivityIndicator, RefreshControl } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, FlatList, StyleSheet, ActivityIndicator, RefreshControl, Alert } from 'react-native';
 import { Image } from 'expo-image';
 import { useRouter, useLocalSearchParams, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -8,6 +8,7 @@ import ModerationActions from '../../components/moderation/ModerationActions';
 import { getBlockedIds } from '../../services/moderationService';
 import { ForumAnswer, ForumQuestion, createAnswer, getAnswers, getQuestionDetail } from '../../services/forumService';
 import { formatTimeAgo } from '../../utils/formatters';
+import { ObjectionableContentError } from '../../utils/contentFilter';
 
 export default function QuestionDetailScreen() {
   const router = useRouter();
@@ -65,6 +66,10 @@ export default function QuestionDetailScreen() {
       setNewAnswer('');
       await loadAnswers();
     } catch (error) {
+      if (error instanceof ObjectionableContentError) {
+        Alert.alert('Contenido no permitido', error.message);
+        return;
+      }
       console.error('Error al enviar respuesta:', error);
     }
   };

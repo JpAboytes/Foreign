@@ -29,6 +29,7 @@ jest.mock('../imageService', () => ({ uploadImageToSupabase: (...a: any[]) => mo
 const mockTrack = jest.fn<(...a: any[]) => Promise<void>>();
 jest.mock('../analyticsService', () => ({ track: (...a: any[]) => mockTrack(...a) }));
 
+import { ObjectionableContentError } from '../../utils/contentFilter';
 import {
   getPostsWithUserData,
   getAllPosts,
@@ -222,5 +223,33 @@ describe('postService', () => {
       mockResult = { data: null, error: { message: 'rls' } };
       await expect(deletePost('p1')).rejects.toEqual({ message: 'rls' });
     });
+  });
+});
+
+describe('postService: filtro de contenido', () => {
+  beforeEach(() => {
+    mockResult = { data: { id: 'new' }, error: null };
+    mockCalls.length = 0;
+    mockUpload.mockReset();
+    mockTrack.mockReset();
+  });
+
+  it('createPostRecord rechaza un pie ofensivo y no inserta', async () => {
+    await expect(createPostRecord('u1', 'eres un pendejo', 'i')).rejects.toBeInstanceOf(ObjectionableContentError);
+    expect(callsOf('insert')).toHaveLength(0);
+  });
+
+  it('createPost rechaza un pie ofensivo antes de subir la imagen y sin analítica', async () => {
+    await expect(createPost({ image: '', caption: 'p3nd3j0', userId: 'u1' }, 'file:///a.jpg')).rejects.toThrow(
+      'Tu texto contiene lenguaje ofensivo. Edítalo antes de publicarlo.'
+    );
+    expect(mockUpload).not.toHaveBeenCalled();
+    expect(callsOf('insert')).toHaveLength(0);
+    expect(mockTrack).not.toHaveBeenCalled();
+  });
+
+  it('createPostRecord sigue funcionando con texto limpio', async () => {
+    await expect(createPostRecord('u1', 'Disfrutando Culiacán', 'i')).resolves.toBe('new');
+    expect(callsOf('insert')).toHaveLength(1);
   });
 });
