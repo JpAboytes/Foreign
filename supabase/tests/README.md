@@ -7,9 +7,21 @@ no nombres de políticas, así que pasa con o sin `20261114000020_merge_permissi
 ## Correr en local
 
 ```bash
-supabase start
-supabase test db        # aplica las migraciones y corre todo supabase/tests/database/*.test.sql
+npx supabase@2.122.1 db start   # solo Postgres; aplica supabase/migrations/ en una base nueva
+npx supabase@2.122.1 test db    # corre todo supabase/tests/database/*.test.sql (pgTAP)
+npx supabase@2.122.1 stop --no-backup
 ```
+
+Requiere Docker. La configuración local está en `supabase/config.toml` (solo local/CI, sin secretos;
+desactiva studio, correo, analytics y edge runtime porque las pruebas no los usan).
+
+## CI
+
+El job `db-tests` de `.github/workflows/ci.yml` corre en cada PR y en `main`: instala la CLI fijada
+(`supabase/setup-cli@v1`, versión 2.122.1), ejecuta `supabase db start` y `supabase test db`. Si una
+migración no aplica en una base nueva o una aserción falla, el job falla. Al subir la versión de la CLI,
+cámbiala en el workflow y en este archivo. Las migraciones deben aplicar en una base vacía: no asumas objetos
+que solo existan en el remoto (p. ej. `20261117000021` revoca solo si las funciones `taller_*` existen).
 
 ## Contra el proyecto remoto (tech lead)
 
