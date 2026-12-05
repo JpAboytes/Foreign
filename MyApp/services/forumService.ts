@@ -1,7 +1,7 @@
 import { supabase } from './supabase/client';
 import { excludeBlocked } from './moderationService';
 import { track } from './analyticsService';
-import { assertCleanContent } from '../utils/contentFilter';
+import { assertCleanContent, mapServerContentError } from '../utils/contentFilter';
 
 export interface ForumUser {
   id: string;
@@ -110,7 +110,7 @@ export const createQuestion = async (questionText: string, userId: string): Prom
     .insert({ title: questionText.trim(), user_id: userId })
     .select('id')
     .single();
-  if (error) throw error;
+  if (error) throw mapServerContentError(error);
   void track('forum_question_created');
   return data.id;
 };
@@ -164,7 +164,7 @@ export const createAnswer = async (questionId: string, answerText: string, userI
     .insert({ question_id: questionId, content: answerText.trim(), user_id: userId })
     .select('id')
     .single();
-  if (error) throw error;
+  if (error) throw mapServerContentError(error);
   return data.id;
 };
 
@@ -203,6 +203,6 @@ export const addAnswerComment = async (answerId: string, content: string, userId
     .insert({ answer_id: answerId, content: content.trim(), user_id: userId })
     .select('id')
     .single();
-  if (error) throw error;
+  if (error) throw mapServerContentError(error);
   return data.id;
 };

@@ -1,6 +1,6 @@
 import { supabase } from './supabase/client';
 import { track } from './analyticsService';
-import { assertCleanContent } from '../utils/contentFilter';
+import { assertCleanContent, mapServerContentError } from '../utils/contentFilter';
 import type { Mentor } from './mentorService';
 
 // Interfaces
@@ -251,7 +251,7 @@ export const sendChatMessage = async (sessionId: string, senderId: string, text:
       .insert({ session_id: sessionId, sender_id: senderId, text })
       .select('id')
       .single();
-    if (error) throw error;
+    if (error) throw mapServerContentError(error);
 
     const { error: updateError } = await supabase
       .from('chat_sessions')

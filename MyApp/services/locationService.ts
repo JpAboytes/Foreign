@@ -1,5 +1,5 @@
 import { supabase } from './supabase/client';
-import { assertCleanContent } from '../utils/contentFilter';
+import { assertCleanContent, mapServerContentError } from '../utils/contentFilter';
 import type { Tables } from '../types/supabase';
 import * as Location from 'expo-location';
 
@@ -128,7 +128,7 @@ export const addMapLocation = async (
       })
       .select('id')
       .single();
-    if (error) throw error;
+    if (error) throw mapServerContentError(error);
 
     if (location.rating) {
       const { error: ratingError } = await supabase
