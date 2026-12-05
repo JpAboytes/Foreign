@@ -22,6 +22,7 @@ jest.mock('../supabase/client', () => ({
   },
 }));
 
+import { ObjectionableContentError } from '../../utils/contentFilter';
 import {
   getAdminCounts, listAdminItems, sortAdminItems, deleteAdminItem, listMentorCandidates,
   addMentor, getEditableItem, updateEditableItem,
@@ -253,5 +254,32 @@ describe('updateEditableItem', () => {
   it('lanza si falla la actualización de mentors', async () => {
     mockResults.mentors = { data: null, error: new Error('m') };
     await expect(updateEditableItem('mentors', 'm1', { name: 'N', areas: [] })).rejects.toThrow('m');
+  });
+});
+
+describe('filtro de contenido ofensivo', () => {
+  const serverError = { code: 'P0001', message: 'x', hint: 'objectionable_content' };
+  it('updateEditableItem rechaza un nombre ofensivo sin llamar a supabase', async () => {
+    await expect(updateEditableItem('users', 'u1', { name: 'eres un pendejo' })).rejects.toBeInstanceOf(ObjectionableContentError);
+    expect(mockCalls).toHaveLength(0);
+  });
+  it('updateEditableItem rechaza un tema ofensivo sin llamar a supabase', async () => {
+    await expect(updateEditableItem('mentors', 'm1', { name: 'Ana', areas: ['Becas', 'puta madre'] })).rejects.toBeInstanceOf(ObjectionableContentError);
+    expect(mockCalls).toHaveLength(0);
+  });
+  it('addMentor rechaza un tema ofensivo sin llamar a supabase', async () => {
+    await expect(addMentor('u1', ['Becas', 'qué culero'])).rejects.toBeInstanceOf(ObjectionableContentError);
+    expect(mockCalls).toHaveLength(0);
+  });
+  it('addMentor mapea el rechazo del servidor', async () => {
+    mockResults.mentors = { data: null, error: serverError };
+    await expect(addMentor('u1', ['Becas'])).rejects.toBeInstanceOf(ObjectionableContentError);
+  });
+  it('updateEditableItem mapea el rechazo del servidor (perfil y mentors)', async () => {
+    mockResults.profiles = { data: null, error: serverError };
+    await expect(updateEditableItem('users', 'u1', { name: 'Ana' })).rejects.toBeInstanceOf(ObjectionableContentError);
+    delete mockResults.profiles;
+    mockResults.mentors = { data: null, error: serverError };
+    await expect(updateEditableItem('mentors', 'm1', { name: 'Ana', areas: ['Becas'] })).rejects.toBeInstanceOf(ObjectionableContentError);
   });
 });

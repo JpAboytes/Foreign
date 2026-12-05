@@ -1,7 +1,7 @@
 import { supabase } from './supabase/client';
 import { uploadImageToSupabase } from './imageService';
 import { track } from './analyticsService';
-import { assertCleanContent } from '../utils/contentFilter';
+import { assertCleanContent, mapServerContentError } from '../utils/contentFilter';
 
 // Interfaces
 export interface Post {
@@ -138,7 +138,7 @@ export const createPostRecord = async (
     .single();
   if (error) {
     console.error('Error creating post:', error);
-    throw error;
+    throw mapServerContentError(error);
   }
   return data.id;
 };

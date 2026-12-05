@@ -4,6 +4,7 @@ import {
   Alert, StyleSheet, FlatList, View, ActivityIndicator 
 } from 'react-native';
 import { useRouter } from 'expo-router';
+import { ObjectionableContentError } from '../../../utils/contentFilter';
 import { addMentor, listMentorCandidates } from '../../../services/adminService';
 import { Ionicons } from '@expo/vector-icons';
 
@@ -86,6 +87,9 @@ export default function AddMentor() {
         }
       ]);
     } catch (e) {
+      if (e instanceof ObjectionableContentError) {
+        return Alert.alert('Contenido no permitido', e.message);
+      }
       console.error(e);
       Alert.alert('Error', 'No se pudo convertir al usuario en mentor');
     }
