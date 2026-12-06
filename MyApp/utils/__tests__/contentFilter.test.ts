@@ -5,6 +5,8 @@ import {
   maskObjectionableContent,
   assertCleanContent,
   ObjectionableContentError,
+  isServerObjectionableContentError,
+  mapServerContentError,
 } from '../contentFilter';
 
 describe('contentFilter: detección', () => {
@@ -123,5 +125,28 @@ describe('contentFilter: assertCleanContent', () => {
     expect(() => assertCleanContent('')).not.toThrow();
     expect(() => assertCleanContent(undefined)).not.toThrow();
     expect(() => assertCleanContent(null)).not.toThrow();
+  });
+});
+
+describe('contentFilter: error del servidor', () => {
+  const serverError = {
+    code: 'P0001',
+    message: 'Tu texto contiene lenguaje ofensivo. Edítalo antes de publicarlo.',
+    hint: 'objectionable_content',
+  };
+  it('reconoce el error del trigger de Postgres', () => {
+    expect(isServerObjectionableContentError(serverError)).toBe(true);
+    expect(isServerObjectionableContentError({ code: 'P0001', message: serverError.message })).toBe(true);
+  });
+  it('ignora otros errores', () => {
+    expect(isServerObjectionableContentError({ code: 'P0001', message: 'otro' })).toBe(false);
+    expect(isServerObjectionableContentError({ code: '42501', message: 'permission denied' })).toBe(false);
+    expect(isServerObjectionableContentError(null)).toBe(false);
+    expect(isServerObjectionableContentError('texto')).toBe(false);
+  });
+  it('mapServerContentError devuelve ObjectionableContentError o el mismo error', () => {
+    expect(mapServerContentError(serverError)).toBeInstanceOf(ObjectionableContentError);
+    const other = new Error('x');
+    expect(mapServerContentError(other)).toBe(other);
   });
 });
