@@ -341,55 +341,46 @@ revoke all on function private.reject_objectionable_content() from public, anon,
 -- Triggers (una tabla = las mismas columnas que filtra el cliente en services/)
 -- ---------------------------------------------------------------------------
 -- profiles: name, origin, university, interests (services/auth.ts, userService.ts)
-drop trigger if exists content_filter_check on public.profiles;
-create trigger content_filter_check
+create or replace trigger content_filter_check
   before insert or update of name, origin, university, interests on public.profiles
   for each row execute function private.reject_objectionable_content('name', 'origin', 'university', 'interests');
 
 -- posts.caption (postService.ts)
-drop trigger if exists content_filter_check on public.posts;
-create trigger content_filter_check
+create or replace trigger content_filter_check
   before insert or update of caption on public.posts
   for each row execute function private.reject_objectionable_content('caption');
 
 -- comments.text (commentService.ts)
-drop trigger if exists content_filter_check on public.comments;
-create trigger content_filter_check
+create or replace trigger content_filter_check
   before insert or update of text on public.comments
   for each row execute function private.reject_objectionable_content('text');
 
 -- forum_questions.title (forumService.ts)
-drop trigger if exists content_filter_check on public.forum_questions;
-create trigger content_filter_check
+create or replace trigger content_filter_check
   before insert or update of title on public.forum_questions
   for each row execute function private.reject_objectionable_content('title');
 
 -- forum_answers.content
-drop trigger if exists content_filter_check on public.forum_answers;
-create trigger content_filter_check
+create or replace trigger content_filter_check
   before insert or update of content on public.forum_answers
   for each row execute function private.reject_objectionable_content('content');
 
 -- forum_answer_comments.content
-drop trigger if exists content_filter_check on public.forum_answer_comments;
-create trigger content_filter_check
+create or replace trigger content_filter_check
   before insert or update of content on public.forum_answer_comments
   for each row execute function private.reject_objectionable_content('content');
 
 -- messages.text (chatService.ts sendMessage)
-drop trigger if exists content_filter_check on public.messages;
-create trigger content_filter_check
+create or replace trigger content_filter_check
   before insert or update of text on public.messages
   for each row execute function private.reject_objectionable_content('text');
 
 -- chat_sessions.last_message (startChatSession: mensaje inicial; sendMessage lo actualiza)
-drop trigger if exists content_filter_check on public.chat_sessions;
-create trigger content_filter_check
+create or replace trigger content_filter_check
   before insert or update of last_message on public.chat_sessions
   for each row execute function private.reject_objectionable_content('last_message');
 
 -- map_locations: title, description (mapService.ts, locationService.ts)
-drop trigger if exists content_filter_check on public.map_locations;
-create trigger content_filter_check
+create or replace trigger content_filter_check
   before insert or update of title, description on public.map_locations
   for each row execute function private.reject_objectionable_content('title', 'description');
