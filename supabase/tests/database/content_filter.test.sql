@@ -6,7 +6,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(83);
+select plan(86);
 
 -- ---------------------------------------------------------------------------
 -- Preparación (como postgres)
@@ -196,14 +196,26 @@ select lives_ok(
   $$update public.posts set caption = 'texto viejo pendejo' where id = '10000000-0000-0000-0000-000000000009'$$,
   'posts: reescribir el mismo valor (sin cambio) no falla');
 
--- Decisión documentada: handle_new_user crea el perfil desde los metadatos del registro y el trigger de
--- profiles también corre ahí; un nombre ofensivo hace fallar el alta.
-select throws_ok(
+-- handle_new_user (20261206000024): los metadatos ofensivos se descartan y el alta no falla.
+select lives_ok(
   $$insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at, updated_at)
     values ('cccccccc-cccc-cccc-cccc-cccccccccccc', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
-            'cf-c@test.invalid', '{"name":"Puto el que lo lea"}'::jsonb, now(), now())$$,
-  'P0001', 'Tu texto contiene lenguaje ofensivo. Edítalo antes de publicarlo.',
-  'registro: metadatos con nombre ofensivo hacen fallar el alta');
+            'cf-c@test.invalid',
+            '{"name":"Puto el que lo lea","origin":"p.e.n.d.e.j.o","university":"UNAM",
+              "interests":["Fútbol","fuck","Música"],"terms_version":"2026-11-01"}'::jsonb, now(), now())$$,
+  'registro: metadatos ofensivos no hacen fallar el alta');
+select is(
+  (select row(name, origin, university, interests)::text from public.profiles where id = 'cccccccc-cccc-cccc-cccc-cccccccccccc'),
+  row(''::text, null::text, 'UNAM'::text, array['Fútbol', 'Música']::text[])::text,
+  'registro: se descartan nombre, origen e intereses ofensivos y se conserva lo limpio');
+select is(
+  (select terms_version from public.profiles where id = 'cccccccc-cccc-cccc-cccc-cccccccccccc'),
+  '2026-11-01',
+  'registro: el resto del perfil (términos) se guarda igual');
+select is(
+  (select name from public.profiles where id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'),
+  'Ana',
+  'registro: un nombre limpio se conserva');
 
 select * from finish();
 rollback;
