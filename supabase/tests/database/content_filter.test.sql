@@ -212,10 +212,13 @@ select is(
   (select terms_version from public.profiles where id = 'cccccccc-cccc-cccc-cccc-cccccccccccc'),
   '2026-11-01',
   'registro: el resto del perfil (términos) se guarda igual');
+insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at, updated_at)
+values ('dddddddd-dddd-dddd-dddd-dddddddddddd', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+        'cf-d@test.invalid', '{"full_name":"Ana López","origin":"Culiacán"}'::jsonb, now(), now());
 select is(
-  (select name from public.profiles where id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'),
-  'Ana',
-  'registro: un nombre limpio se conserva');
+  (select row(name, origin)::text from public.profiles where id = 'dddddddd-dddd-dddd-dddd-dddddddddddd'),
+  row('Ana López'::text, 'Culiacán'::text)::text,
+  'registro: nombre (full_name de OAuth) y origen limpios se conservan');
 
 select * from finish();
 rollback;
