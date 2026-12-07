@@ -1,6 +1,6 @@
 import { supabase } from './supabase/client';
 import { excludeBlocked } from './moderationService';
-import { assertCleanContent } from '../utils/contentFilter';
+import { assertCleanContent, mapServerContentError } from '../utils/contentFilter';
 
 // Interfaces
 export interface Comment {
@@ -62,7 +62,7 @@ export const addComment = async (
     .single();
   if (error) {
     console.error(`Error adding comment to post ${postId}:`, error);
-    throw error;
+    throw mapServerContentError(error);
   }
   return data.id;
 };
