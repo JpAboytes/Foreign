@@ -1,4 +1,5 @@
 import { supabase } from './supabase/client';
+import { assertCleanContent, mapServerContentError } from '../utils/contentFilter';
 
 // Servicio del panel de administración. Todas las operaciones dependen de RLS y de las
 // funciones admin_* de la base: si quien llama no es admin, Supabase las rechaza.
@@ -237,8 +238,9 @@ export const listMentorCandidates = async (): Promise<AdminUser[]> => {
 };
 
 export const addMentor = async (userId: string, topics: string[]): Promise<void> => {
+  topics.forEach(assertCleanContent);
   const { error } = await supabase.from('mentors').insert({ user_id: userId, topics });
-  if (error) throw error;
+  if (error) throw mapServerContentError(error);
 };
 
 // Datos editables de un usuario o mentor para la pantalla de edición.
@@ -266,10 +268,12 @@ export const updateEditableItem = async (
   id: string,
   data: { name: string; areas?: string[] }
 ): Promise<void> => {
+  assertCleanContent(data.name);
+  data.areas?.forEach(assertCleanContent);
   const { error } = await supabase.from('profiles').update({ name: data.name }).eq('id', id);
-  if (error) throw error;
+  if (error) throw mapServerContentError(error);
   if (category === 'mentors' && data.areas) {
     const { error: mentorError } = await supabase.from('mentors').update({ topics: data.areas }).eq('user_id', id);
-    if (mentorError) throw mentorError;
+    if (mentorError) throw mapServerContentError(mentorError);
   }
 };

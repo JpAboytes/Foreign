@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Text, TextInput, TouchableOpacity, Alert, StyleSheet, View } from 'react-native';
 import { getEditableItem, updateEditableItem } from '../../../services/adminService';
+import { ObjectionableContentError } from '../../../utils/contentFilter';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 
 export default function EditItem() {
@@ -46,6 +47,9 @@ export default function EditItem() {
       });
       router.back();
     } catch (error) {
+      if (error instanceof ObjectionableContentError) {
+        return Alert.alert('Contenido no permitido', error.message);
+      }
       console.error('Error al guardar:', error);
       Alert.alert('Error', 'No se pudieron guardar los cambios');
     }

@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, FlatList, StyleSheet, Platform, KeyboardAvoidingView } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, FlatList, StyleSheet, Platform, KeyboardAvoidingView, Alert } from 'react-native';
 import { Image } from 'expo-image';
 import { useLocalSearchParams } from 'expo-router';
+import { containsObjectionableContent, OBJECTIONABLE_CONTENT_MESSAGE } from '../../utils/contentFilter';
 import type { ChatMessage } from '../../models/chat_message';
 
 export default function MentorChatScreen() {
@@ -13,6 +14,10 @@ export default function MentorChatScreen() {
 
   const sendMessage = () => {
     if (!input.trim()) return;
+    if (containsObjectionableContent(input)) {
+      Alert.alert('Contenido no permitido', OBJECTIONABLE_CONTENT_MESSAGE);
+      return;
+    }
     setMessages([...messages, { text: input, isUser: true }]);
     setInput('');
   };
