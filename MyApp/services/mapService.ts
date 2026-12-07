@@ -1,5 +1,5 @@
 import { supabase } from './supabase/client';
-import { assertCleanContent } from '../utils/contentFilter';
+import { assertCleanContent, mapServerContentError } from '../utils/contentFilter';
 import { uploadImageToSupabase } from './imageService';
 import type { Tables } from '../types/supabase';
 
@@ -92,7 +92,7 @@ export const createLocation = async (
       })
       .select('id')
       .single();
-    if (error) throw error;
+    if (error) throw mapServerContentError(error);
 
     const { error: ratingError } = await supabase
       .from('map_location_ratings')

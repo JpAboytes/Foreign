@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { supabase } from './supabase/client';
-import { assertCleanContent } from '../utils/contentFilter';
+import { assertCleanContent, mapServerContentError } from '../utils/contentFilter';
 import type { Tables, TablesUpdate } from '../types/supabase';
 
 // Interfaces
@@ -64,7 +64,7 @@ export const createOrUpdateUserProfile = async (
   const { error } = await supabase.from('profiles').update(update).eq('id', userId);
   if (error) {
     console.error('Error actualizando perfil de usuario:', error);
-    throw error;
+    throw mapServerContentError(error);
   }
 };
 
