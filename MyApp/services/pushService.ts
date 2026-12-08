@@ -145,6 +145,10 @@ export const getRouteForPushData = (data: PushData | null | undefined): PushRout
       params: { showRaiteRequest: contentId, fromUserId: data?.from_user_id ?? '' },
     };
   }
+  if (type === 'report_created') {
+    // Aviso a administradores (Apple 1.2): lleva a la cola de moderación.
+    return { pathname: '/(drawer)/(adminTabs)/reports' };
+  }
   // Solicitudes de amistad, raites aceptados/cancelados y demás: bandeja de notificaciones.
   return { pathname: '/extra/notifications' };
 };

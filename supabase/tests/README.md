@@ -9,6 +9,10 @@ no nombres de políticas, así que pasa con o sin `20261114000020_merge_permissi
 acentos, leetspeak, letras repetidas, separadores, plurales y frases; limpios y falsos positivos como «computadora»
 o «Culiacán»), los triggers `content_filter_check` de cada tabla y que `authenticated` no pueda leer la lista.
 
+`supabase/tests/database/report_admin_notifications.test.sql` prueba el aviso a administradores al crear un reporte
+(`20261208000026_notify_admins_on_report.sql`): cada admin recibe una notificación `report_created` (y su push en
+`push_queue`), los usuarios normales no, el admin que reporta no se avisa a sí mismo y el texto no incluye el motivo.
+
 ## Correr en local
 
 ```bash

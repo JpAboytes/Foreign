@@ -144,6 +144,11 @@ describe('getRouteForPushData', () => {
       getRouteForPushData({ type: 'forum_answer_like', content_id: 'a1', related_content_id: 'q1' })
     ).toEqual({ pathname: '/extra/questionDetail', params: { questionId: 'q1', scrollToAnswerId: 'a1' } });
   });
+  it('report_created lleva a la cola de moderación de admin', () => {
+    expect(getRouteForPushData({ type: 'report_created', content_id: 'r1', from_user_id: 'u9' })).toEqual({
+      pathname: '/(drawer)/(adminTabs)/reports',
+    });
+  });
   it('friend_request va a notificaciones y sin tipo no navega', () => {
     expect(getRouteForPushData({ type: 'friend_request' })).toEqual({ pathname: '/extra/notifications' });
     expect(getRouteForPushData({})).toBeNull();
