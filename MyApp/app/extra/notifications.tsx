@@ -80,6 +80,9 @@ export default function NotificationsScreen() {
     else if (item.type === 'raite_request') {
       return <Ionicons name="car" size={20} color="#4dabf7" />;
     }
+    else if (item.type === 'report_created') {
+      return <Ionicons name="flag" size={20} color="#ff6b6b" />;
+    }
     
     return <Ionicons name="notifications" size={20} color="#bb86fc" />;
   };
@@ -157,6 +160,9 @@ export default function NotificationsScreen() {
     const userName = item.fromUserName || item.userName || 'Usuario';
     
     switch (item.type) {
+      case 'report_created':
+        return <Text style={styles.notificationTitle}>Nuevo reporte por revisar</Text>;
+
       case 'message':
         return (
           <Text style={styles.notificationTitle}>
@@ -234,7 +240,7 @@ export default function NotificationsScreen() {
       return <Text style={styles.notificationText}>Tu publicación ha recibido una interacción.</Text>;
     } else if (item.type.startsWith('forum_')) {
       return <Text style={styles.notificationText}>Tu pregunta ha recibido una respuesta.</Text>;
-    } else if (item.type === 'raite_request') {
+    } else if (item.type === 'raite_request' || item.type === 'report_created') {
       return <Text style={styles.notificationText}>{item.contentText}</Text>;
     }
     return null;
@@ -294,6 +300,9 @@ export default function NotificationsScreen() {
           scrollToAnswerId: item.contentId
         }
       });
+    } else if (item.type === 'report_created') {
+      // Aviso a administradores: cola de moderación
+      router.push('/(drawer)/(adminTabs)/reports' as any);
     } else if (item.type === 'raite_request') {
       // Navegar al mapa y mostrar la solicitud de raite
       router.push({
