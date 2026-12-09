@@ -13,7 +13,8 @@ export type NotificationType =
   | 'friend_accepted'
   | 'raite_request'
   | 'raite_accepted'
-  | 'raite_cancelled';
+  | 'raite_cancelled'
+  | 'report_created';
 
 export interface Notification {
   id: string;
