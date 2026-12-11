@@ -1,6 +1,6 @@
 # Foreign — Roadmap a producción
 
-Estado: **Fase 3 (Supabase) en `main`; Firebase retirado** · Actualizado: 2026-12-09
+Estado: **Fase 3 (Supabase) en `main`; Firebase retirado** · Actualizado: 2026-12-10
 
 ## 1. Diagnóstico del estado actual
 
@@ -53,6 +53,7 @@ Definidos en `.claude/agents/`. El **tech-lead** orquesta y los demás ejecutan.
   - 2026-11-20: se alinearon las versiones de paquetes Expo (SDK 58.0.x/58.1) para que `expo-doctor` pase en CI
   - 2026-12-03 (rama `agents/2026-12-03-parches-expo-58`): parches `expo` 58.1.1, `expo-file-system` 58.0.16, `expo-location` 58.0.24, `expo-notifications` 58.1.11 y `expo-router` 58.0.34; la CI de `main` estaba en rojo por el check de versiones de `expo-doctor`
   - 2026-12-09 (rama `agents/2026-12-09-parches-expo-58`): parches `expo` 58.1.2, `expo-file-system` 58.0.17, `expo-router` 58.0.35, `expo-status-bar` 58.0.6 y `react-native-screens` 4.31.0 (`npx expo install --check` los marcaba como pendientes)
+  - 2026-12-10 (rama `agents/2026-12-10-react-native-0-88-2`): `react-native` 0.88.1 → 0.88.2; tras el merge de #80 la CI de `main` volvió a fallar en el check de versiones de `expo-doctor` porque el SDK publicó ese parche
 - [ ] Migrar a `expo-image` y `expo-apple-authentication` (`expo-notifications` ya instalado: push real, ver Fase 3) — `expo-image` hecho (2026-11-06): dependencia añadida y todos los `Image` de react-native (app/ y components/) migrados a `expo-image` con `contentFit`, `cachePolicy="memory-disk"` y `transition={200}`; pendiente de validar visualmente en dispositivo. `expo-apple-authentication` ya está instalado, en el plugin de `app.config.js` y usado en `services/auth.ts` (Sign in with Apple, Fase 3); la casilla sigue abierta hasta confirmarlo en un build de dispositivo
 - [ ] Development build con EAS en iOS y Android funcionando
 
