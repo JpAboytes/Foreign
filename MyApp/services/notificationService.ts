@@ -1,5 +1,6 @@
 import { supabase } from './supabase/client';
 
+import { logError } from './monitoring';
 export type NotificationType =
   | 'message'
   | 'chat_message'
@@ -75,7 +76,7 @@ export const createNotification = async (data: {
   relatedContentId?: string;
 }): Promise<boolean> => {
   if (!data.type || !data.fromUserId || !data.toUserId || !data.contentId) {
-    console.error('Datos de notificación incompletos:', data);
+    logError('Datos de notificación incompletos');
     return false;
   }
   // No se notifica a uno mismo.
@@ -90,7 +91,7 @@ export const createNotification = async (data: {
     related_content_id: data.relatedContentId ?? null,
   });
   if (error) {
-    console.error('Error al crear notificación:', error);
+    logError('Error al crear notificación', error);
     return false;
   }
   return true;
@@ -105,7 +106,7 @@ export const getNotifications = async (userId: string): Promise<Notification[]> 
     .order('created_at', { ascending: false })
     .limit(200);
   if (error) {
-    console.error('Error al obtener notificaciones:', error);
+    logError('Error al obtener notificaciones', error);
     throw error;
   }
   return (data as unknown as NotificationRow[]).map(toNotification);
@@ -130,7 +131,7 @@ export const subscribeToNotifications = (userId: string, onChange: () => void): 
 export const markNotificationRead = async (notificationId: string): Promise<void> => {
   const { error } = await supabase.from('notifications').update({ read: true }).eq('id', notificationId);
   if (error) {
-    console.error('Error al marcar notificación como leída:', error);
+    logError('Error al marcar notificación como leída', error);
     throw error;
   }
 };
@@ -142,7 +143,7 @@ export const markAllNotificationsRead = async (userId: string): Promise<void> =>
     .eq('user_id', userId)
     .eq('read', false);
   if (error) {
-    console.error('Error al marcar notificaciones como leídas:', error);
+    logError('Error al marcar notificaciones como leídas', error);
     throw error;
   }
 };
@@ -158,7 +159,7 @@ export const markChatNotificationsRead = async (userId: string, sessionId: strin
     .eq('content_id', sessionId)
     .eq('read', false);
   if (error) {
-    console.error('Error al marcar mensajes como leídos:', error);
+    logError('Error al marcar mensajes como leídos', error);
     throw error;
   }
 };

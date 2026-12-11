@@ -5,6 +5,7 @@ import { getFriendIds } from '../services/profileService';
 import { getAllLocations } from '../services/mapService';
 import { filterVisibleLocations } from '../utils/mapPins';
 
+import { logError } from '../services/monitoring';
 export type MapFriend = { id: string; name: string };
 
 /** Usuario actual, amigos y lugares visibles (propios + de amigos) del mapa. */
@@ -28,7 +29,7 @@ export function useMapData() {
         const ids = await getFriendIds(user.id);
         if (!cancelled) setFriendIds(ids);
       } catch (err) {
-        console.error('❌ Error cargando usuario y amigos:', err);
+        logError('Error cargando usuario y amigos', err);
         if (!cancelled) {
           setError('No se pudo cargar tu información. Revisa tu conexión e inténtalo de nuevo.');
           setIsLoading(false);
@@ -47,7 +48,7 @@ export function useMapData() {
         const loadedLocations = filterVisibleLocations(await getAllLocations(), currentUserId, friendIds);
         setLocations(loadedLocations);
       } catch (err) {
-        console.error('❌ Error cargando lugares:', err);
+        logError('Error cargando lugares', err);
         setError('No se pudieron cargar los lugares. Revisa tu conexión e inténtalo de nuevo.');
       } finally {
         setIsLoading(false);
@@ -77,7 +78,7 @@ export function useMapData() {
 
         setFriends(friendsData);
       } catch (error) {
-        console.error('❌ Error cargando amigos:', error);
+        logError('Error cargando amigos', error);
       }
     };
 
@@ -92,7 +93,7 @@ export function useMapData() {
       const loadedLocations = await getAllLocations();
       setLocations(loadedLocations);
     } catch (error) {
-      console.error('❌ Error recargando lugares:', error);
+      logError('Error recargando lugares', error);
     }
   };
 

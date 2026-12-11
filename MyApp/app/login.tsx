@@ -21,6 +21,7 @@ import { GOOGLE_CONFIG, TERMS_VERSION, isAppleSignInAvailable } from '../service
 import { useAuth } from '../hooks/useAuth';
 import { UserProfile } from '../services/userService';
 
+import { logError } from '../services/monitoring';
 // Cierra el flujo OAuth cuando regresas a la app
 WebBrowser.maybeCompleteAuthSession();
 
@@ -85,7 +86,7 @@ export default function LoginScreen() {
       // La foto se sube después de crear la cuenta, en la carpeta del usuario.
       await authActions.signup(email, password, profileData, acceptedTerms);
     } catch (error) {
-      console.error('Error en registro:', error);
+      logError('Error en registro', error);
     }
   };
   

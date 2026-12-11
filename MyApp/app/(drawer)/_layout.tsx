@@ -11,6 +11,7 @@ import { Platform } from "react-native";
 import { useUser } from '../../context/UserContext';
 import { logout } from '../../services/auth';
 
+import { logError } from '../../services/monitoring';
 const CustomDrawerButton = () => {
   const navigation = useNavigation();
 
@@ -76,7 +77,7 @@ function CustomDrawerContent({ isAdmin }: { isAdmin: boolean }) {
       await logout();
       router.replace("/login");
     } catch (error) {
-      console.error("Error al cerrar sesión:", error);
+      logError('Error al cerrar sesión', error);
     }
   };
 

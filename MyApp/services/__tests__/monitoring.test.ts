@@ -2,11 +2,13 @@ import { describe, it, expect, beforeEach, afterEach, jest } from '@jest/globals
 
 const mockInit = jest.fn();
 const mockCapture = jest.fn();
+const mockBreadcrumb = jest.fn();
 const mockWrap = jest.fn((c: any) => c);
 
 jest.mock('@sentry/react-native', () => ({
   init: (...a: any[]) => mockInit(...a),
   captureException: (...a: any[]) => mockCapture(...a),
+  addBreadcrumb: (...a: any[]) => mockBreadcrumb(...a),
   wrap: (c: any) => mockWrap(c),
 }));
 
@@ -60,5 +62,52 @@ describe('monitoring', () => {
     expect(mockCapture).toHaveBeenCalledWith(err, { extra: { screen: 'map' } });
     m.wrapRoot(() => null);
     expect(mockWrap).toHaveBeenCalledTimes(1);
+  });
+
+  it('logError sin DSN no lanza ni reporta', () => {
+    const m = load();
+    expect(() => m.logError('falló', new Error('x'))).not.toThrow();
+    expect(() => m.logError('sin error')).not.toThrow();
+    expect(mockCapture).not.toHaveBeenCalled();
+  });
+
+  it('logError con DSN reporta el error con el mensaje como contexto', () => {
+    process.env.EXPO_PUBLIC_SENTRY_DSN = 'https://abc@o0.ingest.sentry.io/1';
+    const spy = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const m = load();
+    const err = new Error('boom');
+    m.logError('Error al cargar', err, { screen: 'map' });
+    expect(mockCapture).toHaveBeenCalledWith(err, { extra: { message: 'Error al cargar', screen: 'map' } });
+    m.logError('Sin objeto de error');
+    const [created] = mockCapture.mock.calls[1] as [Error];
+    expect(created).toBeInstanceOf(Error);
+    expect(created.message).toBe('Sin objeto de error');
+    spy.mockRestore();
+  });
+
+  it('logError no reporta los rechazos del filtro de contenido', () => {
+    process.env.EXPO_PUBLIC_SENTRY_DSN = 'https://abc@o0.ingest.sentry.io/1';
+    const spy = jest.spyOn(console, 'error').mockImplementation(() => {});
+    let m: any;
+    let ObjectionableContentError: any;
+    jest.isolateModules(() => {
+      m = require('../monitoring');
+      ({ ObjectionableContentError } = require('../../utils/contentFilter'));
+    });
+    m.logError('Error creando post', new ObjectionableContentError());
+    m.logError('Error creando post', { code: 'P0001', hint: 'objectionable_content', message: 'x' });
+    expect(mockCapture).not.toHaveBeenCalled();
+    spy.mockRestore();
+  });
+
+  it('logWarning añade breadcrumb con DSN y no hace nada sin DSN', () => {
+    const spy = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    load().logWarning('aviso');
+    expect(mockBreadcrumb).not.toHaveBeenCalled();
+    process.env.EXPO_PUBLIC_SENTRY_DSN = 'https://abc@o0.ingest.sentry.io/1';
+    load().logWarning('aviso', { a: 1 });
+    expect(mockBreadcrumb).toHaveBeenCalledWith({ level: 'warning', message: 'aviso', data: { a: 1 } });
+    expect(mockCapture).not.toHaveBeenCalled();
+    spy.mockRestore();
   });
 });

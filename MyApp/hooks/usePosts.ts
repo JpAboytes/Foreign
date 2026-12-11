@@ -10,6 +10,7 @@ import { getBlockedIds } from '../services/moderationService';
 import { Post } from '../services/postService';
 import { UserProfile } from '../services/userService';
 
+import { logError } from '../services/monitoring';
 // currentUser es siempre el usuario de la sesión (no el perfil que se está viendo).
 export function usePosts(currentUser: UserProfile | null) {
   const [universityPosts, setUniversityPosts] = useState<Post[]>([]);
@@ -42,7 +43,7 @@ export function usePosts(currentUser: UserProfile | null) {
       setUniversityPosts(visible(byUniversity));
       setFriendPosts(visible(await getPostsByFriends(friendIds)));
     } catch (error) {
-      console.error('Error fetching posts:', error);
+      logError('Error fetching posts', error);
       setError('No pudimos cargar las publicaciones.');
     } finally {
       setLoading(false);
@@ -83,7 +84,7 @@ export function usePosts(currentUser: UserProfile | null) {
         };
       });
     } catch (error) {
-      console.error('Error toggling like:', error);
+      logError('Error toggling like', error);
     }
   };
 
@@ -94,7 +95,7 @@ export function usePosts(currentUser: UserProfile | null) {
       setSelectedPost(null);
       fetchPosts();
     } catch (error) {
-      console.error('Error deleting post:', error);
+      logError('Error deleting post', error);
     }
   };
 

@@ -5,6 +5,7 @@ import { uploadProfileImage } from '../services/imageService';
 import { useRouter } from 'expo-router';
 import { Alert } from 'react-native';
 
+import { logError } from '../services/monitoring';
 export interface AuthState {
   user: AuthService.AuthUser | null;
   userProfile: UserService.UserProfile | null;
@@ -61,7 +62,7 @@ export function useAuth(): [AuthState, AuthActions] {
       });
       return profile;
     } catch (error) {
-      console.error('Error refreshing user state:', error);
+      logError('Error refreshing user state', error);
       setState(prev => ({ ...prev, user, isLoading: false }));
       return null;
     }

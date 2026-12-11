@@ -23,6 +23,7 @@ import * as ImageManipulator from 'expo-image-manipulator';
 import { uploadProfileImage } from '../../services/imageService';
 import { updateUserProfile } from '../../services/profileService';
 import { ObjectionableContentError } from '../../utils/contentFilter';
+import { logError } from '../../services/monitoring';
 import { Ionicons } from '@expo/vector-icons'; // Added Ionicons
 
 // Default image asset (optional, but good practice)
@@ -69,7 +70,7 @@ export default function EditProfileScreen() {
             setIsUploading(false);
             return downloadURL;
         } catch (error) {
-            console.error("Error uploading image: ", error);
+            logError('Error uploading image', error);
             Alert.alert("Error", "No se pudo subir la imagen.");
             setIsUploading(false);
             return null;
@@ -128,7 +129,7 @@ export default function EditProfileScreen() {
                 Alert.alert("Contenido no permitido", error.message);
                 return;
             }
-            console.error("Error updating profile: ", error);
+            logError('Error updating profile', error);
             Alert.alert("Error", "No se pudo guardar el perfil.");
         } finally {
             setIsSaving(false);

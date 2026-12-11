@@ -3,6 +3,7 @@ import { track } from './analyticsService';
 import { assertCleanContent, mapServerContentError } from '../utils/contentFilter';
 import type { Mentor } from './mentorService';
 
+import { logError } from './monitoring';
 // Interfaces
 export interface ChatSession {
   id: string;
@@ -160,7 +161,7 @@ const liveQuery = <T>(
       const value = await load();
       if (active) callback(value);
     } catch (error) {
-      console.error(`Error cargando ${name}:`, error);
+      logError(`Error cargando ${name}`, error);
       if (active) onError?.(error);
     }
   };
@@ -203,7 +204,7 @@ export const startChatSession = async (
     await sendChatMessage(sessionId, studentId, initialMessage);
     return sessionId;
   } catch (error) {
-    console.error('Error iniciando sesión de chat:', error);
+    logError('Error iniciando sesión de chat', error);
     throw error;
   }
 };
@@ -261,7 +262,7 @@ export const sendChatMessage = async (sessionId: string, senderId: string, text:
 
     return data.id;
   } catch (error) {
-    console.error('Error enviando mensaje:', error);
+    logError('Error enviando mensaje', error);
     throw error;
   }
 };
@@ -277,7 +278,7 @@ export const markMessagesAsRead = async (sessionId: string, userId: string): Pro
       .eq('is_read', false);
     if (error) throw error;
   } catch (error) {
-    console.error('Error marcando mensajes como leídos:', error);
+    logError('Error marcando mensajes como leídos', error);
     throw error;
   }
 };

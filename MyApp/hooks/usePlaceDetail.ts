@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { getUserProfile } from '../services/userService';
 
+import { logError, logWarning } from '../services/monitoring';
 export type PlaceOwner = { name: string; photo: any };
 
 /** Lugar seleccionado y datos de su autor para el modal de detalle. */
@@ -23,11 +24,11 @@ export function usePlaceDetail() {
         };
         setPlaceOwner(ownerData);
       } else {
-        console.log('No se encontró usuario');
+        logWarning('No se encontró usuario');
         setPlaceOwner(null);
       }
     } catch (error) {
-      console.error(`❌ Error cargando usuario ${userId}:`, error);
+      logError("Error cargando usuario", error);
       setPlaceOwner(null);
     }
   };

@@ -3,6 +3,7 @@ import { supabase } from './supabase/client';
 import { assertCleanContent, mapServerContentError } from '../utils/contentFilter';
 import type { Tables, TablesUpdate } from '../types/supabase';
 
+import { logError } from './monitoring';
 // Interfaces
 export interface UserProfile {
   uid: string;
@@ -63,7 +64,7 @@ export const createOrUpdateUserProfile = async (
 
   const { error } = await supabase.from('profiles').update(update).eq('id', userId);
   if (error) {
-    console.error('Error actualizando perfil de usuario:', error);
+    logError('Error actualizando perfil de usuario', error);
     throw mapServerContentError(error);
   }
 };
@@ -78,7 +79,7 @@ export const getUserProfile = async (userId: string): Promise<UserProfile | null
   ]);
 
   if (profileResult.error) {
-    console.error('Error obteniendo perfil de usuario:', profileResult.error);
+    logError('Error obteniendo perfil de usuario', profileResult.error);
     throw profileResult.error;
   }
   if (!profileResult.data) return null;
@@ -94,7 +95,7 @@ export const saveProfileToStorage = async (profile: Partial<UserProfile>): Promi
   try {
     await AsyncStorage.setItem('userProfile', JSON.stringify(profile));
   } catch (error) {
-    console.error('Error guardando perfil en AsyncStorage:', error);
+    logError('Error guardando perfil en AsyncStorage', error);
     throw error;
   }
 };
@@ -105,7 +106,7 @@ export const getProfileFromStorage = async (): Promise<Partial<UserProfile> | nu
     const profile = await AsyncStorage.getItem('userProfile');
     return profile ? JSON.parse(profile) : null;
   } catch (error) {
-    console.error('Error obteniendo perfil desde AsyncStorage:', error);
+    logError('Error obteniendo perfil desde AsyncStorage', error);
     return null;
   }
 };
@@ -114,7 +115,7 @@ export const getProfileFromStorage = async (): Promise<Partial<UserProfile> | nu
 export const isUserAdmin = async (): Promise<boolean> => {
   const { data, error } = await supabase.rpc('is_admin');
   if (error) {
-    console.error('Error verificando si el usuario es administrador:', error);
+    logError('Error verificando si el usuario es administrador', error);
     return false;
   }
   return data;

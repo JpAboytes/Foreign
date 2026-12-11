@@ -6,6 +6,7 @@ import { supabase } from './supabase/client';
 import { unregisterPushToken } from './pushService';
 import { assertCleanContent } from '../utils/contentFilter';
 
+import { logError } from './monitoring';
 export type AuthUser = User;
 
 // Datos de perfil que se guardan en los metadatos del registro; el trigger
@@ -160,7 +161,7 @@ export const logout = async (): Promise<void> => {
   try {
     await unregisterPushToken();
   } catch (error) {
-    console.error('Error al desregistrar el push token:', error);
+    logError('Error al desregistrar el push token', error);
   }
   const { error } = await supabase.auth.signOut();
   if (error) throw toError(error, 'Error al cerrar sesión');

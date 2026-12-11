@@ -7,6 +7,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { listAdminItems, type AdminMentor } from '../../../services/adminService';
 import { useRouter } from 'expo-router';
 
+import { logError } from '../../../services/monitoring';
 type User = AdminMentor;
 
 export default function GestionMentores() {
@@ -19,7 +20,7 @@ export default function GestionMentores() {
     try {
       setMentors((await listAdminItems('mentors')) as AdminMentor[]);
     } catch (error) {
-      console.error('Error al cargar mentores:', error);
+      logError('Error al cargar mentores', error);
       Alert.alert('Error', 'No se pudieron cargar los mentores');
     } finally {
       setLoading(false);

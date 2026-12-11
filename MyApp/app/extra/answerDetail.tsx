@@ -10,6 +10,7 @@ import { ForumAnswer, ForumComment, addAnswerComment, getAnswer, getAnswerCommen
 import { formatTimeAgo } from '../../utils/formatters';
 import { ObjectionableContentError } from '../../utils/contentFilter';
 
+import { logError } from '../../services/monitoring';
 export default function AnswerDetailScreen() {
   const router = useRouter();
   const { questionId, answerId } = useLocalSearchParams();
@@ -28,7 +29,7 @@ export default function AnswerDetailScreen() {
       const blockedIds = user?.id ? await getBlockedIds(user.id).catch(() => []) : [];
       setComments(await getAnswerComments(answerId as string, blockedIds));
     } catch (error) {
-      console.error('Error al obtener comentarios:', error);
+      logError('Error al obtener comentarios', error);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -45,7 +46,7 @@ export default function AnswerDetailScreen() {
         setAnswer(loaded);
         setIsLiked(!!loaded?.likedByMe);
       })
-      .catch((error) => console.error('Error al obtener respuesta:', error))
+      .catch((error) => logError('Error al obtener respuesta', error))
       .finally(() => setAnswerLoading(false));
   }, [answerId, user?.id]);
 
@@ -72,7 +73,7 @@ export default function AnswerDetailScreen() {
         Alert.alert('Contenido no permitido', error.message);
         return;
       }
-      console.error("Error al añadir comentario:", error);
+      logError('Error al añadir comentario', error);
     }
   };
 
@@ -84,7 +85,7 @@ export default function AnswerDetailScreen() {
       setAnswer({ ...answer, likes: answer.likes + (isLiked ? -1 : 1) });
       setIsLiked(!isLiked);
     } catch (error) {
-      console.error("Error al dar like a la respuesta:", error);
+      logError('Error al dar like a la respuesta', error);
     }
   };
 

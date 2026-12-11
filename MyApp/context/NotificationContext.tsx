@@ -17,6 +17,7 @@ import {
   subscribeToNotifications,
 } from '../services/notificationService';
 
+import { logError } from '../services/monitoring';
 export type { Notification, NotificationType };
 
 // Para mensajes
@@ -147,7 +148,7 @@ export const NotificationProvider: React.FC<{children: React.ReactNode}> = ({ ch
     try {
       await createNotificationRecord(data);
     } catch (error) {
-      console.error('Error al crear notificación:', error);
+      logError('Error al crear notificación', error);
     }
   };
 
@@ -162,7 +163,7 @@ export const NotificationProvider: React.FC<{children: React.ReactNode}> = ({ ch
         setError(null);
       }
     } catch (error) {
-      console.error('Error al obtener notificaciones:', error);
+      logError('Error al obtener notificaciones', error);
       if (userIdRef.current === currentId) setError('No pudimos cargar tus notificaciones.');
     } finally {
       if (userIdRef.current === currentId) setLoading(false);
@@ -185,7 +186,7 @@ export const NotificationProvider: React.FC<{children: React.ReactNode}> = ({ ch
       // Actualizar estado local sin esperar a Realtime
       setAllNotifications(prev => prev.map(n => ({ ...n, read: true })));
     } catch (error) {
-      console.error('Error al marcar notificaciones como leídas:', error);
+      logError('Error al marcar notificaciones como leídas', error);
     }
   };
 
@@ -195,7 +196,7 @@ export const NotificationProvider: React.FC<{children: React.ReactNode}> = ({ ch
       await markNotificationRead(notificationId);
       setAllNotifications(prev => prev.map(n => (n.id === notificationId ? { ...n, read: true } : n)));
     } catch (error) {
-      console.error('Error al marcar notificación como leída:', error);
+      logError('Error al marcar notificación como leída', error);
     }
   };
 
@@ -216,7 +217,7 @@ export const NotificationProvider: React.FC<{children: React.ReactNode}> = ({ ch
   useEffect(() => {
     if (!userId) return;
     registerForPushNotifications(userId).catch(error =>
-      console.error('Error al registrar notificaciones push:', error)
+      logError('Error al registrar notificaciones push', error)
     );
   }, [userId]);
 
@@ -229,7 +230,7 @@ export const NotificationProvider: React.FC<{children: React.ReactNode}> = ({ ch
       .then(route => {
         if (active && route) router.push(route as any);
       })
-      .catch(error => console.error('Error al leer la notificación inicial:', error));
+      .catch(error => logError('Error al leer la notificación inicial', error));
     const unsubscribe = subscribeToPushEvents({
       onReceived: () => fetchNotifications(),
       onOpened: route => router.push(route as any),

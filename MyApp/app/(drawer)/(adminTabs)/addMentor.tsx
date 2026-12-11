@@ -8,6 +8,7 @@ import { ObjectionableContentError } from '../../../utils/contentFilter';
 import { addMentor, listMentorCandidates } from '../../../services/adminService';
 import { Ionicons } from '@expo/vector-icons';
 
+import { logError } from '../../../services/monitoring';
 // Interfaces
 interface User {
   id: string;
@@ -36,7 +37,7 @@ export default function AddMentor() {
         setUsers(usersList);
         setFilteredUsers(usersList);
       } catch (error) {
-        console.error('Error al cargar usuarios:', error);
+        logError('Error al cargar usuarios', error);
         Alert.alert('Error', 'No se pudieron cargar los usuarios');
       } finally {
         setLoading(false);
@@ -90,7 +91,7 @@ export default function AddMentor() {
       if (e instanceof ObjectionableContentError) {
         return Alert.alert('Contenido no permitido', e.message);
       }
-      console.error(e);
+      logError('Error al agregar mentor', e);
       Alert.alert('Error', 'No se pudo convertir al usuario en mentor');
     }
   };

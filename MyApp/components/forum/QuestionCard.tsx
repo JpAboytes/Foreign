@@ -6,6 +6,7 @@ import { ForumQuestion } from '../../services/forumService';
 import { formatTimeAgo } from '../../utils/formatters';
 import ModerationActions from '../moderation/ModerationActions';
 
+import { logError } from '../../services/monitoring';
 interface QuestionCardProps {
   question: ForumQuestion;
   onPress: () => void;
@@ -29,7 +30,7 @@ const renderAvatar = (source: any) => {
     
     return require('../../assets/images/img7.jpg');
   } catch (e) {
-    console.log('Error renderizando avatar:', e);
+    logError('Error renderizando avatar', e);
     return require('../../assets/images/img7.jpg');
   }
 };

@@ -4,6 +4,7 @@ import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 import { supabase } from './supabase/client';
 
+import { logError, logWarning } from './monitoring';
 // Datos que envía la cola de push (ver trigger enqueue_push_for_notification).
 export interface PushData {
   notification_id?: string;
@@ -42,13 +43,13 @@ const getProjectId = (): string | undefined => {
 export const getExpoPushToken = async (): Promise<string | null> => {
   try {
     if (!Device.isDevice) {
-      console.log('Las notificaciones push requieren un dispositivo físico.');
+      logWarning('Las notificaciones push requieren un dispositivo físico.');
       return null;
     }
 
     const projectId = getProjectId();
     if (!projectId) {
-      console.log('Falta extra.eas.projectId en la configuración; no se registra el push token.');
+      logWarning('Falta extra.eas.projectId en la configuración; no se registra el push token.');
       return null;
     }
 
@@ -66,14 +67,14 @@ export const getExpoPushToken = async (): Promise<string | null> => {
       status = requested.status;
     }
     if (status !== 'granted') {
-      console.log('El usuario no concedió permiso de notificaciones.');
+      logWarning('El usuario no concedió permiso de notificaciones.');
       return null;
     }
 
     const { data } = await Notifications.getExpoPushTokenAsync({ projectId });
     return data ?? null;
   } catch (error) {
-    console.error('Error al obtener el push token:', error);
+    logError('Error al obtener el push token', error);
     return null;
   }
 };
@@ -92,7 +93,7 @@ export const registerForPushNotifications = async (userId: string): Promise<stri
       { onConflict: 'token' }
     );
   if (error) {
-    console.error('Error al guardar el push token:', error);
+    logError('Error al guardar el push token', error);
     return null;
   }
   registeredToken = token;
@@ -105,7 +106,7 @@ export const unregisterPushToken = async (): Promise<void> => {
   if (!token) return;
   const { error } = await supabase.from('push_tokens').delete().eq('token', token);
   if (error) {
-    console.error('Error al eliminar el push token:', error);
+    logError('Error al eliminar el push token', error);
     return;
   }
   registeredToken = null;

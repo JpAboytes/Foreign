@@ -1,5 +1,6 @@
 import { supabase } from './supabase/client';
 
+import { logError } from './monitoring';
 // El chat vive en chatService; se reexporta para conservar los imports existentes.
 export {
   startChatSession,
@@ -74,7 +75,7 @@ export const getMentors = async (): Promise<Mentor[]> => {
     if (error) throw error;
     return (data as unknown as MentorRow[]).map(toMentor);
   } catch (error) {
-    console.error('Error obteniendo mentores:', error);
+    logError('Error obteniendo mentores', error);
     throw error;
   }
 };
@@ -89,7 +90,7 @@ export const getMentorsByUniversity = async (university: string): Promise<Mentor
     if (error) throw error;
     return (data as unknown as MentorRow[]).map(toMentor);
   } catch (error) {
-    console.error('Error filtrando mentores:', error);
+    logError('Error filtrando mentores', error);
     throw error;
   }
 };

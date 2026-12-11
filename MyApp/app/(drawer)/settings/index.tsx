@@ -25,6 +25,7 @@ import * as Haptics from 'expo-haptics';
 import { TextInput } from 'react-native-gesture-handler';
 import MaxWidthContainer from '../../../components/MaxWidthContainer';
 
+import { logError } from '../../../services/monitoring';
 export default function SettingsScreen() {
   const router = useRouter();
   const [userId, setUserId] = useState<string | null>(null);
@@ -53,7 +54,7 @@ export default function SettingsScreen() {
         setNotificationsEnabled(enabled);
         setHasPassword(access.hasPassword);
       } catch (error) {
-        console.error("Error al cargar las preferencias:", error);
+        logError('Error al cargar las preferencias', error);
       } finally {
         setLoading(false);
       }
@@ -71,7 +72,7 @@ export default function SettingsScreen() {
       setNotificationsEnabled(value);
       await saveNotificationsEnabled(userId, value);
     } catch (error) {
-      console.error("Error al actualizar la preferencia de notificaciones:", error);
+      logError('Error al actualizar la preferencia de notificaciones', error);
       // Restaurar el estado en caso de error
       setNotificationsEnabled(!value);
     }
@@ -95,7 +96,7 @@ export default function SettingsScreen() {
       setDeleteModalVisible(false);
       router.replace('/login');
     } catch (error) {
-      console.error("Error al eliminar la cuenta:", error);
+      logError('Error al eliminar la cuenta', error);
       setDeleteError(
         error instanceof Error && error.message === 'Contraseña incorrecta.'
           ? 'Contraseña incorrecta.'

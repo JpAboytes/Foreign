@@ -9,6 +9,7 @@ import {
 import { ADMIN_CATEGORIES, type AdminCategoryConfig } from '../components/admin/adminCategories';
 import { filterAdminItems, getSortFieldForCategory, type AdminSortOrder } from '../utils/adminFilters';
 
+import { logError } from '../services/monitoring';
 /** Estado y acciones del panel de administración (listar, buscar, ordenar, eliminar). */
 export function useManageUsers() {
   const [activeCategory, setActiveCategory] = useState<AdminCategoryConfig>(ADMIN_CATEGORIES[0]);
@@ -39,7 +40,7 @@ export function useManageUsers() {
       setItems(itemsList);
       setFilteredItems(sortAdminItems(itemsList, getSortFieldForCategory(activeCategory.id, sortBy), sortOrder));
     } catch (error) {
-      console.error(`Error fetching ${activeCategory.name}:`, error);
+      logError(`Error fetching ${activeCategory.name}`, error);
       setItems([]);
       setError(`No se pudieron cargar los ${activeCategory.name.toLowerCase()}. Revisa tu conexión e inténtalo de nuevo.`);
     } finally {
@@ -71,7 +72,7 @@ export function useManageUsers() {
               setFilteredItems(updatedItems);
               Alert.alert('Éxito', `${singular} eliminado correctamente`);
             } catch (error) {
-              console.error(`Error deleting ${singular}:`, error);
+              logError(`Error deleting ${singular}`, error);
               Alert.alert('Error', `No se pudo eliminar el ${singular.toLowerCase()}`);
             }
           },

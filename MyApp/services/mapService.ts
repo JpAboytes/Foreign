@@ -3,6 +3,7 @@ import { assertCleanContent, mapServerContentError } from '../utils/contentFilte
 import { uploadImageToSupabase } from './imageService';
 import type { Tables } from '../types/supabase';
 
+import { logError } from './monitoring';
 // Tipos
 export interface LocationCoords {
   latitude: number;
@@ -105,7 +106,7 @@ export const createLocation = async (
 
     return data.id;
   } catch (error) {
-    console.error('Error creating location:', error);
+    logError('Error creating location', error);
     throw error;
   }
 };
@@ -126,7 +127,7 @@ export const getAllLocations = async (): Promise<MapLocation[]> => {
   try {
     return await fetchLocations();
   } catch (error) {
-    console.error('Error getting all locations:', error);
+    logError('Error getting all locations', error);
     throw error;
   }
 };
@@ -136,7 +137,7 @@ export const getLocationsByUser = async (userId: string): Promise<MapLocation[]>
   try {
     return await fetchLocations((q) => q.eq('created_by', userId));
   } catch (error) {
-    console.error(`Error getting locations for user ${userId}:`, error);
+    logError("Error getting locations for user", error);
     throw error;
   }
 };
@@ -147,7 +148,7 @@ export const getLocationsByType = async (types: string[]): Promise<MapLocation[]
     if (!types.length) return [];
     return await fetchLocations((q) => q.overlaps('types', types));
   } catch (error) {
-    console.error('Error getting locations by type:', error);
+    logError('Error getting locations by type', error);
     throw error;
   }
 };
@@ -162,7 +163,7 @@ export const getFriendsLocations = async (
     if (!friendIds.length) return [];
     return await fetchLocations((q) => q.in('created_by', [userId, ...friendIds]));
   } catch (error) {
-    console.error('Error getting friends locations:', error);
+    logError('Error getting friends locations', error);
     throw error;
   }
 };

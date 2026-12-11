@@ -2,6 +2,7 @@ import React, { createContext, useState, useEffect, useContext, useCallback } fr
 import { AuthUser, subscribeToAuthChanges } from '../services/auth';
 import { getUserProfile, UserProfile } from '../services/userService';
 
+import { logError } from '../services/monitoring';
 type UserContextType = {
   user: AuthUser | null;
   userProfile: UserProfile | null;
@@ -27,7 +28,7 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
       const profile = await getUserProfile(authUser.id);
       setUserProfile(profile ? { ...profile, email: authUser.email ?? null } : null);
     } catch (error) {
-      console.error("Error fetching user profile:", error);
+      logError('Error fetching user profile', error);
     }
   }, []);
 

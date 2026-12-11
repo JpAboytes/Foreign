@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { getMentors, getMentorsByUniversity, Mentor } from '../services/mentorService';
 
+import { logError } from '../services/monitoring';
 export function useMentors(userUniversity?: string) {
   const [mentors, setMentors] = useState<Mentor[]>([]);
   const [filteredMentors, setFilteredMentors] = useState<Mentor[]>([]);
@@ -30,7 +31,7 @@ export function useMentors(userUniversity?: string) {
       setMentors(loadedMentors);
       applyFilters(loadedMentors, filter.searchTerm);
     } catch (error) {
-      console.error('Error cargando mentores:', error);
+      logError('Error cargando mentores', error);
       setError('No pudimos cargar los mentores.');
     } finally {
       setLoading(false);

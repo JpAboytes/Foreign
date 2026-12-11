@@ -3,6 +3,7 @@ import { uploadImageToSupabase } from './imageService';
 import { track } from './analyticsService';
 import { assertCleanContent, mapServerContentError } from '../utils/contentFilter';
 
+import { logError } from './monitoring';
 // Interfaces
 export interface Post {
   id: string;
@@ -80,7 +81,7 @@ export const getPostsWithUserData = async (): Promise<Post[]> => {
   try {
     return await runPostQuery((q) => q);
   } catch (error) {
-    console.error('Error getting posts with user data:', error);
+    logError('Error getting posts with user data', error);
     throw error;
   }
 };
@@ -92,7 +93,7 @@ export const getPostsByUniversity = async (university: string): Promise<Post[]> 
   try {
     return await runPostQuery((q) => q.eq('author.university', university));
   } catch (error) {
-    console.error(`Error getting posts for university ${university}:`, error);
+    logError("Error getting posts for university", error);
     throw error;
   }
 };
@@ -103,7 +104,7 @@ export const getPostsByFriends = async (friendIds: string[]): Promise<Post[]> =>
   try {
     return await runPostQuery((q) => q.in('user_id', friendIds));
   } catch (error) {
-    console.error('Error getting friends posts:', error);
+    logError('Error getting friends posts', error);
     throw error;
   }
 };
@@ -113,7 +114,7 @@ export const getPostsByUser = async (userId: string): Promise<Post[]> => {
   try {
     return await runPostQuery((q) => q.eq('user_id', userId));
   } catch (error) {
-    console.error(`Error getting posts for user ${userId}:`, error);
+    logError("Error getting posts for user", error);
     throw error;
   }
 };
@@ -137,7 +138,7 @@ export const createPostRecord = async (
     .select('id')
     .single();
   if (error) {
-    console.error('Error creating post:', error);
+    logError('Error creating post', error);
     throw mapServerContentError(error);
   }
   return data.id;
@@ -162,7 +163,7 @@ export const togglePostLike = async (
     ? await supabase.from('post_likes').delete().eq('post_id', postId).eq('user_id', userId)
     : await supabase.from('post_likes').insert({ post_id: postId, user_id: userId });
   if (error) {
-    console.error(`Error toggling like for post ${postId}:`, error);
+    logError("Error toggling like for post", error);
     throw error;
   }
 };
@@ -171,7 +172,7 @@ export const togglePostLike = async (
 export const deletePost = async (postId: string): Promise<void> => {
   const { error } = await supabase.from('posts').delete().eq('id', postId);
   if (error) {
-    console.error(`Error deleting post ${postId}:`, error);
+    logError("Error deleting post", error);
     throw error;
   }
 };
