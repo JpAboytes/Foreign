@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { subscribeToAuthChanges } from '../../services/auth';
 import { isUserAdmin } from '../../services/userService';
 
+import { logError } from '../../services/monitoring';
 export default function Index() {
   const [user, setUser] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -17,7 +18,7 @@ export default function Index() {
         try {
           setIsAdmin(await isUserAdmin());
         } catch (error) {
-          console.error("Error fetching user role:", error);
+          logError('Error fetching user role', error);
           setIsAdmin(false);
         }
       } else {

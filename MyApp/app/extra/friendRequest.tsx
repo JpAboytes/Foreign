@@ -24,6 +24,7 @@ import {
   rejectFriendRequest as rejectRequest,
 } from '../../services/profileService';
 
+import { logError } from '../../services/monitoring';
 type UserData = FriendSearchUser;
 
 export default function friendRequest() {
@@ -48,7 +49,7 @@ export default function friendRequest() {
     try {
       await fetchUsers();
     } catch (error) {
-      console.error('Error al refrescar feed:', error);
+      logError('Error al refrescar feed', error);
     } finally {
       setTimeout(() => {
         setRefreshing(false);
@@ -69,7 +70,7 @@ export default function friendRequest() {
       
       await fetchUsers();
     } catch (error) {
-      console.error('❌ Error enviando solicitud:', error);
+      logError('Error enviando solicitud', error);
       if ((error as { code?: string })?.code === '23505') {
         Alert.alert('Solicitud pendiente', 'Ya enviaste una solicitud a este usuario.');
       } else {
@@ -92,7 +93,7 @@ export default function friendRequest() {
       Alert.alert('✅ Solicitud aceptada', '¡Ahora son amigos!');
       await fetchUsers();
     } catch (error) {
-      console.error('❌ Error aceptando solicitud:', error);
+      logError('Error aceptando solicitud', error);
       Alert.alert('Error', 'No se pudo aceptar la solicitud.');
     } finally {
       setLoadingFor(requestingUserId, false);
@@ -111,7 +112,7 @@ export default function friendRequest() {
       Alert.alert('✅ Solicitud rechazada');
       await fetchUsers();
     } catch (error) {
-      console.error('❌ Error rechazando solicitud:', error);
+      logError('Error rechazando solicitud', error);
       Alert.alert('Error', 'No se pudo rechazar la solicitud.');
     } finally {
       setLoadingFor(requestingUserId, false);
@@ -128,7 +129,7 @@ export default function friendRequest() {
       setFriends(overview.friends);
       setPendingRequests(overview.pendingRequests);
     } catch (error) {
-      console.error('Error al obtener usuarios:', error);
+      logError('Error al obtener usuarios', error);
     }
   };
 

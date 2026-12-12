@@ -15,6 +15,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { Picker } from '@react-native-picker/picker';
 import { MapLocation } from '../../services/locationService';
 
+import { logError } from '../../services/monitoring';
 interface AddLocationFormProps {
   coordinates: { latitude: number; longitude: number };
   address?: string;
@@ -47,7 +48,7 @@ export default function AddLocationForm({
         setImageUri(result.assets[0].uri);
       }
     } catch (error) {
-      console.error('Error seleccionando imagen:', error);
+      logError('Error seleccionando imagen', error);
       Alert.alert('Error', 'No se pudo seleccionar la imagen');
     }
   };
@@ -79,7 +80,7 @@ export default function AddLocationForm({
         Alert.alert('Error', 'No se pudo agregar la ubicación');
       }
     } catch (error) {
-      console.error('Error guardando ubicación:', error);
+      logError('Error guardando ubicación', error);
       Alert.alert('Error', 'No se pudo guardar la ubicación');
     } finally {
       setLoading(false);

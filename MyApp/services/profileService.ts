@@ -3,6 +3,7 @@ import { UserProfile, getUserProfile, createOrUpdateUserProfile } from './userSe
 import { Post, getPostsByUser } from './postService';
 import { supabase } from './supabase/client';
 
+import { logError } from './monitoring';
 // Interfaces
 export interface FollowStatus {
   isFriend: boolean;
@@ -33,7 +34,7 @@ export const updateProfilePhoto = async (
     await createOrUpdateUserProfile(userId, { photo: photoURL });
     return photoURL;
   } catch (error) {
-    console.error('Error actualizando foto de perfil:', error);
+    logError('Error actualizando foto de perfil', error);
     throw error;
   }
 };
@@ -51,7 +52,7 @@ export const getFriendIds = async (userId: string): Promise<string[]> => {
     .eq('status', 'accepted')
     .or(`requester_id.eq.${userId},addressee_id.eq.${userId}`);
   if (error) {
-    console.error('Error obteniendo amigos:', error);
+    logError('Error obteniendo amigos', error);
     throw error;
   }
   return data.map((f) => (f.requester_id === userId ? f.addressee_id : f.requester_id));
@@ -71,7 +72,7 @@ export const checkFriendshipStatus = async (
         `and(requester_id.eq.${targetUserId},addressee_id.eq.${currentUserId})`
     );
   if (error) {
-    console.error('Error verificando estado de amistad:', error);
+    logError('Error verificando estado de amistad', error);
     throw error;
   }
   const rows = data ?? [];
@@ -92,7 +93,7 @@ export const sendFriendRequest = async (
     .from('friendships')
     .insert({ requester_id: currentUserId, addressee_id: targetUserId, status: 'pending' });
   if (error) {
-    console.error('Error enviando solicitud de amistad:', error);
+    logError('Error enviando solicitud de amistad', error);
     throw error;
   }
 };
@@ -110,7 +111,7 @@ export const acceptFriendRequest = async (
     .eq('status', 'pending')
     .select('id');
   if (error) {
-    console.error('Error aceptando solicitud de amistad:', error);
+    logError('Error aceptando solicitud de amistad', error);
     throw error;
   }
   if (!data || data.length === 0) {
@@ -130,7 +131,7 @@ export const rejectFriendRequest = async (
     .eq('addressee_id', currentUserId)
     .eq('status', 'pending');
   if (error) {
-    console.error('Error rechazando solicitud de amistad:', error);
+    logError('Error rechazando solicitud de amistad', error);
     throw error;
   }
 };
@@ -148,7 +149,7 @@ export const removeFriend = async (
         `and(requester_id.eq.${friendId},addressee_id.eq.${currentUserId})`
     );
   if (error) {
-    console.error('Error eliminando amigo:', error);
+    logError('Error eliminando amigo', error);
     throw error;
   }
 };
@@ -178,11 +179,11 @@ export const getFriendSearchOverview = async (userId: string): Promise<FriendSea
       .or(`requester_id.eq.${userId},addressee_id.eq.${userId}`),
   ]);
   if (profilesResult.error) {
-    console.error('Error obteniendo usuarios:', profilesResult.error);
+    logError('Error obteniendo usuarios', profilesResult.error);
     throw profilesResult.error;
   }
   if (friendshipsResult.error) {
-    console.error('Error obteniendo amistades:', friendshipsResult.error);
+    logError('Error obteniendo amistades', friendshipsResult.error);
     throw friendshipsResult.error;
   }
 

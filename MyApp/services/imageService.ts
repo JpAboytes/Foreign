@@ -2,6 +2,7 @@ import * as ImagePicker from 'expo-image-picker';
 import * as ImageManipulator from 'expo-image-manipulator';
 import { supabase } from './supabase/client';
 
+import { logError } from './monitoring';
 // Interfaces
 export interface ImagePickerOptions {
   allowsEditing?: boolean;
@@ -25,7 +26,7 @@ export const pickImageFromLibrary = async (options: ImagePickerOptions = {}): Pr
     
     return null;
   } catch (error) {
-    console.error('Error seleccionando imagen:', error);
+    logError('Error seleccionando imagen', error);
     throw error;
   }
 };
@@ -44,7 +45,7 @@ export const processImage = async (
     
     return processed.uri;
   } catch (error) {
-    console.error('Error procesando imagen:', error);
+    logError('Error procesando imagen', error);
     throw error;
   }
 };
@@ -68,7 +69,7 @@ export const uploadImageToSupabase = async (
 
     return supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl;
   } catch (error) {
-    console.error('Error subiendo imagen a Supabase:', error);
+    logError('Error subiendo imagen a Supabase', error);
     throw error;
   }
 };

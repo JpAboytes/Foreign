@@ -1,5 +1,6 @@
 import { supabase } from './supabase/client';
 
+import { logError } from './monitoring';
 export type RaitePoint = { latitude: number; longitude: number };
 
 export interface RaiteRequest {
@@ -97,7 +98,7 @@ export const subscribeToRaitesForMe = (
   const refresh = () => {
     getPendingRaitesForMe(userId)
       .then(callback)
-      .catch((error) => console.error('Error obteniendo solicitudes de raite:', error));
+      .catch((error) => logError('Error obteniendo solicitudes de raite', error));
   };
 
   refresh();

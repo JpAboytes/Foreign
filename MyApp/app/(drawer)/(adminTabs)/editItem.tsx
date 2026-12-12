@@ -4,6 +4,7 @@ import { getEditableItem, updateEditableItem } from '../../../services/adminServ
 import { ObjectionableContentError } from '../../../utils/contentFilter';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 
+import { logError } from '../../../services/monitoring';
 export default function EditItem() {
   const params = useLocalSearchParams();
   // Garantizar que los parámetros sean strings
@@ -29,7 +30,7 @@ export default function EditItem() {
           setAreasInput(data.areas.join(', '));
         }
       } catch (error) {
-        console.error('Error al cargar el elemento:', error);
+        logError('Error al cargar el elemento', error);
         Alert.alert('Error', 'No se pudo cargar el elemento');
       }
     })();
@@ -50,7 +51,7 @@ export default function EditItem() {
       if (error instanceof ObjectionableContentError) {
         return Alert.alert('Contenido no permitido', error.message);
       }
-      console.error('Error al guardar:', error);
+      logError('Error al guardar', error);
       Alert.alert('Error', 'No se pudieron guardar los cambios');
     }
   };

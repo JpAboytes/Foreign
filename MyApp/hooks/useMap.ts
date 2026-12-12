@@ -11,6 +11,7 @@ import {
   searchLocation
 } from '../services/locationService';
 
+import { logError } from '../services/monitoring';
 export function useMap(userId: string | null) {
   const [userLocation, setUserLocation] = useState<{ latitude: number; longitude: number } | null>(null);
   const [mapLocations, setMapLocations] = useState<MapLocation[]>([]);
@@ -40,7 +41,7 @@ export function useMap(userId: string | null) {
         setError('No se pudo obtener tu ubicación actual');
       }
     } catch (err) {
-      console.error('Error cargando ubicación del usuario:', err);
+      logError('Error cargando ubicación del usuario', err);
       setError('Error al cargar tu ubicación');
     } finally {
       setLoading(false);
@@ -55,7 +56,7 @@ export function useMap(userId: string | null) {
       const locations = await getMapLocations(locationFilter);
       setMapLocations(locations);
     } catch (err) {
-      console.error('Error cargando ubicaciones del mapa:', err);
+      logError('Error cargando ubicaciones del mapa', err);
     } finally {
       setLoadingLocations(false);
     }
@@ -94,7 +95,7 @@ export function useMap(userId: string | null) {
       const results = await searchLocation(query);
       setSearchResults(results);
     } catch (err) {
-      console.error('Error en búsqueda de ubicaciones:', err);
+      logError('Error en búsqueda de ubicaciones', err);
     } finally {
       setIsSearching(false);
     }
@@ -134,7 +135,7 @@ export function useMap(userId: string | null) {
       
       return null;
     } catch (err) {
-      console.error('Error agregando ubicación:', err);
+      logError('Error agregando ubicación', err);
       setError(err instanceof ObjectionableContentError ? err.message : 'No se pudo agregar la ubicación');
       return null;
     }
@@ -162,7 +163,7 @@ export function useMap(userId: string | null) {
       
       return success;
     } catch (err) {
-      console.error('Error eliminando ubicación:', err);
+      logError('Error eliminando ubicación', err);
       setError('No se pudo eliminar la ubicación');
       return false;
     }

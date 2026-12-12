@@ -24,6 +24,7 @@ import { useModeration } from '../../hooks/useModeration';
 import { useBlockedIds } from '../../hooks/useBlockedIds';
 import MaxWidthContainer from '../../components/MaxWidthContainer';
 
+import { logError } from '../../services/monitoring';
 const defaultUserImage = require('../../assets/images/img7.jpg');
 
 export default function ChatScreen() {
@@ -45,7 +46,7 @@ export default function ChatScreen() {
     let active = true;
     findDirectSession(currentUser.id, friendId)
       .then((id) => active && setSessionId(id))
-      .catch((error) => console.error('Error buscando el chat:', error));
+      .catch((error) => logError('Error buscando el chat', error));
     return () => {
       active = false;
     };
@@ -65,7 +66,7 @@ export default function ChatScreen() {
     if (!friendId) return;
     getUserProfile(friendId)
       .then((profile) => setPhotoUri(profile?.photo || undefined))
-      .catch((error) => console.error('Error obteniendo la foto:', error));
+      .catch((error) => logError('Error obteniendo la foto', error));
   }, [friendId]);
 
   const handleSend = async () => {
@@ -77,7 +78,7 @@ export default function ChatScreen() {
       if (!sessionId) setSessionId(id);
       await sendMessage(id, currentUser.id, text);
     } catch (error) {
-      console.error('Error enviando mensaje:', error);
+      logError('Error enviando mensaje', error);
       setInput(text);
       if (error instanceof ObjectionableContentError) {
         Alert.alert('Contenido no permitido', error.message);

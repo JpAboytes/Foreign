@@ -5,6 +5,7 @@ import type { LatLng } from 'react-native-maps';
 import { createLocation } from '../services/mapService';
 import { ObjectionableContentError } from '../utils/contentFilter';
 
+import { logError } from '../services/monitoring';
 /** Estado y acciones del flujo "Agregar Lugar" (long press + modal). */
 export function useAddPlace(currentUserId: string | null, onSaved: () => void) {
   const [isAddingPlace, setIsAddingPlace] = useState(false);
@@ -57,7 +58,7 @@ export function useAddPlace(currentUserId: string | null, onSaved: () => void) {
         Alert.alert('Contenido no permitido', error.message);
         return;
       }
-      console.error('❌ Error guardando lugar:', error);
+      logError('Error guardando lugar', error);
     }
   };
 
@@ -97,7 +98,7 @@ export function useAddPlace(currentUserId: string | null, onSaved: () => void) {
         setSelectedImages(selected);
       }
     } catch (error) {
-      console.error('❌ Error seleccionando imágenes:', error);
+      logError('Error seleccionando imágenes', error);
     }
   };
 

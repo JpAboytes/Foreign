@@ -3,6 +3,7 @@ import { assertCleanContent, mapServerContentError } from '../utils/contentFilte
 import type { Tables } from '../types/supabase';
 import * as Location from 'expo-location';
 
+import { logError, logWarning } from './monitoring';
 // Interfaces
 export interface MapLocation {
   id?: string;
@@ -36,7 +37,7 @@ export const getCurrentLocation = async (): Promise<Location.LocationObject | nu
     const { status } = await Location.requestForegroundPermissionsAsync();
     
     if (status !== 'granted') {
-      console.log('Permiso para acceder a la ubicación denegado');
+      logWarning('Permiso para acceder a la ubicación denegado');
       return null;
     }
     
@@ -46,7 +47,7 @@ export const getCurrentLocation = async (): Promise<Location.LocationObject | nu
     
     return location;
   } catch (error) {
-    console.error('Error obteniendo ubicación actual:', error);
+    logError('Error obteniendo ubicación actual', error);
     return null;
   }
 };
@@ -58,7 +59,7 @@ export const saveUserLocation = async (
   _userId: string,
   _coordinates: { latitude: number; longitude: number }
 ): Promise<string | null> => {
-  console.warn('saveUserLocation: sin tabla en Supabase, no se guardó la ubicación');
+  logWarning('saveUserLocation: sin tabla en Supabase, no se guardó la ubicación');
   return null;
 };
 
@@ -101,7 +102,7 @@ export const getMapLocations = async (
     if (error) throw error;
     return (data as unknown as LocationRow[]).map(toLocation);
   } catch (error) {
-    console.error('Error obteniendo ubicaciones del mapa:', error);
+    logError('Error obteniendo ubicaciones del mapa', error);
     return [];
   }
 };
@@ -134,11 +135,11 @@ export const addMapLocation = async (
       const { error: ratingError } = await supabase
         .from('map_location_ratings')
         .insert({ location_id: data.id, user_id: userId, stars: Math.round(location.rating) });
-      if (ratingError) console.error('Error guardando calificación:', ratingError);
+      if (ratingError) logError('Error guardando calificación', ratingError);
     }
     return data.id;
   } catch (error) {
-    console.error('Error agregando ubicación al mapa:', error);
+    logError('Error agregando ubicación al mapa', error);
     return null;
   }
 };
@@ -159,7 +160,7 @@ export const deleteMapLocation = async (locationId: string): Promise<boolean> =>
     }
     return true;
   } catch (error) {
-    console.error('Error eliminando ubicación del mapa:', error);
+    logError('Error eliminando ubicación del mapa', error);
     return false;
   }
 };
@@ -183,7 +184,7 @@ export const getAddressFromCoordinates = async (
     
     return 'Dirección desconocida';
   } catch (error) {
-    console.error('Error obteniendo dirección desde coordenadas:', error);
+    logError('Error obteniendo dirección desde coordenadas', error);
     return 'Error al obtener dirección';
   }
 };
@@ -193,7 +194,7 @@ export const searchLocation = async (query: string): Promise<Location.LocationGe
   try {
     return await Location.geocodeAsync(query);
   } catch (error) {
-    console.error('Error buscando ubicación:', error);
+    logError('Error buscando ubicación', error);
     return [];
   }
 };

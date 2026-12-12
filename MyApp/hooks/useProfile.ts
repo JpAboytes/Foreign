@@ -15,6 +15,7 @@ import {
   FollowStatus
 } from '../services/profileService';
 
+import { logError } from '../services/monitoring';
 export function useProfile(userId: string, currentUserId: string | null) {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [posts, setPosts] = useState<any[]>([]);
@@ -45,7 +46,7 @@ export function useProfile(userId: string, currentUserId: string | null) {
       const userPosts = await getUserPosts(userId);
       setPosts(userPosts);
     } catch (error) {
-      console.error('Error cargando perfil:', error);
+      logError('Error cargando perfil', error);
       Alert.alert('Error', 'No se pudo cargar el perfil del usuario');
     } finally {
       setLoading(false);
@@ -78,7 +79,7 @@ export function useProfile(userId: string, currentUserId: string | null) {
         Alert.alert('Contenido no permitido', error.message);
         return;
       }
-      console.error('Error actualizando perfil:', error);
+      logError('Error actualizando perfil', error);
       Alert.alert('Error', 'No se pudo actualizar el perfil');
     }
   };
@@ -92,7 +93,7 @@ export function useProfile(userId: string, currentUserId: string | null) {
       setProfile(prev => prev ? { ...prev, photo: photoURL } : prev);
       Alert.alert('Éxito', 'Foto de perfil actualizada');
     } catch (error) {
-      console.error('Error actualizando foto:', error);
+      logError('Error actualizando foto', error);
       Alert.alert('Error', 'No se pudo actualizar la foto de perfil');
     }
   };
@@ -106,7 +107,7 @@ export function useProfile(userId: string, currentUserId: string | null) {
       setFriendStatus(prev => ({ ...prev, isPending: true }));
       Alert.alert('Solicitud enviada', 'Se ha enviado una solicitud de amistad');
     } catch (error) {
-      console.error('Error enviando solicitud:', error);
+      logError('Error enviando solicitud', error);
       Alert.alert('Error', 'No se pudo enviar la solicitud de amistad');
     }
   };
@@ -124,7 +125,7 @@ export function useProfile(userId: string, currentUserId: string | null) {
       });
       Alert.alert('Solicitud aceptada', 'Ahora son amigos');
     } catch (error) {
-      console.error('Error aceptando solicitud:', error);
+      logError('Error aceptando solicitud', error);
       Alert.alert('Error', 'No se pudo aceptar la solicitud de amistad');
     }
   };
@@ -138,7 +139,7 @@ export function useProfile(userId: string, currentUserId: string | null) {
       setFriendStatus(prev => ({ ...prev, isRequested: false }));
       Alert.alert('Solicitud rechazada');
     } catch (error) {
-      console.error('Error rechazando solicitud:', error);
+      logError('Error rechazando solicitud', error);
       Alert.alert('Error', 'No se pudo rechazar la solicitud de amistad');
     }
   };
@@ -156,7 +157,7 @@ export function useProfile(userId: string, currentUserId: string | null) {
       });
       Alert.alert('Amigo eliminado', 'Ya no son amigos');
     } catch (error) {
-      console.error('Error eliminando amigo:', error);
+      logError('Error eliminando amigo', error);
       Alert.alert('Error', 'No se pudo eliminar el amigo');
     }
   };

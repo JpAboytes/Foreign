@@ -13,6 +13,7 @@ import MaxWidthContainer from '../../components/MaxWidthContainer';
 
 
 
+import { logError } from '../../services/monitoring';
 export default function createPost() {
   const [facing, setFacing] = useState<CameraType>('back');
   const [permission, requestPermission] = useCameraPermissions();
@@ -41,7 +42,7 @@ export default function createPost() {
         Alert.alert("Contenido no permitido", error.message);
         return;
       }
-      console.error("❌ Error al guardar post:", error);
+      logError('Error al guardar post', error);
       Alert.alert("Error", "No se pudo guardar la publicación.");
     }
   };
@@ -61,7 +62,7 @@ export default function createPost() {
       return url;
     } catch (err: any) {
       setLoading(false);
-      console.log("🔥 Upload Error:", err);
+      logError("Error al subir la imagen", err);
       Alert.alert('Error al subir imagen', err.message || 'Error desconocido');
       return null;
     }

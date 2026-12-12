@@ -1,5 +1,6 @@
 import axios from 'axios';
 
+import { logError } from './monitoring';
 export class GooglePlacesService {
   private apiKey: string;
 
@@ -25,7 +26,7 @@ export class GooglePlacesService {
       }
       return results ?? [];
     } catch (error) {
-      console.error('Error fetching places:', error);
+      logError('Error fetching places', error);
       throw error;
     }
   }

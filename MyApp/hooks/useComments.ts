@@ -10,6 +10,7 @@ import {
 import { getBlockedIds } from '../services/moderationService';
 import { UserProfile } from '../services/userService';
 
+import { logError } from '../services/monitoring';
 // currentUser es siempre el usuario de la sesión (no el perfil que se está viendo).
 export function useComments(postId: string | null, currentUser: UserProfile | null) {
   const [comments, setComments] = useState<Comment[]>([]);
@@ -36,7 +37,7 @@ export function useComments(postId: string | null, currentUser: UserProfile | nu
       const fetchedComments = await getPostComments(postId, blockedIds);
       setComments(fetchedComments);
     } catch (error) {
-      console.error('Error loading comments:', error);
+      logError('Error loading comments', error);
     } finally {
       setLoading(false);
     }
@@ -73,7 +74,7 @@ export function useComments(postId: string | null, currentUser: UserProfile | nu
         Alert.alert('Contenido no permitido', error.message);
         return;
       }
-      console.error('Error adding comment:', error);
+      logError('Error adding comment', error);
     }
   };
 
@@ -85,7 +86,7 @@ export function useComments(postId: string | null, currentUser: UserProfile | nu
       await deleteComment(postId, commentId);
       setComments(prev => prev.filter(c => c.id !== commentId));
     } catch (error) {
-      console.error('Error deleting comment:', error);
+      logError('Error deleting comment', error);
     }
   };
 

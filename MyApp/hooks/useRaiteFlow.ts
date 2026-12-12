@@ -11,6 +11,7 @@ import {
 } from '../services/raiteService';
 import { useRaite } from '../context/RaiteContext';
 
+import { logError } from '../services/monitoring';
 export type FriendRaiteRequest = {
   friendId: string;
   friendName: string;
@@ -54,7 +55,7 @@ export function useRaiteFlow(
             setRaiteAlertModalVisible(true);
           }
         })
-        .catch((error) => console.error('Error obteniendo solicitud de raite:', error));
+        .catch((error) => logError('Error obteniendo solicitud de raite', error));
     }
   }, [params]);
 
@@ -80,9 +81,8 @@ export function useRaiteFlow(
       // Las notificaciones a cada amigo las crea un trigger en la base de datos.
       await sendRaiteRequestService(userId, userLocation, selectedRaitePlace, selectedFriends);
 
-      console.log('Notificaciones de raite enviadas a:', selectedFriends);
     } catch (error) {
-      console.error('Error al enviar solicitud de raite:', error);
+      logError('Error al enviar solicitud de raite', error);
       throw error;
     }
   };
@@ -110,7 +110,7 @@ export function useRaiteFlow(
     try {
       await cancelRaiteRequestRealtime();
     } catch (error) {
-      console.error('❌ Error cancelando raite:', error);
+      logError('Error cancelando raite', error);
     }
 
     setRaisteConfirmModalVisible(false);
@@ -128,7 +128,7 @@ export function useRaiteFlow(
       await sendRaiteRequestRealtime();
       Alert.alert('Solicitud Enviada');
     } catch (error) {
-      console.error('❌ Error enviando raite:', error);
+      logError('Error enviando raite', error);
       Alert.alert('Error', 'No se pudo enviar la solicitud de raite.');
     }
 
@@ -179,7 +179,7 @@ export function useRaiteFlow(
       // Navegar al chat
       router.push(`/extra/chat?friendId=${selectedFriendRaite.friendId}&friendName=${encodeURIComponent(selectedFriendRaite.friendName)}`);
     } catch (error) {
-      console.error('❌ Error al aceptar raite:', error);
+      logError('Error al aceptar raite', error);
       Alert.alert('Error', 'No se pudo aceptar la solicitud.');
     }
   };

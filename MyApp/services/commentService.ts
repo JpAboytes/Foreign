@@ -2,6 +2,7 @@ import { supabase } from './supabase/client';
 import { excludeBlocked } from './moderationService';
 import { assertCleanContent, mapServerContentError } from '../utils/contentFilter';
 
+import { logError } from './monitoring';
 // Interfaces
 export interface Comment {
   id?: string;
@@ -43,7 +44,7 @@ export const getPostComments = async (postId: string, blockedIds: string[] = [])
     .eq('post_id', postId)
     .order('created_at', { ascending: false });
   if (error) {
-    console.error(`Error getting comments for post ${postId}:`, error);
+    logError("Error getting comments for post", error);
     throw error;
   }
   return excludeBlocked((data as unknown as CommentRow[]).map(toComment), blockedIds, (c) => c.user.id);
@@ -61,7 +62,7 @@ export const addComment = async (
     .select('id')
     .single();
   if (error) {
-    console.error(`Error adding comment to post ${postId}:`, error);
+    logError("Error adding comment to post", error);
     throw mapServerContentError(error);
   }
   return data.id;
@@ -71,7 +72,7 @@ export const addComment = async (
 export const deleteComment = async (_postId: string, commentId: string): Promise<void> => {
   const { error } = await supabase.from('comments').delete().eq('id', commentId);
   if (error) {
-    console.error(`Error deleting comment ${commentId}:`, error);
+    logError("Error deleting comment", error);
     throw error;
   }
 };

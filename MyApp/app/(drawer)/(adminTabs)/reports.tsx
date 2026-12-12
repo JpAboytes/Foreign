@@ -8,6 +8,7 @@ import {
   listOpenReports, resolveReport, type AdminReport, type ReportTarget,
 } from '../../../services/moderationService';
 
+import { logError } from '../../../services/monitoring';
 const TARGET_LABELS: Record<ReportTarget, string> = {
   post: 'Publicación',
   comment: 'Comentario',
@@ -32,7 +33,7 @@ export default function ReportesModeracion() {
     try {
       setReports(await listOpenReports());
     } catch (e) {
-      console.error('Error al cargar reportes:', e);
+      logError('Error al cargar reportes', e);
       setError(true);
     } finally {
       setLoading(false);
@@ -48,7 +49,7 @@ export default function ReportesModeracion() {
       await resolveReport(report.id, user.id, status);
       setReports((prev) => prev.filter((r) => r.id !== report.id));
     } catch (e) {
-      console.error('Error al actualizar el reporte:', e);
+      logError('Error al actualizar el reporte', e);
       Alert.alert('Error', 'No se pudo actualizar el reporte. Inténtalo de nuevo.');
     } finally {
       setBusyId(null);

@@ -1,6 +1,7 @@
 import { supabase } from './supabase/client';
 import { assertCleanContent, mapServerContentError } from '../utils/contentFilter';
 
+import { logError } from './monitoring';
 // Servicio del panel de administración. Todas las operaciones dependen de RLS y de las
 // funciones admin_* de la base: si quien llama no es admin, Supabase las rechaza.
 
@@ -73,7 +74,7 @@ export const getAdminCounts = async (): Promise<Record<keyof AdminCounts, number
   const count = async (table: 'profiles' | 'mentors' | 'posts' | 'map_locations' | 'forum_questions') => {
     const { count: total, error } = await supabase.from(table).select('*', { count: 'exact', head: true });
     if (error) {
-      console.error(`Error contando ${table}:`, error);
+      logError(`Error contando ${table}`, error);
       return null;
     }
     return total ?? 0;

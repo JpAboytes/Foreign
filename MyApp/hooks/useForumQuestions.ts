@@ -4,6 +4,7 @@ import { ObjectionableContentError } from '../utils/contentFilter';
 import { getBlockedIds } from '../services/moderationService';
 import { getQuestions, createQuestion, ForumQuestion } from '../services/forumService';
 
+import { logError } from '../services/monitoring';
 export function useForumQuestions(userId?: string | null) {
   const [questions, setQuestions] = useState<ForumQuestion[]>([]);
   const [loading, setLoading] = useState(true);
@@ -16,7 +17,7 @@ export function useForumQuestions(userId?: string | null) {
       const blockedIds = userId ? await getBlockedIds(userId).catch(() => []) : [];
       setQuestions(await getQuestions(blockedIds));
     } catch (error) {
-      console.error('Error al cargar preguntas:', error);
+      logError('Error al cargar preguntas', error);
       setError('No pudimos cargar las preguntas.');
     } finally {
       setLoading(false);
@@ -40,7 +41,7 @@ export function useForumQuestions(userId?: string | null) {
         Alert.alert('Contenido no permitido', error.message);
         return null;
       }
-      console.error('Error al crear pregunta:', error);
+      logError('Error al crear pregunta', error);
       return null;
     }
   };

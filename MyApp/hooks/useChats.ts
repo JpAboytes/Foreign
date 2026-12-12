@@ -13,6 +13,7 @@ import {
 } from '../services/mentorService';
 import { markChatNotificationsRead } from '../services/notificationService';
 
+import { logError } from '../services/monitoring';
 export function useChats(userId: string, isMentor: boolean) {
   const [chatSessions, setChatSessions] = useState<ChatSession[]>([]);
   const [activeSession, setActiveSession] = useState<ChatSession | null>(null);
@@ -87,7 +88,7 @@ export function useChats(userId: string, isMentor: boolean) {
         Alert.alert('Contenido no permitido', error.message);
         return;
       }
-      console.error('Error enviando mensaje:', error);
+      logError('Error enviando mensaje', error);
     }
   };
   
@@ -103,7 +104,7 @@ export function useChats(userId: string, isMentor: boolean) {
         Alert.alert('Contenido no permitido', error.message);
         return null;
       }
-      console.error('Error iniciando chat:', error);
+      logError('Error iniciando chat', error);
       return null;
     }
   };

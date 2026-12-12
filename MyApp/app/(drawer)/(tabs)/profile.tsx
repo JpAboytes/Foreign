@@ -24,6 +24,7 @@ import { useComments } from '../../../hooks/useComments';
 import { Post } from '../../../services/postService';
 
 
+import { logError } from '../../../services/monitoring';
 export default function ProfileScreen() {
   const { uid } = useLocalSearchParams();
   const router = useRouter();
@@ -86,7 +87,7 @@ export default function ProfileScreen() {
         updatePhoto(result.assets[0].uri);
       }
     } catch (error) {
-      console.error('Error selecting image:', error);
+      logError('Error selecting image', error);
       Alert.alert('Error', 'No se pudo seleccionar la imagen');
     }
   };

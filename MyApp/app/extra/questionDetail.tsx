@@ -10,6 +10,7 @@ import { ForumAnswer, ForumQuestion, createAnswer, getAnswers, getQuestionDetail
 import { formatTimeAgo } from '../../utils/formatters';
 import { ObjectionableContentError } from '../../utils/contentFilter';
 
+import { logError } from '../../services/monitoring';
 export default function QuestionDetailScreen() {
   const router = useRouter();
   const { questionId, scrollToAnswerId } = useLocalSearchParams();
@@ -27,7 +28,7 @@ export default function QuestionDetailScreen() {
       const blockedIds = user?.id ? await getBlockedIds(user.id).catch(() => []) : [];
       setAnswers(await getAnswers(questionId as string, user?.id, blockedIds));
     } catch (error) {
-      console.error('Error al obtener respuestas:', error);
+      logError('Error al obtener respuestas', error);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -41,7 +42,7 @@ export default function QuestionDetailScreen() {
     setQuestionLoading(true);
     getQuestionDetail(questionId as string)
       .then(setQuestion)
-      .catch((error) => console.error('Error al obtener pregunta:', error))
+      .catch((error) => logError('Error al obtener pregunta', error))
       .finally(() => setQuestionLoading(false));
   }, [questionId]);
 
@@ -70,7 +71,7 @@ export default function QuestionDetailScreen() {
         Alert.alert('Contenido no permitido', error.message);
         return;
       }
-      console.error('Error al enviar respuesta:', error);
+      logError('Error al enviar respuesta', error);
     }
   };
 

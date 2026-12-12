@@ -3,6 +3,7 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import { LatLng } from 'react-native-maps';
 import { GooglePlacesService } from '../services/googlePlacesService';
 
+import { logError } from '../services/monitoring';
 export type MarkerData = {
   id: string;
   coordinate: LatLng;
@@ -76,7 +77,6 @@ export function useMarkers(confirmedTypes: string[], userLocation: LatLng | null
       const location = userLocation || { latitude: 32.6245, longitude: -115.4523 };
       for (const type of typesToFetch) {
         try {
-          console.log(`Fetching places for: ${type}`);
           const results = await placesService.fetchPlaces({
             latitude: location.latitude,
             longitude: location.longitude,
@@ -113,7 +113,7 @@ export function useMarkers(confirmedTypes: string[], userLocation: LatLng | null
             newMarkers = newMarkers.concat(typeMarkers);
           }
         } catch (error) {
-          console.error(`Error fetching places for ${type}:`, error);
+          logError(`Error fetching places for ${type}`, error);
         }
       }
     }

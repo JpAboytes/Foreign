@@ -6,6 +6,7 @@ import { useUser } from '../../context/UserContext';
 import MaxWidthContainer from '../../components/MaxWidthContainer';
 import { BlockedUser, listBlockedUsers, unblockUser } from '../../services/moderationService';
 
+import { logError } from '../../services/monitoring';
 export default function BlockedUsersScreen() {
   const { user } = useUser();
   const [blocked, setBlocked] = useState<BlockedUser[]>([]);
@@ -16,7 +17,7 @@ export default function BlockedUsersScreen() {
     try {
       setBlocked(await listBlockedUsers(user.id));
     } catch (error) {
-      console.error('Error al cargar usuarios bloqueados:', error);
+      logError('Error al cargar usuarios bloqueados', error);
       Alert.alert('Error', 'No se pudo cargar la lista de usuarios bloqueados.');
     } finally {
       setLoading(false);

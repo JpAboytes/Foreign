@@ -14,6 +14,7 @@ import { getAdminCounts } from '../../../services/adminService';
 import { useNavigation } from 'expo-router'; // <--- AÑADIDO
 import MaxWidthContainer from '../../../components/MaxWidthContainer';
 
+import { logError } from '../../../services/monitoring';
 export default function App() {
   const navigation = useNavigation(); // <--- AÑADIDO
   const [loading, setLoading] = useState({
@@ -52,7 +53,7 @@ export default function App() {
         forums: result.forums ?? 0,
       });
     } catch (error) {
-      console.error("Error fetching counts:", error);
+      logError('Error fetching counts', error);
     } finally {
       setLoading({
         students: false,
