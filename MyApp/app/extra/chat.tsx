@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity,
-  FlatList, StyleSheet, Platform, Alert,
+  FlatList, StyleSheet, Platform, Alert, ActivityIndicator,
   KeyboardAvoidingView, useWindowDimensions
 } from 'react-native';
 import { Image } from 'expo-image';
@@ -10,9 +10,7 @@ import { useLocalSearchParams, useNavigation } from 'expo-router';
 import { useAuth } from '../../hooks/useAuth';
 import { getUserProfile } from '../../services/userService';
 import {
-  subscribeToChatMessages,
   sendMessage,
-  findDirectSession,
   getOrCreateDirectSession,
   markMessagesAsRead,
   RealtimeChatMessage,
@@ -23,6 +21,9 @@ import { ObjectionableContentError } from '../../utils/contentFilter';
 import { useModeration } from '../../hooks/useModeration';
 import { useBlockedIds } from '../../hooks/useBlockedIds';
 import MaxWidthContainer from '../../components/MaxWidthContainer';
+import ErrorState from '../../components/common/ErrorState';
+import EmptyState from '../../components/common/EmptyState';
+import { useDirectChat } from '../../hooks/useDirectChat';
 
 import { logError } from '../../services/monitoring';
 const defaultUserImage = require('../../assets/images/img7.jpg');
@@ -32,36 +33,19 @@ export default function ChatScreen() {
   const insets = useSafeAreaInsets();                                // <-- hook
   const navigation = useNavigation();
   const { friendId, friendName } = useLocalSearchParams<{ friendId: string; friendName: string }>();
-  const [{ user: currentUser }] = useAuth();
+  const [{ user: currentUser, isLoading: authLoading }] = useAuth();
   const [input, setInput] = useState('');
   const [photoUri, setPhotoUri] = useState<string>();
-  const [sessionId, setSessionId] = useState<string | null>(null);
-  const [messages, setMessages] = useState<RealtimeChatMessage[]>([]);
+  // Sesión y mensajes en tiempo real (el servicio cierra el canal en el cleanup)
+  const { sessionId, setSessionId, messages, loading, error, reload } = useDirectChat(
+    currentUser?.id,
+    friendId,
+    authLoading
+  );
   const { blockedIds, addBlocked } = useBlockedIds(currentUser?.id);
   const { openReportMenu, confirmBlock } = useModeration(currentUser?.id);
 
-  // 1) Buscar la sesión con el amigo (se crea al enviar el primer mensaje)
-  useEffect(() => {
-    if (!currentUser || !friendId) return;
-    let active = true;
-    findDirectSession(currentUser.id, friendId)
-      .then((id) => active && setSessionId(id))
-      .catch((error) => logError('Error buscando el chat', error));
-    return () => {
-      active = false;
-    };
-  }, [currentUser?.id, friendId]);
-
-  // 2) Mensajes en tiempo real (el servicio cierra el canal en el cleanup)
-  useEffect(() => {
-    if (!sessionId) {
-      setMessages([]);
-      return;
-    }
-    return subscribeToChatMessages(sessionId, setMessages);
-  }, [sessionId]);
-
-  // 3) Foto del amigo
+  // Foto del amigo
   useEffect(() => {
     if (!friendId) return;
     getUserProfile(friendId)
@@ -166,6 +150,21 @@ export default function ChatScreen() {
           renderItem={renderItem}
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.list}
+          ListEmptyComponent={
+            loading ? (
+              <View style={styles.stateContainer} testID="chat-loading">
+                <ActivityIndicator size="large" color="#bb86fc" />
+              </View>
+            ) : error ? (
+              <View style={styles.stateContainer} testID="chat-error">
+                <ErrorState message={error} onRetry={reload} />
+              </View>
+            ) : (
+              <View style={styles.stateContainer}>
+                <EmptyState testID="chat-empty" icon="chatbubbles-outline" message="Aún no hay mensajes" />
+              </View>
+            )
+          }
         />
 
         {/* Footer: elevamos 2px la línea de separación */}
@@ -221,6 +220,11 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     paddingHorizontal: 12,
     paddingBottom: 6,
+  },
+  stateContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   bubble: {
     paddingVertical: 8,

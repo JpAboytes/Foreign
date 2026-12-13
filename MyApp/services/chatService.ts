@@ -235,12 +235,17 @@ const fetchMessages = async (sessionId: string): Promise<MessageRow[]> => {
 };
 
 // Mensajes de una sesión (más recientes primero) en tiempo real.
-export const getChatMessages = (sessionId: string, callback: (messages: ChatMessage[]) => void) =>
+export const getChatMessages = (
+  sessionId: string,
+  callback: (messages: ChatMessage[]) => void,
+  onError?: (error: unknown) => void
+) =>
   liveQuery(
     'mensajes',
     async () => (await fetchMessages(sessionId)).map(toChatMessage),
     callback,
-    `session_id=eq.${sessionId}`
+    `session_id=eq.${sessionId}`,
+    onError
   );
 
 // Enviar mensaje y actualizar la última actividad de la sesión.
@@ -325,14 +330,18 @@ export const sendMessage = async (sessionId: string, senderId: string, text: str
 // Mensajes en orden cronológico para la pantalla de chat, en tiempo real.
 export const subscribeToChatMessages = (
   sessionId: string,
-  callback: (messages: RealtimeChatMessage[]) => void
+  callback: (messages: RealtimeChatMessage[]) => void,
+  onError?: (error: unknown) => void
 ): (() => void) =>
-  getChatMessages(sessionId, (messages) =>
-    callback(
-      messages
-        .map((m) => ({ id: m.id as string, from: m.senderId, text: m.text, timestamp: Date.parse(m.timestamp) }))
-        .reverse()
-    )
+  getChatMessages(
+    sessionId,
+    (messages) =>
+      callback(
+        messages
+          .map((m) => ({ id: m.id as string, from: m.senderId, text: m.text, timestamp: Date.parse(m.timestamp) }))
+          .reverse()
+      ),
+    onError
   );
 
 // Conversaciones con los amigos aceptados, con último mensaje y no leídos.

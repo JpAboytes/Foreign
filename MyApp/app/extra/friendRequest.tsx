@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -15,10 +15,10 @@ import {
 import { Image } from 'expo-image';
 import { Ionicons, MaterialIcons } from '@expo/vector-icons';
 import MaxWidthContainer from '../../components/MaxWidthContainer';
-import { getCurrentUser } from '../../services/auth';
+import ErrorState from '../../components/common/ErrorState';
+import { useFriendSearch } from '../../hooks/useFriendSearch';
 import {
   FriendSearchUser,
-  getFriendSearchOverview,
   sendFriendRequest as sendRequest,
   acceptFriendRequest as acceptRequest,
   rejectFriendRequest as rejectRequest,
@@ -28,10 +28,7 @@ import { logError } from '../../services/monitoring';
 type UserData = FriendSearchUser;
 
 export default function friendRequest() {
-  const [users, setUsers] = useState<UserData[]>([]);
-  const [friends, setFriends] = useState<string[]>([]);
-  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
-  const [pendingRequests, setPendingRequests] = useState<string[]>([]);
+  const { currentUserId, users, friends, pendingRequests, loading, error, fetchUsers, reload } = useFriendSearch();
   const [refreshing, setRefreshing] = useState(false);
   const [loadingStates, setLoadingStates] = useState<Record<string, boolean>>({});
 
@@ -118,28 +115,6 @@ export default function friendRequest() {
       setLoadingFor(requestingUserId, false);
     }
   };
-
-  // Obtener usuarios
-  const fetchUsers = async () => {
-    if (!currentUserId) return;
-    
-    try {
-      const overview = await getFriendSearchOverview(currentUserId);
-      setUsers(overview.users);
-      setFriends(overview.friends);
-      setPendingRequests(overview.pendingRequests);
-    } catch (error) {
-      logError('Error al obtener usuarios', error);
-    }
-  };
-
-  useEffect(() => {
-    getCurrentUser().then(user => setCurrentUserId(user?.id ?? null));
-  }, []);
-
-  useEffect(() => {
-    if (currentUserId) fetchUsers();
-  }, [currentUserId]);
 
   const renderItem = ({ item }: { item: UserData }) => {
     const isFriend = friends.includes(item.id);
@@ -251,12 +226,28 @@ export default function friendRequest() {
   };
 
   const EmptyListComponent = () => (
-    <View style={styles.emptyContainer}>
+    <View style={styles.emptyContainer} testID="friendRequest-empty">
       <MaterialIcons name="search-off" size={60} color="#bb86fc" />
       <Text style={styles.emptyText}>No se encontraron usuarios</Text>
       <Text style={styles.emptySubText}>Intenta más tarde</Text>
     </View>
   );
+
+  if (loading) {
+    return (
+      <View style={[styles.container, styles.stateContainer]} testID="friendRequest-loading">
+        <ActivityIndicator size="large" color="#bb86fc" />
+      </View>
+    );
+  }
+
+  if (error && users.length === 0) {
+    return (
+      <View style={styles.container} testID="friendRequest-error">
+        <ErrorState message={error} onRetry={reload} />
+      </View>
+    );
+  }
 
   return (
     <View style={styles.container}>
@@ -293,6 +284,10 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#121212',
+  },
+  stateContainer: {
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   contentContainer: {
     flex: 1,

@@ -1,12 +1,13 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, FlatList, StyleSheet, ActivityIndicator, RefreshControl, Alert } from 'react-native';
 import { Image } from 'expo-image';
 import { useRouter, useLocalSearchParams, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useUser } from '../../context/UserContext';
 import ModerationActions from '../../components/moderation/ModerationActions';
-import { getBlockedIds } from '../../services/moderationService';
-import { ForumAnswer, ForumQuestion, createAnswer, getAnswers, getQuestionDetail } from '../../services/forumService';
+import { ForumAnswer, createAnswer } from '../../services/forumService';
+import { useQuestionDetail } from '../../hooks/useQuestionDetail';
+import ErrorState from '../../components/common/ErrorState';
 import { formatTimeAgo } from '../../utils/formatters';
 import { ObjectionableContentError } from '../../utils/contentFilter';
 
@@ -14,37 +15,21 @@ import { logError } from '../../services/monitoring';
 export default function QuestionDetailScreen() {
   const router = useRouter();
   const { questionId, scrollToAnswerId } = useLocalSearchParams();
-  const [question, setQuestion] = useState<ForumQuestion | null>(null);
-  const [answers, setAnswers] = useState<ForumAnswer[]>([]);
   const [newAnswer, setNewAnswer] = useState('');
-  const [loading, setLoading] = useState(true);
-  const [questionLoading, setQuestionLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
   const { user } = useUser();
-
-  const loadAnswers = useCallback(async () => {
-    if (!questionId) return;
-    try {
-      const blockedIds = user?.id ? await getBlockedIds(user.id).catch(() => []) : [];
-      setAnswers(await getAnswers(questionId as string, user?.id, blockedIds));
-    } catch (error) {
-      logError('Error al obtener respuestas', error);
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  }, [questionId, user?.id]);
-
-  // Obtener la pregunta
-  useEffect(() => {
-    if (!questionId) return;
-
-    setQuestionLoading(true);
-    getQuestionDetail(questionId as string)
-      .then(setQuestion)
-      .catch((error) => logError('Error al obtener pregunta', error))
-      .finally(() => setQuestionLoading(false));
-  }, [questionId]);
+  const {
+    question,
+    answers,
+    loading: questionLoading,
+    error,
+    answersLoading: loading,
+    answersError,
+    refreshing,
+    reload,
+    reloadAnswers,
+    refresh: onRefresh,
+    loadAnswers,
+  } = useQuestionDetail(questionId as string | undefined, user?.id);
 
   // Obtener las respuestas (también al volver del detalle de una respuesta)
   useFocusEffect(
@@ -52,11 +37,6 @@ export default function QuestionDetailScreen() {
       loadAnswers();
     }, [loadAnswers])
   );
-
-  const onRefresh = () => {
-    setRefreshing(true);
-    loadAnswers();
-  };
 
   // La notificación al autor de la pregunta la crea un trigger en la base de datos.
   const sendAnswer = async () => {
@@ -101,16 +81,24 @@ export default function QuestionDetailScreen() {
 
   if (questionLoading) {
     return (
-      <View style={[styles.container, styles.centered]}>
+      <View style={[styles.container, styles.centered]} testID="questionDetail-loading">
         <ActivityIndicator size="large" color="#bb86fc" />
         <Text style={styles.loadingText}>Cargando pregunta...</Text>
       </View>
     );
   }
 
+  if (error) {
+    return (
+      <View style={styles.container} testID="questionDetail-error">
+        <ErrorState message={error} onRetry={reload} />
+      </View>
+    );
+  }
+
   if (!question) {
     return (
-      <View style={[styles.container, styles.centered]}>
+      <View style={[styles.container, styles.centered]} testID="questionDetail-empty">
         <Ionicons name="alert-circle-outline" size={64} color="#e91e63" />
         <Text style={styles.errorText}>No se encontró la pregunta</Text>
         <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
@@ -166,8 +154,12 @@ export default function QuestionDetailScreen() {
         ListEmptyComponent={
           loading ? (
             <ActivityIndicator style={styles.loader} color="#bb86fc" size="small" />
+          ) : answersError ? (
+            <View style={styles.answersError} testID="questionDetail-error">
+              <ErrorState message={answersError} onRetry={reloadAnswers} />
+            </View>
           ) : (
-            <View style={styles.emptyAnswers}>
+            <View style={styles.emptyAnswers} testID="questionDetail-empty">
               <Text style={styles.emptyText}>Aún no hay respuestas</Text>
               <Text style={styles.emptySuggestion}>¡Sé el primero en responder!</Text>
             </View>
@@ -393,6 +385,9 @@ const styles = StyleSheet.create({
   },
   loader: {
     marginVertical: 20,
+  },
+  answersError: {
+    height: 260,
   },
   emptyAnswers: {
     padding: 40,
