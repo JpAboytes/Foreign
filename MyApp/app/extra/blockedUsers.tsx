@@ -1,33 +1,22 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback } from 'react';
 import { View, Text, FlatList, TouchableOpacity, StyleSheet, ActivityIndicator, Alert } from 'react-native';
 import { Image } from 'expo-image';
 import { useFocusEffect } from 'expo-router';
 import { useUser } from '../../context/UserContext';
 import MaxWidthContainer from '../../components/MaxWidthContainer';
-import { BlockedUser, listBlockedUsers, unblockUser } from '../../services/moderationService';
+import type { BlockedUser } from '../../services/moderationService';
+import { useBlockedUsers } from '../../hooks/useBlockedUsers';
+import ErrorState from '../../components/common/ErrorState';
+import EmptyState from '../../components/common/EmptyState';
 
-import { logError } from '../../services/monitoring';
 export default function BlockedUsersScreen() {
   const { user } = useUser();
-  const [blocked, setBlocked] = useState<BlockedUser[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  const load = useCallback(async () => {
-    if (!user?.id) return;
-    try {
-      setBlocked(await listBlockedUsers(user.id));
-    } catch (error) {
-      logError('Error al cargar usuarios bloqueados', error);
-      Alert.alert('Error', 'No se pudo cargar la lista de usuarios bloqueados.');
-    } finally {
-      setLoading(false);
-    }
-  }, [user?.id]);
+  const { blocked, loading, error, reload, refresh, unblock } = useBlockedUsers(user?.id);
 
   useFocusEffect(
     useCallback(() => {
-      load();
-    }, [load])
+      refresh();
+    }, [refresh])
   );
 
   const confirmUnblock = (item: BlockedUser) => {
@@ -36,10 +25,8 @@ export default function BlockedUsersScreen() {
       {
         text: 'Desbloquear',
         onPress: async () => {
-          if (!user?.id) return;
           try {
-            await unblockUser(user.id, item.id);
-            setBlocked((prev) => prev.filter((b) => b.id !== item.id));
+            await unblock(item.id);
           } catch {
             Alert.alert('Error', 'No se pudo desbloquear al usuario. Intenta de nuevo.');
           }
@@ -50,8 +37,16 @@ export default function BlockedUsersScreen() {
 
   if (loading) {
     return (
-      <View style={[styles.container, styles.centered]}>
+      <View style={[styles.container, styles.centered]} testID="blockedUsers-loading">
         <ActivityIndicator size="large" color="#bb86fc" />
+      </View>
+    );
+  }
+
+  if (error) {
+    return (
+      <View style={styles.container} testID="blockedUsers-error">
+        <ErrorState message={error} onRetry={reload} />
       </View>
     );
   }
@@ -63,7 +58,9 @@ export default function BlockedUsersScreen() {
           data={blocked}
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.list}
-          ListEmptyComponent={<Text style={styles.empty}>No has bloqueado a nadie.</Text>}
+          ListEmptyComponent={
+            <EmptyState message="No has bloqueado a nadie." icon="person-remove-outline" testID="blockedUsers-empty" />
+          }
           renderItem={({ item }) => (
             <View style={styles.row}>
               <Image
@@ -90,7 +87,6 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#121212' },
   centered: { justifyContent: 'center', alignItems: 'center' },
   list: { padding: 16 },
-  empty: { color: '#888', textAlign: 'center', marginTop: 40, fontSize: 16 },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

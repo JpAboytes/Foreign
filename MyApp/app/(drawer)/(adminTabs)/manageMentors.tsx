@@ -1,33 +1,20 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import {
   SafeAreaView, View, Text, FlatList, TouchableOpacity,
-  StyleSheet, Alert, ActivityIndicator
+  StyleSheet, ActivityIndicator
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { listAdminItems, type AdminMentor } from '../../../services/adminService';
+import type { AdminMentor } from '../../../services/adminService';
+import { useAdminMentors } from '../../../hooks/useAdminMentors';
+import ErrorState from '../../../components/common/ErrorState';
+import EmptyState from '../../../components/common/EmptyState';
 import { useRouter } from 'expo-router';
 
-import { logError } from '../../../services/monitoring';
 type User = AdminMentor;
 
 export default function GestionMentores() {
-  const [mentors, setMentors] = useState<User[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { mentors, loading, error, reload } = useAdminMentors();
   const router = useRouter();
-
-  const fetchMentors = async () => {
-    setLoading(true);
-    try {
-      setMentors((await listAdminItems('mentors')) as AdminMentor[]);
-    } catch (error) {
-      logError('Error al cargar mentores', error);
-      Alert.alert('Error', 'No se pudieron cargar los mentores');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => { fetchMentors(); }, []);
 
   const onAdd = () => {
     router.push({ pathname: './addMentor' });
@@ -44,19 +31,24 @@ export default function GestionMentores() {
 
   return (
     <SafeAreaView style={styles.container}>
-      {loading
-        ? <ActivityIndicator style={styles.loader} color="#b388ff" size="large"/>
-        : <FlatList
-            data={mentors}
-            keyExtractor={u => u.id}
-            renderItem={renderMentor}
-            ListEmptyComponent={() => (
-              <View style={styles.empty}>
-                <Text style={styles.emptyText}>No hay mentores aún.</Text>
-              </View>
-            )}
-          />
-      }
+      {loading ? (
+        <View style={styles.loader} testID="manageMentors-loading">
+          <ActivityIndicator color="#b388ff" size="large" />
+        </View>
+      ) : error ? (
+        <View style={styles.loader} testID="manageMentors-error">
+          <ErrorState message={error} onRetry={reload} />
+        </View>
+      ) : (
+        <FlatList
+          data={mentors}
+          keyExtractor={u => u.id}
+          renderItem={renderMentor}
+          ListEmptyComponent={
+            <EmptyState message="No hay mentores aún." icon="school-outline" testID="manageMentors-empty" />
+          }
+        />
+      )}
       <TouchableOpacity style={styles.fab} onPress={onAdd}>
         <Ionicons name="add" size={28} color="#000"/>
       </TouchableOpacity>
@@ -73,8 +65,6 @@ const styles = StyleSheet.create({
   },
   name: { color: '#fff', fontSize: 16, fontWeight: 'bold' },
   subtitle: { color: '#ccc', marginTop: 4 },
-  empty: { flex:1, justifyContent:'center', alignItems:'center' },
-  emptyText: { color: '#666' },
   fab: {
     position: 'absolute', right: 20, bottom: 20,
     width: 56, height: 56, borderRadius: 28,
