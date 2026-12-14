@@ -151,7 +151,7 @@ export default function TabLayout() {
         name="profile" 
         options={{
           headerTitle: ForeignHeader,
-          title: 'Profile',
+          title: 'Perfil',
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="person" color={color as string} size={size} />
           ),

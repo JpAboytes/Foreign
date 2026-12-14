@@ -87,18 +87,18 @@ function CustomDrawerContent({ isAdmin }: { isAdmin: boolean }) {
   };
 
   const menuItems: { title: string; icon: keyof typeof MaterialCommunityIcons.glyphMap, path: string }[] = [
-    { title: "User", icon: "account", path: '/(tabs)/profile' },
-    { title: "Messages", icon: "message", path: '/extra/messages' }, 
-    { title: "Friend request", icon: "account-plus", path: '/extra/friendRequest' },
+    { title: "Perfil", icon: "account", path: '/(tabs)/profile' },
+    { title: "Mensajes", icon: "message", path: '/extra/messages' }, 
+    { title: "Solicitudes de amistad", icon: "account-plus", path: '/extra/friendRequest' },
     { title: "Configuración", icon: "cog", path: '/settings' },  // Esta línea debe apuntar a '/settings'
   ];
 
   const menuItemsAdmin: { title: string; icon: keyof typeof MaterialCommunityIcons.glyphMap, path: string }[] = [
-    { title: "User", icon: "account", path: '/(tabs)/profile' },
-    { title: "Messages", icon: "message", path: '/extra/messages' }, 
-    { title: "Friend request", icon: "account-plus", path: '/extra/friendRequest' },
+    { title: "Perfil", icon: "account", path: '/(tabs)/profile' },
+    { title: "Mensajes", icon: "message", path: '/extra/messages' }, 
+    { title: "Solicitudes de amistad", icon: "account-plus", path: '/extra/friendRequest' },
     { title: "Configuración", icon: "cog", path: '/settings' },  // Esta línea debe apuntar a '/settings'
-    { title: "Dashboard", icon: "powershell", path: '/(adminTabs)' },
+    { title: "Panel de administración", icon: "powershell", path: '/(adminTabs)' },
   ];
 
   return (
