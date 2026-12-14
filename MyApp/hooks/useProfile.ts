@@ -16,7 +16,15 @@ import {
 } from '../services/profileService';
 
 import { logError } from '../services/monitoring';
-export function useProfile(userId: string, currentUserId: string | null) {
+/**
+ * `error`/`reload`: fallo al cargar el perfil y reintento. Con `alertOnError: false` la pantalla
+ * muestra su propio estado de error en lugar de la alerta.
+ */
+export function useProfile(
+  userId: string,
+  currentUserId: string | null,
+  { alertOnError = true }: { alertOnError?: boolean } = {}
+) {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [posts, setPosts] = useState<any[]>([]);
   const [friendStatus, setFriendStatus] = useState<FollowStatus>({
@@ -27,6 +35,7 @@ export function useProfile(userId: string, currentUserId: string | null) {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   
   const isOwnProfile = userId === currentUserId;
   
@@ -45,14 +54,16 @@ export function useProfile(userId: string, currentUserId: string | null) {
       // Cargar publicaciones
       const userPosts = await getUserPosts(userId);
       setPosts(userPosts);
-    } catch (error) {
-      logError('Error cargando perfil', error);
-      Alert.alert('Error', 'No se pudo cargar el perfil del usuario');
+      setError(null);
+    } catch (e) {
+      logError('Error cargando perfil', e);
+      setError('No pudimos cargar el perfil.');
+      if (alertOnError) Alert.alert('Error', 'No se pudo cargar el perfil del usuario');
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [userId, currentUserId]);
+  }, [userId, currentUserId, alertOnError]);
   
   // Cargar datos iniciales
   useEffect(() => {
@@ -62,6 +73,13 @@ export function useProfile(userId: string, currentUserId: string | null) {
   // Refrescar perfil
   const refreshProfile = () => {
     setRefreshing(true);
+    loadProfile();
+  };
+
+  // Reintentar tras un error (muestra el estado de carga)
+  const reload = () => {
+    setError(null);
+    setLoading(true);
     loadProfile();
   };
   
@@ -170,6 +188,8 @@ export function useProfile(userId: string, currentUserId: string | null) {
     refreshing,
     editing,
     isOwnProfile,
+    error,
+    reload,
     setEditing,
     refreshProfile,
     updateProfile,

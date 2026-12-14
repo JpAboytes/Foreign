@@ -1,12 +1,13 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState } from 'react';
 import { View, Text, FlatList, TouchableOpacity, StyleSheet, TextInput, ActivityIndicator, RefreshControl, Alert } from 'react-native';
 import { Image } from 'expo-image';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useUser } from '../../context/UserContext';
 import ModerationActions from '../../components/moderation/ModerationActions';
-import { getBlockedIds } from '../../services/moderationService';
-import { ForumAnswer, ForumComment, addAnswerComment, getAnswer, getAnswerComments, toggleAnswerLike } from '../../services/forumService';
+import { ForumComment, addAnswerComment, toggleAnswerLike } from '../../services/forumService';
+import { useAnswerDetail } from '../../hooks/useAnswerDetail';
+import ErrorState from '../../components/common/ErrorState';
 import { formatTimeAgo } from '../../utils/formatters';
 import { ObjectionableContentError } from '../../utils/contentFilter';
 
@@ -14,51 +15,24 @@ import { logError } from '../../services/monitoring';
 export default function AnswerDetailScreen() {
   const router = useRouter();
   const { questionId, answerId } = useLocalSearchParams();
-  const [answer, setAnswer] = useState<ForumAnswer | null>(null);
-  const [comments, setComments] = useState<ForumComment[]>([]);
   const [newComment, setNewComment] = useState('');
-  const [isLiked, setIsLiked] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [answerLoading, setAnswerLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
   const { user } = useUser();
-
-  const loadComments = useCallback(async () => {
-    if (!answerId) return;
-    try {
-      const blockedIds = user?.id ? await getBlockedIds(user.id).catch(() => []) : [];
-      setComments(await getAnswerComments(answerId as string, blockedIds));
-    } catch (error) {
-      logError('Error al obtener comentarios', error);
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  }, [answerId, user?.id]);
-
-  // Cargar la respuesta
-  useEffect(() => {
-    if (!answerId) return;
-
-    setAnswerLoading(true);
-    getAnswer(answerId as string, user?.id)
-      .then((loaded) => {
-        setAnswer(loaded);
-        setIsLiked(!!loaded?.likedByMe);
-      })
-      .catch((error) => logError('Error al obtener respuesta', error))
-      .finally(() => setAnswerLoading(false));
-  }, [answerId, user?.id]);
-
-  // Cargar los comentarios
-  useEffect(() => {
-    loadComments();
-  }, [loadComments]);
-
-  const onRefresh = () => {
-    setRefreshing(true);
-    loadComments();
-  };
+  const {
+    answer,
+    setAnswer,
+    isLiked,
+    setIsLiked,
+    comments,
+    loading: answerLoading,
+    error,
+    commentsLoading: loading,
+    commentsError,
+    refreshing,
+    reload,
+    reloadComments,
+    refresh: onRefresh,
+    loadComments,
+  } = useAnswerDetail(answerId as string | undefined, user?.id);
 
   // La notificación al autor de la respuesta la crea un trigger en la base de datos.
   const addComment = async () => {
@@ -132,16 +106,24 @@ export default function AnswerDetailScreen() {
 
   if (answerLoading) {
     return (
-      <View style={[styles.container, styles.centered]}>
+      <View style={[styles.container, styles.centered]} testID="answerDetail-loading">
         <ActivityIndicator size="large" color="#bb86fc" />
         <Text style={styles.loadingText}>Cargando respuesta...</Text>
       </View>
     );
   }
 
+  if (error) {
+    return (
+      <View style={styles.container} testID="answerDetail-error">
+        <ErrorState message={error} onRetry={reload} />
+      </View>
+    );
+  }
+
   if (!answer) {
     return (
-      <View style={[styles.container, styles.centered]}>
+      <View style={[styles.container, styles.centered]} testID="answerDetail-empty">
         <Ionicons name="alert-circle-outline" size={64} color="#e91e63" />
         <Text style={styles.errorText}>No se encontró la respuesta</Text>
         <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
@@ -208,8 +190,12 @@ export default function AnswerDetailScreen() {
         ListEmptyComponent={
           loading ? (
             <ActivityIndicator style={styles.loader} color="#bb86fc" size="small" />
+          ) : commentsError ? (
+            <View style={styles.commentsError} testID="answerDetail-error">
+              <ErrorState message={commentsError} onRetry={reloadComments} />
+            </View>
           ) : (
-            <View style={styles.emptyComments}>
+            <View style={styles.emptyComments} testID="answerDetail-empty">
               <Text style={styles.emptyText}>Aún no hay comentarios</Text>
               <Text style={styles.emptySuggestion}>¡Sé el primero en comentar!</Text>
             </View>
@@ -411,6 +397,9 @@ const styles = StyleSheet.create({
   },
   sendButtonDisabled: {
     backgroundColor: '#333'
+  },
+  commentsError: {
+    height: 260,
   },
   emptyComments: {
     padding: 40,

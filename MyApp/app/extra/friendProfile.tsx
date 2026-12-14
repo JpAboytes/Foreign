@@ -23,6 +23,8 @@ import { usePosts } from '../../hooks/usePosts';
 import { useComments } from '../../hooks/useComments';
 import ModerationActions from '../../components/moderation/ModerationActions';
 import { Post } from '../../services/postService';
+import ErrorState from '../../components/common/ErrorState';
+import EmptyState from '../../components/common/EmptyState';
 
 
 import { logError } from '../../services/monitoring';
@@ -44,6 +46,8 @@ export default function FriendProfile() {
     refreshing,
     editing,
     isOwnProfile,
+    error,
+    reload,
     setEditing,
     refreshProfile,
     updateProfile,
@@ -52,7 +56,7 @@ export default function FriendProfile() {
     acceptRequest,
     rejectRequest,
     removeFromFriends
-  } = useProfile(targetUserId, currentUserId);
+  } = useProfile(targetUserId, currentUserId, { alertOnError: false });
 
   // Usar el hook usePosts existente
   const {
@@ -109,7 +113,7 @@ export default function FriendProfile() {
   if (loading && !refreshing) {
     return (
       <SafeAreaView style={styles.container}>
-        <View style={styles.loadingContainer}>
+        <View style={styles.loadingContainer} testID="friendProfile-loading">
           <ActivityIndicator size="large" color="#bb86fc" />
           <Text style={styles.loadingText}>Cargando perfil...</Text>
         </View>
@@ -117,6 +121,26 @@ export default function FriendProfile() {
     );
   }
   
+  if (error && !profile) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <View style={styles.loadingContainer} testID="friendProfile-error">
+          <ErrorState message={error} onRetry={reload} />
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (!profile) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <View style={styles.loadingContainer}>
+          <EmptyState testID="friendProfile-empty" icon="person-outline" message="No encontramos este perfil." />
+        </View>
+      </SafeAreaView>
+    );
+  }
+
   return (
     <SafeAreaView style={styles.container}>
       <MaxWidthContainer>
