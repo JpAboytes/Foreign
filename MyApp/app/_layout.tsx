@@ -38,7 +38,6 @@ function RootLayout() {
           <Stack screenOptions={{ headerShown: false }}>
             <Stack.Screen name="login" options={{ gestureEnabled: false }} />
             <Stack.Screen name="(drawer)" options={{ gestureEnabled: false }} />
-            <Stack.Screen name="modal" options={{ presentation: 'modal' }} />
             <Stack.Screen name="index" options={{ gestureEnabled: false }} />
           </Stack>
         </RaiteProvider>

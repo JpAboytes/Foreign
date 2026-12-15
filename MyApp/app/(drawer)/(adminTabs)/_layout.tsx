@@ -23,7 +23,7 @@ export default function StackHome() {
       <Stack.Screen
         name="index"
         options={{
-          headerTitle: "Dashboard",
+          headerTitle: "Panel de administración",
           headerLeft: () => (
             <TouchableOpacity
               onPress={openDrawer}
@@ -43,7 +43,7 @@ export default function StackHome() {
       <Stack.Screen
         name="manageUsers"
         options={{
-          headerTitle: "Users Management",
+          headerTitle: "Gestión de usuarios",
         }}
       />
 

@@ -4,7 +4,7 @@ tags:
   - chat
   - critico
 ---
-# Requiere que el usuario de prueba ya tenga al menos un amigo (conversación en "Messages").
+# Requiere que el usuario de prueba ya tenga al menos un amigo (conversación en "Mensajes").
 - launchApp
 - runFlow:
     when:
