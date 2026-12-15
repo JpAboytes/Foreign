@@ -1,12 +1,13 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState } from 'react';
 import {
   SafeAreaView, View, Text, FlatList, TouchableOpacity,
   StyleSheet, Alert, ActivityIndicator,
 } from 'react-native';
 import { useUser } from '../../../context/UserContext';
-import {
-  listOpenReports, resolveReport, type AdminReport, type ReportTarget,
-} from '../../../services/moderationService';
+import type { AdminReport, ReportTarget } from '../../../services/moderationService';
+import { useReportsQueue } from '../../../hooks/useReportsQueue';
+import ErrorState from '../../../components/common/ErrorState';
+import EmptyState from '../../../components/common/EmptyState';
 
 import { logError } from '../../../services/monitoring';
 const TARGET_LABELS: Record<ReportTarget, string> = {
@@ -22,32 +23,14 @@ const TARGET_LABELS: Record<ReportTarget, string> = {
 
 export default function ReportesModeracion() {
   const { user } = useUser();
-  const [reports, setReports] = useState<AdminReport[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
+  const { reports, loading, refreshing, error, reload, refresh, resolve } = useReportsQueue();
   const [busyId, setBusyId] = useState<string | null>(null);
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(false);
-    try {
-      setReports(await listOpenReports());
-    } catch (e) {
-      logError('Error al cargar reportes', e);
-      setError(true);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => { load(); }, [load]);
 
   const onResolve = async (report: AdminReport, status: 'reviewed' | 'dismissed') => {
     if (!user) return;
     setBusyId(report.id);
     try {
-      await resolveReport(report.id, user.id, status);
-      setReports((prev) => prev.filter((r) => r.id !== report.id));
+      await resolve(report.id, user.id, status);
     } catch (e) {
       logError('Error al actualizar el reporte', e);
       Alert.alert('Error', 'No se pudo actualizar el reporte. Inténtalo de nuevo.');
@@ -90,7 +73,7 @@ export default function ReportesModeracion() {
 
   if (loading) {
     return (
-      <SafeAreaView style={styles.container}>
+      <SafeAreaView style={styles.container} testID="reports-loading">
         <ActivityIndicator style={styles.center} color="#b388ff" size="large" />
       </SafeAreaView>
     );
@@ -98,11 +81,8 @@ export default function ReportesModeracion() {
 
   if (error) {
     return (
-      <SafeAreaView style={[styles.container, styles.center]}>
-        <Text style={styles.emptyText}>No se pudieron cargar los reportes.</Text>
-        <TouchableOpacity style={[styles.button, styles.review, styles.retry]} onPress={load}>
-          <Text style={styles.reviewText}>Reintentar</Text>
-        </TouchableOpacity>
+      <SafeAreaView style={styles.container} testID="reports-error">
+        <ErrorState message={error} onRetry={reload} />
       </SafeAreaView>
     );
   }
@@ -113,10 +93,10 @@ export default function ReportesModeracion() {
         data={reports}
         keyExtractor={(r) => r.id}
         renderItem={renderReport}
-        refreshing={loading}
-        onRefresh={load}
+        refreshing={refreshing}
+        onRefresh={refresh}
         contentContainerStyle={reports.length === 0 ? styles.centerGrow : undefined}
-        ListEmptyComponent={<Text style={styles.emptyText}>No hay reportes pendientes.</Text>}
+        ListEmptyComponent={<EmptyState message="No hay reportes pendientes." icon="shield-checkmark-outline" testID="reports-empty" />}
       />
     </SafeAreaView>
   );
@@ -131,7 +111,6 @@ const styles = StyleSheet.create({
   summary: { color: '#fff', fontSize: 16, marginBottom: 6 },
   reason: { color: '#ccc', marginBottom: 4 },
   muted: { color: '#888', fontSize: 12 },
-  emptyText: { color: '#666', textAlign: 'center' },
   actions: { flexDirection: 'row', justifyContent: 'flex-end', marginTop: 12 },
   button: { paddingVertical: 8, paddingHorizontal: 16, borderRadius: 6, marginLeft: 8 },
   dismiss: { backgroundColor: '#333' },
@@ -139,5 +118,4 @@ const styles = StyleSheet.create({
   review: { backgroundColor: '#b388ff' },
   reviewText: { color: '#000', fontWeight: 'bold' },
   disabled: { opacity: 0.5 },
-  retry: { marginTop: 12 },
 });
