@@ -19,11 +19,11 @@ export default function RaiteConfirmModal({ visible, hasPlace, onCancel, onConfi
           <Text style={styles.modalTitle}>¿Confirmar Destino de Raite?</Text>
 
           <View style={styles.modalButtons}>
-            <TouchableOpacity style={[styles.modalButton, styles.modalButtonCancel]} onPress={onCancel}>
+            <TouchableOpacity accessibilityRole="button" style={[styles.modalButton, styles.modalButtonCancel]} onPress={onCancel}>
               <Text style={styles.modalButtonText}>Cancelar</Text>
             </TouchableOpacity>
 
-            <TouchableOpacity style={styles.modalButton} onPress={onConfirm}>
+            <TouchableOpacity accessibilityRole="button" style={styles.modalButton} onPress={onConfirm}>
               <Text style={styles.modalButtonText}>Confirmar</Text>
             </TouchableOpacity>
           </View>

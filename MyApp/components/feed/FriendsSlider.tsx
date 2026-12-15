@@ -46,7 +46,7 @@ export default function FriendsSlider({ friendPosts, onPressItem }: FriendsSlide
         onScroll={onScroll}
         scrollEventThrottle={16}
         renderItem={({ item }) => (
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             activeOpacity={0.8}
             onPress={() => onPressItem(item)}
             style={{ width: sliderWidth }}

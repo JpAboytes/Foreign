@@ -98,7 +98,7 @@ export default function ManagementScreen() {
         )}
 
         {/* Botón flotante */}
-        <TouchableOpacity style={styles.floatingButton} onPress={handleAdd}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Agregar usuario" style={styles.floatingButton} onPress={handleAdd}>
           <Ionicons name="add" size={30} color="#000" />
         </TouchableOpacity>
       </MaxWidthContainer>

@@ -31,7 +31,7 @@ export default function FilterButtons({ selectedFilter, onFilterChange }: Filter
       contentContainerStyle={styles.container}
     >
       {filters.map(filter => (
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           key={filter.id}
           style={[
             styles.filterButton,

@@ -113,7 +113,7 @@ export default function createPost() {
     return (
       <View style={styles.container}>
         <Text style={styles.message}>Necesitamos tu permiso para usar la cámara</Text>
-        <TouchableOpacity testID="create-post-grant-permission" style={styles.permissionButton} onPress={requestPermission}>
+        <TouchableOpacity accessibilityRole="button" testID="create-post-grant-permission" style={styles.permissionButton} onPress={requestPermission}>
           <Text style={styles.text}>Conceder permiso</Text>
         </TouchableOpacity>
       </View>
@@ -137,15 +137,15 @@ export default function createPost() {
   
           {/* 🔥 Botones sobre la cámara */}
           <View style={styles.bottomControls}>
-            <TouchableOpacity onPress={toggleCameraFacing} style={styles.flipButton}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Cambiar cámara" onPress={toggleCameraFacing} style={styles.flipButton}>
               <Text style={styles.text}>🔄</Text>
             </TouchableOpacity>
   
-            <TouchableOpacity onPress={takePhoto} style={styles.captureButton}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Tomar foto" onPress={takePhoto} style={styles.captureButton}>
               <View style={styles.innerCircle} />
             </TouchableOpacity>
   
-            <TouchableOpacity testID="create-post-gallery" onPress={pickImageFromLibrary} style={styles.galleryButton}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Elegir de la galería" testID="create-post-gallery" onPress={pickImageFromLibrary} style={styles.galleryButton}>
               <Text style={styles.text}>📁</Text>
             </TouchableOpacity>
           </View>
@@ -168,7 +168,7 @@ export default function createPost() {
   
     
   
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               testID="create-post-submit"
               onPress={() => savePost(caption, uploadedImageUrl)}
               style={[styles.galleryButton, { marginTop: 20 }]}

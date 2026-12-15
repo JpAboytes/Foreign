@@ -35,14 +35,14 @@ export default function ModerationActions({
 
   return (
     <View style={[styles.row, style]}>
-      <TouchableOpacity
+      <TouchableOpacity accessibilityRole="button"
         onPress={() => openReportMenu(targetType, targetId, reportTitle)}
         accessibilityLabel={reportTitle}
         hitSlop={8}
       >
         <Ionicons name="flag-outline" size={size} color="#ffb74d" />
       </TouchableOpacity>
-      <TouchableOpacity
+      <TouchableOpacity accessibilityRole="button"
         onPress={() => confirmBlock(authorId, authorName, onBlocked)}
         accessibilityLabel="Bloquear usuario"
         hitSlop={8}

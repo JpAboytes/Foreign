@@ -98,7 +98,7 @@ export default function FeedScreen() {
 
   // Renderizar cada post
   const renderPost = ({ item }: { item: Post }) => (
-    <TouchableOpacity style={styles.postCard} onPress={() => goToPostDetail(item)}>
+    <TouchableOpacity accessibilityRole="button" style={styles.postCard} onPress={() => goToPostDetail(item)}>
       <Image cachePolicy="memory-disk" transition={200}
         source={
           typeof item.image === 'string'
@@ -178,7 +178,7 @@ export default function FeedScreen() {
   
         {/* FAB para crear post */}
         {!isKeyboardVisible && (
-          <TouchableOpacity testID="feed-create-post" style={styles.fab} onPress={goToCreatePost}>
+          <TouchableOpacity accessibilityRole="button" testID="feed-create-post" style={styles.fab} onPress={goToCreatePost}>
             <Text style={styles.fabText}>＋</Text>
           </TouchableOpacity>
         )}

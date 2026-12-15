@@ -18,7 +18,7 @@ export default function AdminCategorySelector({ categories, activeCategory, onSe
         contentContainerStyle={styles.categorySelectorContent}
       >
         {categories.map((category) => (
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             key={category.id}
             style={[styles.categoryButton, activeCategory.id === category.id && styles.categoryButtonActive]}
             onPress={() => onSelect(category)}

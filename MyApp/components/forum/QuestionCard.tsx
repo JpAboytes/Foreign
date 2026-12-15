@@ -37,14 +37,14 @@ const renderAvatar = (source: any) => {
 
 export default function QuestionCard({ question, onPress, onUserPress, currentUserId, onAuthorBlocked }: QuestionCardProps) {
   return (
-    <TouchableOpacity 
+    <TouchableOpacity accessibilityRole="button" 
       style={styles.card} 
       onPress={onPress}
       activeOpacity={0.7}
     >
       <View style={styles.cardHeader}>
         <View style={styles.userInfo}>
-          <TouchableOpacity 
+          <TouchableOpacity accessibilityRole="button" 
             style={{ flexDirection: 'row', alignItems: 'center' }}
             onPress={() => onUserPress(question.user.id)}
           >

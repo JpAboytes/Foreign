@@ -101,7 +101,7 @@ export default function QuestionDetailScreen() {
       <View style={[styles.container, styles.centered]} testID="questionDetail-empty">
         <Ionicons name="alert-circle-outline" size={64} color="#e91e63" />
         <Text style={styles.errorText}>No se encontró la pregunta</Text>
-        <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
+        <TouchableOpacity accessibilityRole="button" style={styles.backButton} onPress={() => router.back()}>
           <Text style={styles.backButtonText}>Volver al foro</Text>
         </TouchableOpacity>
       </View>
@@ -112,7 +112,7 @@ export default function QuestionDetailScreen() {
     <View style={styles.container}>
       <View style={styles.questionCard}>
         <View style={styles.cardHeader}>
-          <TouchableOpacity 
+          <TouchableOpacity accessibilityRole="button" 
             style={styles.userInfo}
             onPress={() => router.push(`/extra/friendProfile?uid=${question.user?.id}`)}
           >
@@ -166,9 +166,9 @@ export default function QuestionDetailScreen() {
           )
         }
         renderItem={({ item }) => (
-          <TouchableOpacity key={item.id} style={styles.answerCard} onPress={() => goToAnswerDetail(item)}>
+          <TouchableOpacity accessibilityRole="button" key={item.id} style={styles.answerCard} onPress={() => goToAnswerDetail(item)}>
             <View style={styles.answerHeader}>
-              <TouchableOpacity 
+              <TouchableOpacity accessibilityRole="button" 
                 onPress={(e) => {
                   e.stopPropagation(); // Evitar que se active la navegación a la respuesta
                   router.push(`/extra/friendProfile?uid=${item.user?.id}`);
@@ -217,7 +217,7 @@ export default function QuestionDetailScreen() {
           onChangeText={setNewAnswer}
           multiline
         />
-        <TouchableOpacity 
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Enviar respuesta" accessibilityState={{ disabled: !newAnswer.trim() }} 
           style={[styles.sendButton, !newAnswer.trim() && styles.sendButtonDisabled]} 
           onPress={sendAnswer}
           disabled={!newAnswer.trim()}

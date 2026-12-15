@@ -98,7 +98,7 @@ export default function AddMentor() {
 
   // Renderizar usuario en la lista
   const renderUserItem = ({ item }: { item: User }) => (
-    <TouchableOpacity 
+    <TouchableOpacity accessibilityRole="button" 
       style={[
         styles.userItem, 
         selectedUser?.id === item.id && styles.selectedItem
@@ -127,7 +127,7 @@ export default function AddMentor() {
             <Text style={styles.selectedUserName}>{selectedUser.name || 'Sin nombre'}</Text>
             <Text style={styles.selectedUserEmail}>{selectedUser.email || 'Sin email'}</Text>
             
-            <TouchableOpacity 
+            <TouchableOpacity accessibilityRole="button" 
               style={styles.changeButton}
               onPress={() => setSelectedUser(null)}
             >
@@ -145,7 +145,7 @@ export default function AddMentor() {
             multiline
           />
           
-          <TouchableOpacity style={styles.saveButton} onPress={handleSave}>
+          <TouchableOpacity accessibilityRole="button" style={styles.saveButton} onPress={handleSave}>
             <Text style={styles.buttonText}>Guardar</Text>
           </TouchableOpacity>
         </View>
@@ -162,7 +162,7 @@ export default function AddMentor() {
               onChangeText={setSearchQuery}
             />
             {searchQuery.length > 0 && (
-              <TouchableOpacity onPress={() => setSearchQuery('')}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Borrar búsqueda" onPress={() => setSearchQuery('')}>
                 <Ionicons name="close-circle" size={20} color="#666" />
               </TouchableOpacity>
             )}

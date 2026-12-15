@@ -51,7 +51,7 @@ export default function ProfileHeader({
   const renderActionButtons = () => {
     if (isOwnProfile) {
       return (
-        <TouchableOpacity style={styles.editButton} onPress={onEdit}>
+        <TouchableOpacity accessibilityRole="button" style={styles.editButton} onPress={onEdit}>
           <Ionicons name="create-outline" size={18} color="#fff" />
           <Text style={styles.editButtonText}>Editar perfil</Text>
         </TouchableOpacity>
@@ -61,13 +61,13 @@ export default function ProfileHeader({
     if (friendStatus.isFriend) {
       return (
         <View style={styles.actionButtonsRow}>
-          <TouchableOpacity style={styles.removeButton} onPress={onRemoveFriend}>
+          <TouchableOpacity accessibilityRole="button" style={styles.removeButton} onPress={onRemoveFriend}>
             <Ionicons name="person-remove-outline" size={18} color="#fff" />
             <Text style={styles.buttonText}>Eliminar</Text>
           </TouchableOpacity>
           
           {onMessage && (
-            <TouchableOpacity style={styles.messageButton} onPress={onMessage}>
+            <TouchableOpacity accessibilityRole="button" style={styles.messageButton} onPress={onMessage}>
               <Ionicons name="chatbubble-outline" size={18} color="#fff" />
               <Text style={styles.buttonText}>Mensaje</Text>
             </TouchableOpacity>
@@ -79,12 +79,12 @@ export default function ProfileHeader({
     if (friendStatus.isRequested) {
       return (
         <View style={styles.actionButtonsRow}>
-          <TouchableOpacity style={styles.acceptButton} onPress={onAcceptRequest}>
+          <TouchableOpacity accessibilityRole="button" style={styles.acceptButton} onPress={onAcceptRequest}>
             <Ionicons name="checkmark-outline" size={18} color="#fff" />
             <Text style={styles.buttonText}>Aceptar</Text>
           </TouchableOpacity>
           
-          <TouchableOpacity style={styles.rejectButton} onPress={onRejectRequest}>
+          <TouchableOpacity accessibilityRole="button" style={styles.rejectButton} onPress={onRejectRequest}>
             <Ionicons name="close-outline" size={18} color="#fff" />
             <Text style={styles.buttonText}>Rechazar</Text>
           </TouchableOpacity>
@@ -102,7 +102,7 @@ export default function ProfileHeader({
     }
 
     return (
-      <TouchableOpacity style={styles.addButton} onPress={onAddFriend}>
+      <TouchableOpacity accessibilityRole="button" style={styles.addButton} onPress={onAddFriend}>
         <Ionicons name="person-add-outline" size={18} color="#fff" />
         <Text style={styles.buttonText}>Agregar</Text>
       </TouchableOpacity>
@@ -113,7 +113,8 @@ export default function ProfileHeader({
     <View style={styles.headerContainer}>
       <View style={styles.coverPhoto}>
         <View style={styles.avatarContainer}>
-          <TouchableOpacity 
+          <TouchableOpacity accessibilityRole="button" 
+            accessibilityLabel={isOwnProfile ? 'Cambiar foto de perfil' : 'Foto de perfil'}
             onPress={isOwnProfile ? onSelectPhoto : undefined}
             disabled={!isOwnProfile}
           >

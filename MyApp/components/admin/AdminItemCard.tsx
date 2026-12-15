@@ -146,11 +146,11 @@ export default function AdminItemCard({ category, item, onEdit, onDelete }: Prop
       <View style={styles.itemInfo}>{renderInfo(category, item)}</View>
 
       <View style={styles.itemActions}>
-        <TouchableOpacity style={[styles.actionButton, styles.editButton]} onPress={() => onEdit(item.id)}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Editar" style={[styles.actionButton, styles.editButton]} onPress={() => onEdit(item.id)}>
           <Feather name="edit-2" size={16} color="#fff" />
         </TouchableOpacity>
 
-        <TouchableOpacity style={[styles.actionButton, styles.deleteButton]} onPress={() => onDelete(item.id)}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Eliminar" style={[styles.actionButton, styles.deleteButton]} onPress={() => onDelete(item.id)}>
           <Feather name="trash-2" size={16} color="#fff" />
         </TouchableOpacity>
       </View>

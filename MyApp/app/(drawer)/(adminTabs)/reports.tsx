@@ -52,14 +52,14 @@ export default function ReportesModeracion() {
           Reportado por {item.reporterName || 'usuario'} · {new Date(item.createdAt).toLocaleString('es-MX')}
         </Text>
         <View style={styles.actions}>
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             style={[styles.button, styles.dismiss, busy && styles.disabled]}
             disabled={busy}
             onPress={() => onResolve(item, 'dismissed')}
           >
             <Text style={styles.dismissText}>Descartar</Text>
           </TouchableOpacity>
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             style={[styles.button, styles.review, busy && styles.disabled]}
             disabled={busy}
             onPress={() => onResolve(item, 'reviewed')}

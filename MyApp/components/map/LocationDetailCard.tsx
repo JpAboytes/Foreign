@@ -64,7 +64,7 @@ export default function LocationDetailCard({
       <View style={styles.header}>
         <Text style={styles.title}>{location.title}</Text>
         
-        <TouchableOpacity onPress={onClose} style={styles.closeButton}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Cerrar" onPress={onClose} style={styles.closeButton}>
           <Ionicons name="close" size={24} color="#fff" />
         </TouchableOpacity>
       </View>
@@ -116,7 +116,7 @@ export default function LocationDetailCard({
       
       <View style={styles.footer}>
         {isCreator && onDelete && location.id && (
-          <TouchableOpacity style={styles.deleteButton} onPress={handleDelete}>
+          <TouchableOpacity accessibilityRole="button" style={styles.deleteButton} onPress={handleDelete}>
             <Ionicons name="trash-outline" size={18} color="#fff" />
             <Text style={styles.deleteButtonText}>Eliminar</Text>
           </TouchableOpacity>

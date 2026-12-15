@@ -72,7 +72,7 @@ export default function BlockedUsersScreen() {
               <Text style={styles.name} numberOfLines={1}>
                 {item.name}
               </Text>
-              <TouchableOpacity style={styles.button} onPress={() => confirmUnblock(item)}>
+              <TouchableOpacity accessibilityRole="button" style={styles.button} onPress={() => confirmUnblock(item)}>
                 <Text style={styles.buttonText}>Desbloquear</Text>
               </TouchableOpacity>
             </View>

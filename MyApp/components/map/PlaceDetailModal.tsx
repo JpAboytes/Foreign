@@ -52,7 +52,7 @@ export default function PlaceDetailModal({ visible, place, owner, onClose }: Pro
                   : 'Sin calificación'}
               </Text>
 
-              <TouchableOpacity style={styles.modalButton} onPress={onClose}>
+              <TouchableOpacity accessibilityRole="button" style={styles.modalButton} onPress={onClose}>
                 <Text style={styles.modalButtonText}>Cerrar</Text>
               </TouchableOpacity>
             </ScrollView>

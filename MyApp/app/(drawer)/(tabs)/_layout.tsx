@@ -60,12 +60,12 @@ export default function TabLayout() {
         tabBarActiveTintColor: '#bb86fc',
         tabBarInactiveTintColor: '#888',
         headerLeft: () => (
-          <TouchableOpacity testID="drawer-open" style={{ flexDirection: 'row', alignItems: 'center', marginLeft: 10 }} onPress={openDrawer} >
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Abrir menú" testID="drawer-open" style={{ flexDirection: 'row', alignItems: 'center', marginLeft: 10 }} onPress={openDrawer} >
             <Ionicons name="menu" size={24} color="#fff" />
           </TouchableOpacity>
         ),
         headerRight: () => (
-          <TouchableOpacity 
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={hasUnreadNotifications ? 'Notificaciones, tienes nuevas' : 'Notificaciones'} 
             style={{ position: 'relative', marginRight: 15 }} 
             onPress={navigateToNotifications}
           >

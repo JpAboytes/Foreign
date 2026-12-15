@@ -47,7 +47,7 @@ export default function AddPlaceModal({
           />
 
           {/* Botón para elegir imagen */}
-          <TouchableOpacity style={styles.galleryButton} onPress={onPickImages}>
+          <TouchableOpacity accessibilityRole="button" style={styles.galleryButton} onPress={onPickImages}>
             <Text style={styles.modalButtonText}>Seleccionar Imagen</Text>
           </TouchableOpacity>
 
@@ -64,7 +64,7 @@ export default function AddPlaceModal({
           <Text style={styles.modalTitle}>Calificación:</Text>
           <View style={styles.starRatingContainer}>
             {[1, 2, 3, 4, 5].map((star) => (
-              <TouchableOpacity key={star} onPress={() => onChangeStars(star)} style={styles.starButton}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Calificar con ${star} ${star === 1 ? 'estrella' : 'estrellas'}`} accessibilityState={{ selected: stars >= star }} key={star} onPress={() => onChangeStars(star)} style={styles.starButton}>
                 <Text style={[styles.starIcon, { color: stars >= star ? '#FFD700' : '#444' }]}>★</Text>
               </TouchableOpacity>
             ))}
@@ -72,11 +72,11 @@ export default function AddPlaceModal({
 
           {/* Botones de acción */}
           <View style={styles.modalButtons}>
-            <TouchableOpacity style={[styles.modalButton, styles.modalButtonCancel]} onPress={onCancel}>
+            <TouchableOpacity accessibilityRole="button" style={[styles.modalButton, styles.modalButtonCancel]} onPress={onCancel}>
               <Text style={styles.modalButtonText}>Cancelar</Text>
             </TouchableOpacity>
 
-            <TouchableOpacity style={styles.modalButton} onPress={onSave}>
+            <TouchableOpacity accessibilityRole="button" style={styles.modalButton} onPress={onSave}>
               <Text style={styles.modalButtonText}>Guardar</Text>
             </TouchableOpacity>
           </View>

@@ -138,7 +138,7 @@ export default function EditProfileScreen() {
 
     return (
         <ScrollView style={styles.container}>
-            <TouchableOpacity style={styles.imageContainer} onPress={pickImage}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Cambiar foto de perfil" style={styles.imageContainer} onPress={pickImage}>
                 <Image cachePolicy="memory-disk" transition={200}
                     // Use the state variable 'profileImage'. Handle URI vs default.
                     source={profileImage ? { uri: profileImage } : defaultUserImage}
@@ -173,7 +173,7 @@ export default function EditProfileScreen() {
                 renderItem={({ item }) => (
                     <View style={styles.interestItem}>
                         <Text style={styles.interestText}>{item}</Text>
-                        <TouchableOpacity onPress={() => removeInterest(item)}>
+                        <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Quitar interés ${item}`} onPress={() => removeInterest(item)}>
                             {/* Use an icon for removal */}
                             <Ionicons name="close-circle" size={18} color="#ff6b6b" style={{ marginLeft: 5 }} />
                         </TouchableOpacity>
@@ -193,12 +193,12 @@ export default function EditProfileScreen() {
                     placeholder="Añadir Interés"
                     placeholderTextColor="#888"
                 />
-                <TouchableOpacity style={styles.addButton} onPress={addInterest}>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel="Agregar interés" style={styles.addButton} onPress={addInterest}>
                     <Ionicons name="add" size={20} color="#fff" />
                 </TouchableOpacity>
             </View>
 
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
                 style={[styles.saveButton, (isSaving || isUploading) && styles.saveButtonDisabled]}
                 onPress={saveProfile}
                 disabled={isSaving || isUploading}

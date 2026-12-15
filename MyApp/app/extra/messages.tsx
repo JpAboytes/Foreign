@@ -105,7 +105,7 @@ export default function MessagesScreen() {
           onChangeText={setSearchQuery}
         />
         {searchQuery.length > 0 && (
-          <TouchableOpacity onPress={() => setSearchQuery('')}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Borrar búsqueda" onPress={() => setSearchQuery('')}>
             <Ionicons name="close-circle" size={20} color="#666" />
           </TouchableOpacity>
         )}
@@ -115,7 +115,7 @@ export default function MessagesScreen() {
         data={filteredFriends}
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => (
-          <TouchableOpacity 
+          <TouchableOpacity accessibilityRole="button" 
             testID={`messages-item-${item.id}`}
             style={[styles.card, item.unreadCount ? styles.unreadCard : null]} 
             onPress={() => goToChat(item)}
@@ -151,7 +151,7 @@ export default function MessagesScreen() {
               message={searchQuery ? 'No hay conversaciones con esa búsqueda.' : 'Aún no tienes conversaciones.'}
             />
             {!searchQuery && (
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 style={styles.addFriendButton}
                 onPress={() => router.push('/extra/friendRequest')}
               >

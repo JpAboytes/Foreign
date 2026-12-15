@@ -122,7 +122,7 @@ export default function SettingsScreen() {
     <SafeAreaView style={styles.safeArea}>
       <MaxWidthContainer>
         <View style={styles.header}>
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Regresar"
             onPress={() => router.back()}
             style={styles.backButton}
           >
@@ -158,7 +158,7 @@ export default function SettingsScreen() {
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Cuenta</Text>
 
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               style={styles.settingItem}
               onPress={() => router.push('/extra/blockedUsers')}
               accessibilityLabel="Usuarios bloqueados"
@@ -170,7 +170,7 @@ export default function SettingsScreen() {
               <Ionicons name="chevron-forward" size={20} color="#888" />
             </TouchableOpacity>
             
-            <TouchableOpacity 
+            <TouchableOpacity accessibilityRole="button" 
               testID="settings-delete-account"
               style={styles.dangerButton} 
               onPress={confirmDeleteAccount}
@@ -214,7 +214,7 @@ export default function SettingsScreen() {
                 {deleteError ? <Text style={styles.errorText}>{deleteError}</Text> : null}
                 
                 <View style={styles.modalButtons}>
-                  <TouchableOpacity 
+                  <TouchableOpacity accessibilityRole="button" 
                     style={styles.cancelButton} 
                     onPress={() => {
                       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -226,7 +226,7 @@ export default function SettingsScreen() {
                     <Text style={styles.cancelButtonText}>Cancelar</Text>
                   </TouchableOpacity>
                   
-                  <TouchableOpacity 
+                  <TouchableOpacity accessibilityRole="button" 
                     testID="settings-delete-confirm"
                     style={[styles.confirmDeleteButton, canConfirmDelete ? null : styles.disabledButton]} 
                     onPress={handleDeleteAccount}

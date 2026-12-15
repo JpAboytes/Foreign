@@ -84,7 +84,7 @@ export default function EditItem() {
         </>
       )}
 
-      <TouchableOpacity style={styles.button} onPress={handleUpdate}>
+      <TouchableOpacity accessibilityRole="button" style={styles.button} onPress={handleUpdate}>
         <Text style={styles.buttonText}>Guardar</Text>
       </TouchableOpacity>
     </View>

@@ -36,7 +36,7 @@ export default function MentorDetailModal({ mentor, isVisible, onClose }: Mentor
         <ScrollView contentContainerStyle={styles.contentWrapper}>
           <View style={styles.modalCard}>
             {/* Botón de cierre */}
-            <TouchableOpacity style={styles.closeButton} onPress={onClose}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Cerrar" style={styles.closeButton} onPress={onClose}>
               <Ionicons name="close-circle" size={32} color="#aaa" />
             </TouchableOpacity>
 
@@ -78,7 +78,7 @@ export default function MentorDetailModal({ mentor, isVisible, onClose }: Mentor
             )}
 
             {/* Cerrar */}
-            <TouchableOpacity style={styles.button} onPress={onClose}>
+            <TouchableOpacity accessibilityRole="button" style={styles.button} onPress={onClose}>
               <Text style={styles.buttonText}>Cerrar</Text>
             </TouchableOpacity>
           </View>
