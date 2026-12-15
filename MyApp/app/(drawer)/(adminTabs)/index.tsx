@@ -86,7 +86,7 @@ export default function App() {
     },
     {
       id: 'posts',
-      title: 'Posts',
+      title: 'Publicaciones',
       icon: <MaterialCommunityIcons name="post-outline" size={28} color="#b388ff" />,
       count: counts.posts,
       loading: loading.posts,
