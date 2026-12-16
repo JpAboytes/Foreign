@@ -14,14 +14,14 @@ const sentryPlugin =
 export default {
   expo: {
     name: "Foreign",
-    slug: "MyApp",
+    slug: "foreign",
     version: "1.0.0",
     orientation: "portrait",
     icon: "./assets/images/icon.png",
     // "mx.foreign.app" es el esquema al que regresa el login de Google (expo-auth-session usa <bundleId>:/oauthredirect).
     scheme: ["foreign", "mx.foreign.app"],
     userInterfaceStyle: "automatic",
-    owner: "foreign-project",
+    owner: "jpdessens",
     splash: {
       image: "./assets/images/splash-icon.png",
       resizeMode: "contain",
@@ -121,7 +121,7 @@ export default {
       policy: "appVersion",
     },
     updates: {
-      url: "https://u.expo.dev/82b7e50c-dca6-4025-988a-090c649ce802",
+      url: "https://u.expo.dev/7e63cfef-2003-4bc5-b30b-abc44735a8a2",
       // Explícito (son los valores por defecto): busca al cargar y nunca bloquea el arranque
       // esperando un update; la política de descarga/recarga vive en services/updatesService.ts.
       checkAutomatically: "ON_LOAD",
@@ -134,7 +134,7 @@ export default {
         origin: false,
       },
       eas: {
-        projectId: "82b7e50c-dca6-4025-988a-090c649ce802",
+        projectId: "7e63cfef-2003-4bc5-b30b-abc44735a8a2",
       },
     },
   },

@@ -1,6 +1,6 @@
 # Foreign — Roadmap a producción
 
-Estado: **Fase 3 (Supabase) en `main`; Firebase retirado** · Actualizado: 2026-12-10
+Estado: **Fase 3 (Supabase) en `main`; Firebase retirado** · Actualizado: 2026-12-16
 
 ## 1. Diagnóstico del estado actual
 
@@ -42,7 +42,7 @@ Definidos en `.claude/agents/`. El **tech-lead** orquesta y los demás ejecutan.
 
 ### Fase 1 — Base sana (bloquea todo lo demás)
 - [x] Bundle ID/package `mx.foreign.app`, nombre "Foreign" y scheme `foreign`
-- [ ] Enlazar `owner`/`projectId`/`updates.url` del proyecto Expo "foreign" — **bloqueado (2026-11-27)**: `app.config.js` ya trae `owner: "foreign-project"`, `slug: "MyApp"` y `projectId`/`updates.url` `82b7e50c-dca6-4025-988a-090c649ce802`, pero ese ID corresponde a `@foreign-project/MyApp` y la cuenta conectada al Expo MCP no tiene permiso de lectura (`Entity Not Authorized`); `@foreign-project/foreign` no existe. Decisión del dueño: o se da acceso a esa cuenta al proyecto `@foreign-project/MyApp` (y se deja `slug: "MyApp"`), o se pasa el `projectId`/`owner`/`slug` del proyecto "foreign" correcto
+- [x] Enlazar `owner`/`projectId`/`updates.url` del proyecto Expo "foreign" — hecho (2026-12-16): por decisión del dueño, `app.config.js` apunta a `@jpdessens/foreign` (`owner: "jpdessens"`, `slug: "foreign"`, `projectId` y `updates.url` `7e63cfef-2003-4bc5-b30b-abc44735a8a2`). La cuenta del Expo MCP tiene acceso de lectura (lista sus builds). Se deja de usar `@foreign-project/MyApp` (`82b7e50c-…`), al que esa cuenta no tenía acceso. Los builds previos de ese proyecto son de agosto de 2025 (SDK 53); los canales de EAS Update y las variables de entorno se crean en este proyecto
 - [x] Eliminar el chatbot (`app/extra/chatbot.tsx`, `services/chatbotService.ts`, `hooks/useChatbot.ts`, componentes y entradas de navegación)
 - [x] Errores de `tsc` corregidos (18 → 0) y `expo-doctor` en verde (SDK 58)
 - [x] `metro.config.js` y `babel.config.js` eliminados (solo tenían valores por defecto; Firebase ya bundlea con package exports). Clave de Google Places ya en `EXPO_PUBLIC_GOOGLE_PLACES_API_KEY`; pendiente: crearla en Google Cloud y definirla con `eas env:create`
