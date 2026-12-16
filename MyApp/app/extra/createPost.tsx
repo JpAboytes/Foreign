@@ -1,6 +1,6 @@
 import { CameraView, CameraType, useCameraPermissions } from 'expo-camera';
 import { useRef, useState } from 'react';
-import { StyleSheet, Text, TouchableOpacity, View, Alert, ScrollView, TextInput, KeyboardAvoidingView, Platform } from 'react-native';
+import { StyleSheet, Text, TouchableOpacity, View, Alert, ScrollView, TextInput, KeyboardAvoidingView, Platform, ActivityIndicator } from 'react-native';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import * as ImageManipulator from 'expo-image-manipulator';
@@ -19,6 +19,7 @@ export default function createPost() {
   const [permission, requestPermission] = useCameraPermissions();
   const [uploadedImageUrl, setUploadedImageUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
   const cameraRef = useRef<any>(null);
   const [caption, setCaption] = useState('');
   const router = useRouter();
@@ -28,11 +29,13 @@ export default function createPost() {
 
 
   const savePost = async (caption: string, imageUrl: string) => {
+    if (saving) return;
     if (!user || !imageUrl) {
       Alert.alert("Faltan datos", "No se puede guardar sin imagen o usuario.");
       return;
     }
   
+    setSaving(true);
     try {
       await createPostRecord(user.id, caption, imageUrl);
       Alert.alert("✅ Publicación guardada");
@@ -44,6 +47,8 @@ export default function createPost() {
       }
       logError('Error al guardar post', error);
       Alert.alert("Error", "No se pudo guardar la publicación.");
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -88,6 +93,7 @@ export default function createPost() {
   };
   
   const takePhoto = async () => {
+    if (loading) return;
     if (cameraRef.current) {
       const photo = await cameraRef.current.takePictureAsync({ quality: 0.7 });
       await handleImage(photo.uri);
@@ -95,6 +101,7 @@ export default function createPost() {
   };
 
   const pickImageFromLibrary = async () => {
+    if (loading) return;
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ImagePicker.MediaTypeOptions.Images,
       allowsEditing: true,
@@ -149,6 +156,13 @@ export default function createPost() {
               <Text style={styles.text}>📁</Text>
             </TouchableOpacity>
           </View>
+
+          {loading && (
+            <View style={styles.uploadingOverlay} testID="create-post-uploading" accessibilityLiveRegion="polite">
+              <ActivityIndicator size="large" color="#b388ff" />
+              <Text style={[styles.text, { marginTop: 12 }]}>Subiendo imagen…</Text>
+            </View>
+          )}
         </View>
       ) : ( // 🔥 Si ya tomaste foto
         <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
@@ -171,9 +185,11 @@ export default function createPost() {
             <TouchableOpacity accessibilityRole="button"
               testID="create-post-submit"
               onPress={() => savePost(caption, uploadedImageUrl)}
-              style={[styles.galleryButton, { marginTop: 20 }]}
+              disabled={saving}
+              accessibilityState={{ disabled: saving, busy: saving }}
+              style={[styles.galleryButton, { marginTop: 20 }, saving && { opacity: 0.6 }]}
             >
-              <Text style={styles.text}>📤 Publicar</Text>
+              {saving ? <ActivityIndicator color="#fff" /> : <Text style={styles.text}>📤 Publicar</Text>}
             </TouchableOpacity>
           </View>
         </ScrollView>
@@ -188,6 +204,12 @@ export default function createPost() {
 }
 
 const styles = StyleSheet.create({
+  uploadingOverlay: {
+    ...StyleSheet.absoluteFill,
+    backgroundColor: 'rgba(0,0,0,0.6)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
   bottomControls: {
     position: 'absolute',
     bottom: 40,

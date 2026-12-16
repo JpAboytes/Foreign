@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { Text, TextInput, TouchableOpacity, Alert, StyleSheet, View } from 'react-native';
-import { getEditableItem, updateEditableItem } from '../../../services/adminService';
+import { Text, TextInput, TouchableOpacity, Alert, StyleSheet, View, ActivityIndicator } from 'react-native';
+import { updateEditableItem } from '../../../services/adminService';
+import { useEditableItem } from '../../../hooks/useEditableItem';
+import ErrorState from '../../../components/common/ErrorState';
 import { ObjectionableContentError } from '../../../utils/contentFilter';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 
@@ -19,25 +21,21 @@ export default function EditItem() {
   // Solo estudiantes y mentores se editan aquí; posts, ubicaciones y foros solo se moderan (eliminar).
   const editable = category === 'users' || category === 'mentors';
 
-  useEffect(() => {
-    if (!itemId || !editable) return;
+  const [saving, setSaving] = useState(false);
+  const { item, loading, error, reload } = useEditableItem(category, itemId);
 
-    (async () => {
-      try {
-        const data = await getEditableItem(category as 'users' | 'mentors', itemId);
-        setName(data.name);
-        if (category === 'mentors') {
-          setAreasInput(data.areas.join(', '));
-        }
-      } catch (error) {
-        logError('Error al cargar el elemento', error);
-        Alert.alert('Error', 'No se pudo cargar el elemento');
-      }
-    })();
-  }, [itemId, category]);
+  useEffect(() => {
+    if (!item) return;
+    setName(item.name);
+    if (category === 'mentors') {
+      setAreasInput(item.areas.join(', '));
+    }
+  }, [item, category]);
 
   const handleUpdate = async () => {
+    if (saving) return;
     if (!name.trim()) return Alert.alert('El nombre es obligatorio');
+    setSaving(true);
     try {
       await updateEditableItem(category as 'users' | 'mentors', itemId, {
         name: name.trim(),
@@ -53,6 +51,8 @@ export default function EditItem() {
       }
       logError('Error al guardar', error);
       Alert.alert('Error', 'No se pudieron guardar los cambios');
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -60,6 +60,22 @@ export default function EditItem() {
     return (
       <View style={styles.container}>
         <Text style={styles.label}>Este tipo de elemento no se edita desde el panel. Puedes eliminarlo desde la lista.</Text>
+      </View>
+    );
+  }
+
+  if (loading) {
+    return (
+      <View style={[styles.container, styles.center]} testID="edit-item-loading">
+        <ActivityIndicator size="large" color="#b388ff" />
+      </View>
+    );
+  }
+
+  if (error) {
+    return (
+      <View style={styles.container} testID="edit-item-error">
+        <ErrorState message={error} onRetry={reload} />
       </View>
     );
   }
@@ -84,8 +100,15 @@ export default function EditItem() {
         </>
       )}
 
-      <TouchableOpacity accessibilityRole="button" style={styles.button} onPress={handleUpdate}>
-        <Text style={styles.buttonText}>Guardar</Text>
+      <TouchableOpacity
+        testID="edit-item-save"
+        accessibilityRole="button"
+        style={[styles.button, saving && styles.buttonDisabled]}
+        onPress={handleUpdate}
+        disabled={saving}
+        accessibilityState={{ disabled: saving, busy: saving }}
+      >
+        {saving ? <ActivityIndicator color="#000" /> : <Text style={styles.buttonText}>Guardar</Text>}
       </TouchableOpacity>
     </View>
   );
@@ -97,4 +120,6 @@ const styles = StyleSheet.create({
   input: { borderWidth:1, borderColor:'#444', color:'#fff', padding:8, marginTop:4, borderRadius:4 },
   button: { backgroundColor:'#b388ff', padding:12, borderRadius:6, marginTop:20, alignItems:'center' },
   buttonText: { color:'#000', fontWeight:'bold' },
+  buttonDisabled: { opacity: 0.6 },
+  center: { justifyContent: 'center', alignItems: 'center' },
 });
