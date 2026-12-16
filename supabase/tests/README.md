@@ -13,6 +13,12 @@ o «Culiacán»), los triggers `content_filter_check` de cada tabla y que `authe
 (`20261208000026_notify_admins_on_report.sql`): cada admin recibe una notificación `report_created` (y su push en
 `push_queue`), los usuarios normales no, el admin que reporta no se avisa a sí mismo y el texto no incluye el motivo.
 
+## Seed
+
+`supabase/seed.sql` (solo local/CI) crea los usuarios de Maestro `e2e.usuario@foreign.test` y `e2e.amigo@foreign.test`
+(UUID `00000000-0000-4000-8000-0000000e2e0X`) con amistad aceptada. En CLI 2.122.1 `db start` y `db reset` lo aplican. Las pruebas
+pgTAP usan otros UUID y correos `@test.invalid`, y el seed no crea admins ni notificaciones, así que no afecta sus conteos.
+
 ## Correr en local
 
 ```bash
