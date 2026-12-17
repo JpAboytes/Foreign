@@ -18,9 +18,12 @@ major_version = 17
 [db.migrations]
 enabled = true
 
-# Sin seed.sql: las pruebas crean sus propios datos.
+# seed.sql crea los usuarios de prueba de Maestro (e2e.usuario@ / e2e.amigo@foreign.test) al crear la base local.
+# Solo local/CI (`db start` y `db reset` lo aplican; el job db-tests de CI lo valida). Nunca se aplica al remoto. Las pruebas pgTAP crean sus propios datos
+# con otros UUID y correos (@test.invalid), así que no chocan con el seed.
 [db.seed]
-enabled = false
+enabled = true
+sql_paths = ["./seed.sql"]
 
 [realtime]
 enabled = true
@@ -38,6 +41,7 @@ enable_signup = true
 
 [auth.email]
 enable_signup = true
+# Sin confirmación de correo en local: el registro de 01_registro.yaml entra directo con sesión.
 enable_confirmations = false
 
 # Servicios que las pruebas no necesitan (más rápido en CI).
