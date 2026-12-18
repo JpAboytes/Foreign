@@ -2,6 +2,7 @@ name: CI
 
 on:
   pull_request:
+  workflow_dispatch: # lo usa expo-patches.yml para correr la CI en su PR
   push:
     branches: [main]
 
