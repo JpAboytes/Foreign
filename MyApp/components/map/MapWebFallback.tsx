@@ -12,7 +12,7 @@ export default function MapWebFallback() {
         <Text style={styles.webDescription}>
           Esta función está optimizada para la experiencia móvil. Por favor, descarga nuestra aplicación para acceder a todas las funcionalidades del mapa.
         </Text>
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           style={styles.downloadButton}
           onPress={() => Linking.openURL('https://play.google.com/store')}
         >

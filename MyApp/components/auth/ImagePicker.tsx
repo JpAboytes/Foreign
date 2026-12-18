@@ -48,7 +48,7 @@ export default function ImagePicker({
             source={{ uri: imageUri }} 
             style={styles.imagePreview} 
           />
-          <TouchableOpacity 
+          <TouchableOpacity accessibilityRole="button" 
             style={styles.changeButton}
             onPress={handleSelectImage}
           >
@@ -56,7 +56,7 @@ export default function ImagePicker({
           </TouchableOpacity>
         </View>
       ) : (
-        <TouchableOpacity 
+        <TouchableOpacity accessibilityRole="button" 
           style={styles.selectButton}
           onPress={handleSelectImage}
         >

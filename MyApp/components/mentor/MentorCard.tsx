@@ -16,7 +16,7 @@ interface MentorCardProps {
 
 export default function MentorCard({ mentor, onPress }: MentorCardProps) {
   return (
-    <TouchableOpacity 
+    <TouchableOpacity accessibilityRole="button" 
       style={styles.card}
       onPress={() => onPress(mentor)}
       activeOpacity={0.8}

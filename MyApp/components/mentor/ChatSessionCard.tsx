@@ -24,7 +24,7 @@ export default function ChatSessionCard({
   const person = isMentor ? session.student : session.mentor;
   
   return (
-    <TouchableOpacity 
+    <TouchableOpacity accessibilityRole="button" 
       style={styles.card}
       onPress={() => onPress(session)}
       activeOpacity={0.8}

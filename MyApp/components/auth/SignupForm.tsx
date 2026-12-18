@@ -151,7 +151,7 @@ export default function SignupForm({
       <Text style={styles.interestsLabel}>Intereses (selecciona al menos uno):</Text>
       <View style={styles.interestsContainer}>
         {interests.map(interest => (
-          <TouchableOpacity 
+          <TouchableOpacity accessibilityRole="button" 
             key={interest}
             testID={`signup-interest-${interest}`}
             style={[
@@ -244,12 +244,12 @@ export default function SignupForm({
         <ActivityIndicator size="large" color="#bb86fc" style={styles.loader} />
       ) : (
         <>
-          <TouchableOpacity testID="signup-submit" style={styles.primaryButton} onPress={handleSignup}>
+          <TouchableOpacity accessibilityRole="button" testID="signup-submit" style={styles.primaryButton} onPress={handleSignup}>
             <Text style={styles.buttonText}>Crear Cuenta</Text>
           </TouchableOpacity>
           
           {googleEnabled && (
-            <TouchableOpacity style={styles.googleButton} onPress={onGoogleSignup}>
+            <TouchableOpacity accessibilityRole="button" style={styles.googleButton} onPress={onGoogleSignup}>
               <Ionicons name="logo-google" size={20} color="#fff" style={styles.buttonIcon} />
               <Text style={styles.buttonText}>Registrarse con Google</Text>
             </TouchableOpacity>

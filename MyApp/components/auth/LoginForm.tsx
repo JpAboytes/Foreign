@@ -72,12 +72,12 @@ export default function LoginForm({
         <ActivityIndicator size="large" color="#bb86fc" style={styles.loader} />
       ) : (
         <>
-          <TouchableOpacity testID="login-submit" style={styles.primaryButton} onPress={handleLogin}>
+          <TouchableOpacity accessibilityRole="button" testID="login-submit" style={styles.primaryButton} onPress={handleLogin}>
             <Text style={styles.buttonText}>Iniciar Sesión</Text>
           </TouchableOpacity>
           
           {googleEnabled && (
-            <TouchableOpacity style={styles.googleButton} onPress={onGoogleLogin}>
+            <TouchableOpacity accessibilityRole="button" style={styles.googleButton} onPress={onGoogleLogin}>
               <Ionicons name="logo-google" size={20} color="#fff" style={styles.buttonIcon} />
               <Text style={styles.buttonText}>Continuar con Google</Text>
             </TouchableOpacity>

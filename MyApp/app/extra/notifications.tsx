@@ -329,7 +329,7 @@ export default function NotificationsScreen() {
         <View style={styles.header}>
           <Text style={styles.headerTitle}>Notificaciones</Text>
           {hasUnread && (
-            <TouchableOpacity 
+            <TouchableOpacity accessibilityRole="button" 
               style={styles.markAllButton}
               onPress={handleMarkAllAsRead}
               disabled={loading}
@@ -365,7 +365,7 @@ export default function NotificationsScreen() {
         >
           {allNotifications.length > 0 ? (
             allNotifications.map((item, index) => (
-            <TouchableOpacity 
+            <TouchableOpacity accessibilityRole="button" 
                 key={isMessageNotification(item) ? `message-${item.chatId}-${index}` : `notification-${item.id}-${index}`}
               style={[
                 styles.notificationItem, 

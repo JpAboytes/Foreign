@@ -18,7 +18,7 @@ export default function ExtraLayout() {
           fontWeight: 'bold',
         },
         headerLeft: () => ( // Tu botón personalizado ya oculta el título
-          <TouchableOpacity onPress={() => router.back()} style={{ marginLeft: 15 }}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Regresar" onPress={() => router.back()} style={{ marginLeft: 15 }}>
             <Ionicons name="arrow-back" size={24} color="#fff" />
           </TouchableOpacity>
         ),

@@ -104,7 +104,7 @@ export default function ProfileEditForm({
       <Text style={styles.sectionTitle}>Intereses</Text>
       <View style={styles.interestsContainer}>
         {INTERESTS.map(interest => (
-          <TouchableOpacity 
+          <TouchableOpacity accessibilityRole="button" 
             key={interest}
             style={[
               styles.interestChip,
@@ -125,14 +125,14 @@ export default function ProfileEditForm({
       </View>
       
       <View style={styles.buttonsContainer}>
-        <TouchableOpacity 
+        <TouchableOpacity accessibilityRole="button" 
           style={[styles.button, styles.cancelButton]} 
           onPress={onCancel}
         >
           <Text style={styles.buttonText}>Cancelar</Text>
         </TouchableOpacity>
         
-        <TouchableOpacity 
+        <TouchableOpacity accessibilityRole="button" 
           style={[styles.button, styles.saveButton]} 
           onPress={handleSave}
         >

@@ -24,17 +24,17 @@ export default function RaiteAlertModal({ visible, friendName, onReject, onAccep
           )}
 
           <View style={styles.modalButtons}>
-            <TouchableOpacity style={[styles.modalButton, styles.modalButtonCancel]} onPress={onReject}>
+            <TouchableOpacity accessibilityRole="button" style={[styles.modalButton, styles.modalButtonCancel]} onPress={onReject}>
               <Text style={styles.modalButtonText}>Rechazar</Text>
             </TouchableOpacity>
 
-            <TouchableOpacity style={styles.modalButton} onPress={onAccept}>
+            <TouchableOpacity accessibilityRole="button" style={styles.modalButton} onPress={onAccept}>
               <Text style={styles.modalButtonText}>Aceptar</Text>
             </TouchableOpacity>
           </View>
 
           {/* Botón separado para ver la ruta */}
-          <TouchableOpacity onPress={onViewRoute} style={styles.viewRouteButton}>
+          <TouchableOpacity accessibilityRole="button" onPress={onViewRoute} style={styles.viewRouteButton}>
             <Text style={styles.viewRouteText}>📍 Ver ruta</Text>
           </TouchableOpacity>
         </View>

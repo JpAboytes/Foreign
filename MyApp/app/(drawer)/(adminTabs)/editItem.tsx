@@ -102,6 +102,7 @@ export default function EditItem() {
 
       <TouchableOpacity
         testID="edit-item-save"
+        accessibilityRole="button"
         style={[styles.button, saving && styles.buttonDisabled]}
         onPress={handleUpdate}
         disabled={saving}

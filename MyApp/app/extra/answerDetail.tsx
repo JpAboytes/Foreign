@@ -126,7 +126,7 @@ export default function AnswerDetailScreen() {
       <View style={[styles.container, styles.centered]} testID="answerDetail-empty">
         <Ionicons name="alert-circle-outline" size={64} color="#e91e63" />
         <Text style={styles.errorText}>No se encontró la respuesta</Text>
-        <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
+        <TouchableOpacity accessibilityRole="button" style={styles.backButton} onPress={() => router.back()}>
           <Text style={styles.backButtonText}>Volver a la pregunta</Text>
         </TouchableOpacity>
       </View>
@@ -160,7 +160,9 @@ export default function AnswerDetailScreen() {
       <Text style={styles.answerContent}>{answer.content}</Text>
       
       <View style={styles.answerFooter}>
-        <TouchableOpacity 
+        <TouchableOpacity accessibilityRole="button" 
+          accessibilityLabel={isLiked ? 'Quitar me gusta' : 'Dar me gusta'}
+          accessibilityState={{ selected: isLiked }}
           style={[styles.likeButton, isLiked && styles.likeButtonActive]} 
           onPress={toggleLike}
         >
@@ -212,7 +214,7 @@ export default function AnswerDetailScreen() {
           onChangeText={setNewComment}
           multiline
         />
-        <TouchableOpacity 
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Enviar comentario" accessibilityState={{ disabled: !newComment.trim() }} 
           style={[styles.sendButton, !newComment.trim() && styles.sendButtonDisabled]} 
           onPress={addComment}
           disabled={!newComment.trim()}

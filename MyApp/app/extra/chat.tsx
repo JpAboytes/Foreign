@@ -185,7 +185,7 @@ export default function ChatScreen() {
             placeholder="Escribe un mensaje..."
             placeholderTextColor="#888"
           />
-          <TouchableOpacity testID="chat-send" style={styles.sendBtn} onPress={handleSend}>
+          <TouchableOpacity accessibilityRole="button" testID="chat-send" style={styles.sendBtn} onPress={handleSend}>
             <Text style={styles.sendText}>Enviar</Text>
           </TouchableOpacity>
         </View>

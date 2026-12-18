@@ -128,7 +128,7 @@ export default function LoginScreen() {
               ) : (
               <>
               <View style={styles.tabContainer}>
-                <TouchableOpacity 
+                <TouchableOpacity accessibilityRole="button" 
                   testID="auth-tab-login"
                   style={[styles.tab, activeTab === 'login' && styles.activeTab]}
                   onPress={() => setActiveTab('login')}
@@ -137,7 +137,7 @@ export default function LoginScreen() {
                     Iniciar Sesión
                   </Text>
                 </TouchableOpacity>
-                <TouchableOpacity 
+                <TouchableOpacity accessibilityRole="button" 
                   testID="auth-tab-signup"
                   style={[styles.tab, activeTab === 'signup' && styles.activeTab]}
                   onPress={() => setActiveTab('signup')}

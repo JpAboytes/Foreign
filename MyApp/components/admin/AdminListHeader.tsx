@@ -41,7 +41,7 @@ export default function AdminListHeader({
           onChangeText={onSearchChange}
         />
         {searchQuery.length > 0 && (
-          <TouchableOpacity onPress={() => onSearchChange('')}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Borrar búsqueda" onPress={() => onSearchChange('')}>
             <Feather name="x" size={20} color="#666" />
           </TouchableOpacity>
         )}
@@ -51,7 +51,7 @@ export default function AdminListHeader({
         <Text style={styles.sortLabel}>Ordenar por:</Text>
         <View style={styles.sortButtons}>
           {sortOptions.map((option) => (
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               key={option.id}
               style={[styles.sortButton, sortBy === option.id && styles.sortButtonActive]}
               onPress={() => onSortByChange(option.id)}
@@ -62,7 +62,7 @@ export default function AdminListHeader({
             </TouchableOpacity>
           ))}
 
-          <TouchableOpacity onPress={onToggleSortOrder} style={styles.sortOrderButton}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={sortOrder === 'asc' ? 'Orden ascendente, cambiar a descendente' : 'Orden descendente, cambiar a ascendente'} onPress={onToggleSortOrder} style={styles.sortOrderButton}>
             <MaterialIcons name={sortOrder === 'asc' ? 'arrow-upward' : 'arrow-downward'} size={20} color="#b388ff" />
           </TouchableOpacity>
         </View>

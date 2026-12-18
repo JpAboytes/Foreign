@@ -41,7 +41,7 @@ export default function ProfilePostsGrid({
         </Text>
         
         {isOwnProfile && onCreatePost && (
-          <TouchableOpacity style={styles.createButton} onPress={onCreatePost}>
+          <TouchableOpacity accessibilityRole="button" style={styles.createButton} onPress={onCreatePost}>
             <Text style={styles.createButtonText}>Crear publicación</Text>
           </TouchableOpacity>
         )}
@@ -56,7 +56,7 @@ export default function ProfilePostsGrid({
         keyExtractor={(item) => item.id}
         numColumns={numColumns}
         renderItem={({ item }) => (
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Ver foto"
             style={styles.postItem}
             onPress={() => onPostPress(item)}
           >

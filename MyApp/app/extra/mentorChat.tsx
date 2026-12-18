@@ -51,7 +51,7 @@ export default function MentorChatScreen() {
           placeholder="Escribe tu mensaje..."
           placeholderTextColor="#888"
         />
-        <TouchableOpacity style={styles.sendButton} onPress={sendMessage}>
+        <TouchableOpacity accessibilityRole="button" style={styles.sendButton} onPress={sendMessage}>
           <Text style={styles.sendButtonText}>Enviar</Text>
         </TouchableOpacity>
       </View>

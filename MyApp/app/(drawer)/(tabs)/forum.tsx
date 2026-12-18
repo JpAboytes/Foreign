@@ -97,7 +97,7 @@ export default function ForumScreen() {
             onChangeText={setQuestionText}
             multiline
           />
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Enviar pregunta" accessibilityState={{ disabled: !questionText.trim() }}
             testID="forum-question-send"
             style={[styles.sendButton, !questionText.trim() && styles.sendButtonDisabled]}
             onPress={handleAddQuestion}

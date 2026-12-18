@@ -107,7 +107,7 @@ export default function MapScreen() {
 
         {/* Pill badge for raite requests */}
         {raite.friendRaiteRequests.length > 0 && (
-          <TouchableOpacity style={styles.pillBadge} onPress={raite.openFirstRequest}>
+          <TouchableOpacity accessibilityRole="button" style={styles.pillBadge} onPress={raite.openFirstRequest}>
             <Ionicons name="car-outline" size={16} color="#fff" style={{ marginRight: 6 }} />
             <Text style={styles.pillBadgeText}>1 Solicitud de raite</Text>
           </TouchableOpacity>
@@ -123,7 +123,7 @@ export default function MapScreen() {
       </View>
 
       {/* Botón para "Agregar Lugar" */}
-      <TouchableOpacity
+      <TouchableOpacity accessibilityRole="button"
         style={[
           styles.addButton,
           add.isAddingPlace && { backgroundColor: '#333', borderWidth: 2, borderColor: '#bb86fc' },
@@ -136,7 +136,7 @@ export default function MapScreen() {
       </TouchableOpacity>
 
       {/* Botón Pedir Raite */}
-      <TouchableOpacity
+      <TouchableOpacity accessibilityRole="button"
         style={[
           styles.raiteButton,
           raite.isRaiteActive && { backgroundColor: '#333', borderWidth: 2, borderColor: '#FF4081' },

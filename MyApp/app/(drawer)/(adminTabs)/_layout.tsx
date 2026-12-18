@@ -25,7 +25,7 @@ export default function StackHome() {
         options={{
           headerTitle: "Panel de administración",
           headerLeft: () => (
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Abrir menú"
               onPress={openDrawer}
               style={{
                 padding: 4,

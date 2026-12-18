@@ -49,7 +49,7 @@ export default function GestionMentores() {
           }
         />
       )}
-      <TouchableOpacity style={styles.fab} onPress={onAdd}>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Agregar mentor" style={styles.fab} onPress={onAdd}>
         <Ionicons name="add" size={28} color="#000"/>
       </TouchableOpacity>
     </SafeAreaView>

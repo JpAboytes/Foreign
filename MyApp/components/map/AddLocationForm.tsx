@@ -92,7 +92,7 @@ export default function AddLocationForm({
       <View style={styles.header}>
         <Text style={styles.title}>Agregar Ubicación</Text>
         
-        <TouchableOpacity onPress={onCancel} style={styles.closeButton}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Cerrar" onPress={onCancel} style={styles.closeButton}>
           <Ionicons name="close" size={24} color="#fff" />
         </TouchableOpacity>
       </View>
@@ -157,7 +157,7 @@ export default function AddLocationForm({
         
         <View style={styles.formGroup}>
           <Text style={styles.label}>Imagen</Text>
-          <TouchableOpacity style={styles.imageButton} onPress={selectImage}>
+          <TouchableOpacity accessibilityRole="button" style={styles.imageButton} onPress={selectImage}>
             <Ionicons name="image-outline" size={24} color="#fff" />
             <Text style={styles.imageButtonText}>Seleccionar imagen</Text>
           </TouchableOpacity>
@@ -173,7 +173,7 @@ export default function AddLocationForm({
       </ScrollView>
       
       <View style={styles.footer}>
-        <TouchableOpacity 
+        <TouchableOpacity accessibilityRole="button" 
           style={styles.cancelButton} 
           onPress={onCancel}
           disabled={loading}
@@ -181,7 +181,7 @@ export default function AddLocationForm({
           <Text style={styles.cancelButtonText}>Cancelar</Text>
         </TouchableOpacity>
         
-        <TouchableOpacity 
+        <TouchableOpacity accessibilityRole="button" 
           style={[styles.submitButton, !title.trim() && styles.disabledButton]}
           onPress={handleSubmit}
           disabled={!title.trim() || loading}

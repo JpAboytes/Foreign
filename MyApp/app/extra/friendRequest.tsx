@@ -162,7 +162,7 @@ export default function friendRequest() {
           <Text style={styles.userName}>{item.name}</Text>
           
           {!isFriend && !isPending && (
-            <TouchableOpacity 
+            <TouchableOpacity accessibilityRole="button" 
               style={styles.sendRequestButton}
               onPress={() => sendFriendRequest(item.id)}
               onPressIn={onPressIn}
@@ -182,7 +182,7 @@ export default function friendRequest() {
           
           {isPending && (
             <View style={styles.pendingActions}>
-              <TouchableOpacity 
+              <TouchableOpacity accessibilityRole="button" 
                 style={styles.acceptButton}
                 onPress={() => acceptFriendRequest(item.id)}
                 disabled={isLoading}
@@ -197,7 +197,7 @@ export default function friendRequest() {
                 )}
               </TouchableOpacity>
               
-              <TouchableOpacity 
+              <TouchableOpacity accessibilityRole="button" 
                 style={styles.rejectButton}
                 onPress={() => rejectFriendRequest(item.id)}
                 disabled={isLoading}

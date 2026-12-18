@@ -83,7 +83,7 @@ export default function MentorListScreen() {
       </View>
       
       <View style={styles.filterOptions}>
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           style={[
             styles.filterButton,
             filter.university === null && styles.activeFilter
@@ -93,7 +93,7 @@ export default function MentorListScreen() {
           <Text style={styles.filterText}>Todos</Text>
         </TouchableOpacity>
         
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           style={[
             styles.filterButton,
             filter.university === userUniversity && styles.activeFilter

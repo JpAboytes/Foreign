@@ -38,7 +38,7 @@ export default function SearchBar({
         {isSearching ? (
           <ActivityIndicator size="small" color="#bb86fc" />
         ) : value ? (
-          <TouchableOpacity onPress={onClear} style={styles.clearButton}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Borrar búsqueda" onPress={onClear} style={styles.clearButton}>
             <Ionicons name="close-circle" size={20} color="#888" />
           </TouchableOpacity>
         ) : null}

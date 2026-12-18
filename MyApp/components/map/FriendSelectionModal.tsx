@@ -19,17 +19,17 @@ export default function FriendSelectionModal({ visible, friends, selectedFriends
           <Text style={styles.modalTitle}>Selecciona amigos</Text>
           <ScrollView style={styles.friendsList}>
             {friends.map((friend) => (
-              <TouchableOpacity key={friend.id} style={styles.friendItem} onPress={() => onToggle(friend.id)}>
+              <TouchableOpacity accessibilityRole="button" key={friend.id} style={styles.friendItem} onPress={() => onToggle(friend.id)}>
                 <Text style={styles.friendText}>{friend.name}</Text>
                 {selectedFriends.includes(friend.id) && <Text style={styles.checkMark}>✓</Text>}
               </TouchableOpacity>
             ))}
           </ScrollView>
           <View style={styles.modalButtons}>
-            <TouchableOpacity style={[styles.modalButton, styles.modalButtonCancel]} onPress={onCancel}>
+            <TouchableOpacity accessibilityRole="button" style={[styles.modalButton, styles.modalButtonCancel]} onPress={onCancel}>
               <Text style={styles.modalButtonText}>Cancelar</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={styles.modalButton} onPress={onSend}>
+            <TouchableOpacity accessibilityRole="button" style={styles.modalButton} onPress={onSend}>
               <Text style={styles.modalButtonText}>Enviar Solicitud</Text>
             </TouchableOpacity>
           </View>

@@ -70,12 +70,12 @@ export default function PostDetailModal({
           style={styles.detailScroll}
           contentContainerStyle={{ paddingBottom: 80 }}
         >
-          <TouchableOpacity onPress={onClose} style={styles.closeButton}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Cerrar" onPress={onClose} style={styles.closeButton}>
             <Ionicons name="close-circle" size={32} color="#aaa" />
           </TouchableOpacity>
 
           {/* Author Info */}
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             onPress={() => {
               onClose(); // Cerrar el modal actual
               router.push(`/extra/friendProfile?uid=${post.user?.id}`);
@@ -102,7 +102,7 @@ export default function PostDetailModal({
           {/* Delete Button (only for post owner) */}
           {post.userId === currentUserId && (
             <View style={{ width: '100%', alignItems: 'flex-end', marginTop: 8 }}>
-              <TouchableOpacity onPress={() => onDeletePost(post.id)}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Eliminar publicación" onPress={() => onDeletePost(post.id)}>
                 <Ionicons name="trash-outline" size={24} color="red" />
               </TouchableOpacity>
             </View>
@@ -127,7 +127,7 @@ export default function PostDetailModal({
 
             {/* Like Button */}
             <View style={{ width: '100%', marginTop: 16, alignItems: 'flex-start' }}>
-              <TouchableOpacity onPress={onToggleLike} style={styles.likeButton}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={isLiked ? 'Quitar me gusta' : 'Dar me gusta'} accessibilityState={{ selected: isLiked }} onPress={onToggleLike} style={styles.likeButton}>
                 <Ionicons
                   name={isLiked ? "heart" : "heart-outline"}
                   size={28}
@@ -145,7 +145,7 @@ export default function PostDetailModal({
               ) : comments.length > 0 ? (
                 comments.map((comment) => (
                   <View key={comment.id} style={styles.commentCard}>
-                    <TouchableOpacity 
+                    <TouchableOpacity accessibilityRole="button" 
                       onPress={() => {
                         onClose(); // Cerrar el modal actual
                         router.push(`/extra/friendProfile?uid=${comment.user?.id}`);
@@ -198,7 +198,7 @@ export default function PostDetailModal({
             value={newComment}
             onChangeText={setNewComment}
           />
-          <TouchableOpacity onPress={onAddComment} disabled={!newComment.trim()}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Enviar comentario" accessibilityState={{ disabled: !newComment.trim() }} onPress={onAddComment} disabled={!newComment.trim()}>
             <Ionicons 
               name="send" 
               size={24} 

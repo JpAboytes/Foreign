@@ -22,7 +22,7 @@ export default function MentorScreen() {
     <SafeAreaView style={styles.container}>
       <MaxWidthContainer>
         <View style={styles.tabContainer}>
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             style={[
               styles.tab,
               activeTab === 'mentores' && styles.activeTab,
@@ -39,7 +39,7 @@ export default function MentorScreen() {
           </TouchableOpacity>
 
           {isMentor && (
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               style={[styles.tab, activeTab === 'recibidos' && styles.activeTab]}
               onPress={() => setActiveTab('recibidos')}
             >

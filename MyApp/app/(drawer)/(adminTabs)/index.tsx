@@ -142,7 +142,7 @@ export default function App() {
                 )}
                 <Text style={styles.countLabel}>{section.id === 'reports' ? 'Cola de moderación' : `Total de ${section.title}`}</Text>
               </View>
-              <TouchableOpacity style={styles.button} onPress={() => handleNavigation(section.path)}>
+              <TouchableOpacity accessibilityRole="button" style={styles.button} onPress={() => handleNavigation(section.path)}>
                 <Text style={styles.buttonText}>{section.action}</Text>
               </TouchableOpacity>
             </View>
