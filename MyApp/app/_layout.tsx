@@ -39,6 +39,8 @@ function RootLayout() {
             <Stack.Screen name="login" options={{ gestureEnabled: false }} />
             <Stack.Screen name="(drawer)" options={{ gestureEnabled: false }} />
             <Stack.Screen name="index" options={{ gestureEnabled: false }} />
+            <Stack.Screen name="reset-password" options={{ gestureEnabled: false }} />
+            <Stack.Screen name="auth-callback" options={{ gestureEnabled: false }} />
           </Stack>
         </RaiteProvider>
       </UserProvider>

@@ -1,6 +1,7 @@
 import { Platform } from 'react-native';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import * as Crypto from 'expo-crypto';
+import * as Linking from 'expo-linking';
 import type { AuthError, User } from '@supabase/supabase-js';
 import { supabase } from './supabase/client';
 import { unregisterPushToken } from './pushService';
@@ -51,7 +52,23 @@ const authErrorMessages: Record<string, string> = {
   user_already_exists: 'Ya existe una cuenta con ese correo.',
   weak_password: 'La contraseña es demasiado débil.',
   over_email_send_rate_limit: 'Demasiados intentos. Espera unos minutos.',
+  otp_expired: 'El enlace expiró o ya se usó. Solicita uno nuevo.',
+  same_password: 'La contraseña nueva debe ser distinta a la anterior.',
+  session_not_found: 'Tu sesión expiró. Solicita un nuevo enlace.',
 };
+
+// Longitud mínima de contraseña (misma regla que LoginForm y SignupForm).
+export const MIN_PASSWORD_LENGTH = 6;
+
+// Rutas a las que regresan los enlaces de los correos. Deben estar en
+// additional_redirect_urls de Supabase (foreign://** y exp://** en local).
+export const getResetPasswordRedirectUrl = (): string => Linking.createURL('reset-password');
+export const getAuthCallbackUrl = (): string => Linking.createURL('auth-callback');
+
+// Verdadero entre abrir un enlace de recuperación y guardar la contraseña nueva; evita que
+// el listener de sesión mande al usuario al inicio antes de que la cambie.
+let passwordRecoveryPending = false;
+export const isPasswordRecoveryPending = (): boolean => passwordRecoveryPending;
 
 const toError = (error: AuthError | Error, fallback: string): Error => {
   const code = 'code' in error ? error.code : undefined;
@@ -82,7 +99,10 @@ export const registerWithEmail = async (
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
-    options: { data: { ...profileData, terms_version: TERMS_VERSION } },
+    options: {
+      data: { ...profileData, terms_version: TERMS_VERSION },
+      emailRedirectTo: getAuthCallbackUrl(),
+    },
   });
   if (error) throw toError(error, 'Error al registrar usuario');
   return { user: data.user, needsEmailConfirmation: !data.session };
@@ -163,6 +183,7 @@ export const logout = async (): Promise<void> => {
   } catch (error) {
     logError('Error al desregistrar el push token', error);
   }
+  passwordRecoveryPending = false;
   const { error } = await supabase.auth.signOut();
   if (error) throw toError(error, 'Error al cerrar sesión');
 };
@@ -185,8 +206,90 @@ export const subscribeToAuthChanges = (
   return () => data.subscription.unsubscribe();
 };
 
-// Restablecer contraseña
+// Restablecer contraseña: el correo trae un enlace que abre la app en reset-password.
 export const resetPassword = async (email: string): Promise<void> => {
-  const { error } = await supabase.auth.resetPasswordForEmail(email);
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: getResetPasswordRedirectUrl(),
+  });
   if (error) throw toError(error, 'Error al restablecer contraseña');
+};
+
+const decodeParam = (value: string): string => {
+  try {
+    return decodeURIComponent(value.replace(/\+/g, ' '));
+  } catch {
+    return value;
+  }
+};
+
+// Junta los parámetros del query y del fragmento (el flujo implícito usa #access_token=...).
+const parseUrlParams = (url: string): Record<string, string> => {
+  const params: Record<string, string> = {};
+  const hashIndex = url.indexOf('#');
+  const beforeHash = hashIndex >= 0 ? url.slice(0, hashIndex) : url;
+  const hash = hashIndex >= 0 ? url.slice(hashIndex + 1) : '';
+  const queryIndex = beforeHash.indexOf('?');
+  const query = queryIndex >= 0 ? beforeHash.slice(queryIndex + 1) : '';
+  [query, hash].forEach((part) => {
+    part.split('&').forEach((pair) => {
+      if (!pair) return;
+      const eq = pair.indexOf('=');
+      const key = decodeParam(eq >= 0 ? pair.slice(0, eq) : pair);
+      params[key] = eq >= 0 ? decodeParam(pair.slice(eq + 1)) : '';
+    });
+  });
+  return params;
+};
+
+export type SessionLinkType = 'recovery' | 'signup' | 'magiclink' | 'invite' | 'email_change' | string;
+
+// Establece la sesión a partir de un enlace de correo (recuperación, confirmación...).
+// Devuelve el tipo del enlace (p. ej. 'recovery', 'signup'); lanza si el enlace no es válido.
+export const createSessionFromUrl = async (url: string): Promise<SessionLinkType> => {
+  const params = parseUrlParams(url ?? '');
+
+  if (params.error || params.error_code || params.error_description) {
+    const code = params.error_code;
+    throw new Error(
+      (code && authErrorMessages[code]) ||
+        params.error_description ||
+        'El enlace no es válido o ya expiró.'
+    );
+  }
+
+  const type = params.type || 'unknown';
+  // Se activa antes de crear la sesión: setSession dispara SIGNED_IN y el listener
+  // de useAuth no debe mandar al usuario al inicio antes de cambiar la contraseña.
+  if (type === 'recovery') passwordRecoveryPending = true;
+
+  try {
+    if (params.access_token && params.refresh_token) {
+      const { error } = await supabase.auth.setSession({
+        access_token: params.access_token,
+        refresh_token: params.refresh_token,
+      });
+      if (error) throw toError(error, 'No se pudo validar el enlace');
+    } else if (params.code) {
+      // Flujo PKCE (si se activa): el código se canjea por la sesión.
+      const { error } = await supabase.auth.exchangeCodeForSession(params.code);
+      if (error) throw toError(error, 'No se pudo validar el enlace');
+    } else {
+      throw new Error('El enlace no es válido o ya expiró.');
+    }
+  } catch (error) {
+    passwordRecoveryPending = false;
+    throw error;
+  }
+
+  return type;
+};
+
+// Fija la contraseña nueva del usuario con sesión (tras abrir el enlace de recuperación).
+export const updatePassword = async (newPassword: string): Promise<void> => {
+  if (!newPassword || newPassword.length < MIN_PASSWORD_LENGTH) {
+    throw new Error(`La contraseña debe tener al menos ${MIN_PASSWORD_LENGTH} caracteres.`);
+  }
+  const { error } = await supabase.auth.updateUser({ password: newPassword });
+  if (error) throw toError(error, 'No se pudo actualizar la contraseña');
+  passwordRecoveryPending = false;
 };

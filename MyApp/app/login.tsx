@@ -17,7 +17,7 @@ import MaxWidthContainer from '../components/MaxWidthContainer';
 import LoginForm from '../components/auth/LoginForm';
 import SignupForm from '../components/auth/SignupForm';
 import TermsGate from '../components/auth/TermsGate';
-import { GOOGLE_CONFIG, TERMS_VERSION, isAppleSignInAvailable } from '../services/auth';
+import { GOOGLE_CONFIG, TERMS_VERSION, isAppleSignInAvailable, resetPassword } from '../services/auth';
 import { useAuth } from '../hooks/useAuth';
 import { UserProfile } from '../services/userService';
 
@@ -156,6 +156,7 @@ export default function LoginScreen() {
                   isLoading={authState.isLoading}
                   googleEnabled={!!request && !!GOOGLE_CONFIG.webClientId}
                   appleEnabled={appleEnabled}
+                  onResetPassword={resetPassword}
                 />
               ) : (
                 <SignupForm 
