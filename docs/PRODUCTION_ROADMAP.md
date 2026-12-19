@@ -1,6 +1,6 @@
 # Foreign — Roadmap a producción
 
-Estado: **Fase 3 (Supabase) en `main`; Firebase retirado** · Actualizado: 2026-12-17
+Estado: **Fase 3 (Supabase) en `main`; Firebase retirado** · Actualizado: 2026-12-18
 
 ## 1. Diagnóstico del estado actual
 
@@ -56,6 +56,7 @@ Definidos en `.claude/agents/`. El **tech-lead** orquesta y los demás ejecutan.
   - 2026-12-10 (rama `agents/2026-12-10-react-native-0-88-2`): `react-native` 0.88.1 → 0.88.2; tras el merge de #80 la CI de `main` volvió a fallar en el check de versiones de `expo-doctor` porque el SDK publicó ese parche
   - 2026-12-12 (rama `agents/2026-12-12-parches-expo-58`): parches `expo` 58.1.3, `expo-camera` 58.0.15, `expo-file-system` 58.0.18, `expo-router` 58.1.0 y `expo-sqlite` 58.0.19; la CI de `main` estaba en rojo tras #82 por el check de versiones de `expo-doctor`
   - 2026-12-17 (rama `agents/2026-12-17-parches-expo-58`): parches `expo` 58.1.4, `expo-notifications` 58.1.12, `expo-router` 58.1.1, `expo-updates` 58.0.24, `react-native-worklets` 0.13.3 y `jest-expo` 58.0.17; la CI de `main` estaba en rojo tras #91 por el check de versiones de `expo-doctor`
+  - 2026-12-18 (rama `agents/2026-12-18-parches-expo-automaticos`): workflow programado `.github/workflows/expo-patches.yml` (diario, 08:00 UTC, y manual): corre `npx expo install --check`; si hay parches, `--fix`, `tsc` y jest, abre o actualiza el PR fijo `agents/parches-expo-auto` y lanza la CI sobre él con `workflow_dispatch` (añadido a `ci.yml`). Requiere que el repo permita a GitHub Actions crear PRs (Settings → Actions → General)
 - [ ] Migrar a `expo-image` y `expo-apple-authentication` (`expo-notifications` ya instalado: push real, ver Fase 3) — `expo-image` hecho (2026-11-06): dependencia añadida y todos los `Image` de react-native (app/ y components/) migrados a `expo-image` con `contentFit`, `cachePolicy="memory-disk"` y `transition={200}`; pendiente de validar visualmente en dispositivo. `expo-apple-authentication` ya está instalado, en el plugin de `app.config.js` y usado en `services/auth.ts` (Sign in with Apple, Fase 3); la casilla sigue abierta hasta confirmarlo en un build de dispositivo
 - [~] Development build con EAS en iOS y Android funcionando — Android hecho (2026-12-16): build `58fc9e78-28cd-4ce3-88b0-efffc2a1877e` del perfil `development` (APK, distribución interna, canal `development`, runtime 1.0.0) terminó bien en `@jpdessens/foreign` desde el commit `4b7fa1c` (el intento anterior falló en «Resolve build configuration» porque faltaba `expo-dev-client`, ver #91). El artefacto vence el 2026-12-30. Pendiente: instalarlo en un dispositivo o emulador Android y confirmar que abre y se conecta a Metro; build de iOS (requiere cuenta de Apple Developer y credenciales en EAS, decisión y acción del dueño)
 

@@ -1,0 +1,89 @@
+name: Parches de Expo
+
+# Cada día revisa si el SDK publicó parches (lo mismo que marca el check de versiones
+# de expo-doctor). Si hay, los instala con `npx expo install --fix`, verifica tsc y jest,
+# y abre o actualiza un PR en la rama fija `agents/parches-expo-auto`. Así la CI de main
+# no se queda en rojo cada vez que Expo publica un parche.
+
+on:
+  schedule:
+    - cron: "0 8 * * *" # 08:00 UTC, antes de la corrida diaria de agentes
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+
+concurrency:
+  group: expo-patches
+  cancel-in-progress: false
+
+jobs:
+  patches:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: MyApp
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: MyApp/package-lock.json
+      - run: npm ci
+
+      - name: Revisar versiones del SDK
+        id: check
+        run: |
+          if npx expo install --check; then
+            echo "outdated=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "outdated=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Instalar parches
+        if: steps.check.outputs.outdated == 'true'
+        run: |
+          npx expo install --fix
+          npx expo install --check
+
+      - name: Typecheck
+        if: steps.check.outputs.outdated == 'true'
+        run: npx tsc --noEmit
+
+      - name: Tests
+        if: steps.check.outputs.outdated == 'true'
+        run: npx jest --watchAll=false
+
+      - name: Abrir o actualizar el PR
+        if: steps.check.outputs.outdated == 'true'
+        id: pr
+        uses: peter-evans/create-pull-request@v7
+        with:
+          branch: agents/parches-expo-auto
+          base: main
+          add-paths: |
+            MyApp/package.json
+            MyApp/package-lock.json
+          commit-message: Parches de Expo SDK (npx expo install --fix)
+          title: Parches de Expo SDK (automático)
+          body: |
+            PR automático del workflow «Parches de Expo» (`.github/workflows/expo-patches.yml`).
+
+            `npx expo install --check` marcó paquetes desactualizados respecto al SDK; se corrió `npx expo install --fix`.
+            En el workflow ya pasaron `npx tsc --noEmit` y `npx jest --watchAll=false`. La CI completa (incluido `expo-doctor`) se lanza con `workflow_dispatch` sobre esta rama.
+
+            Revisa el diff de `package.json`. No envía nada a las tiendas.
+          delete-branch: true
+
+      - name: Lanzar la CI sobre la rama del PR
+        # Los PRs creados con GITHUB_TOKEN no disparan `pull_request`; `workflow_dispatch` sí se permite.
+        if: steps.pr.outputs.pull-request-operation == 'created' || steps.pr.outputs.pull-request-operation == 'updated'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run ci.yml --ref agents/parches-expo-auto
