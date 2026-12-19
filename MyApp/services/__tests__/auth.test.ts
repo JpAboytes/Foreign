@@ -7,6 +7,8 @@ const mockSignOut = jest.fn<(...a: any[]) => Promise<any>>();
 const mockGetSession = jest.fn<(...a: any[]) => Promise<any>>();
 const mockUpdateUser = jest.fn<(...a: any[]) => Promise<any>>();
 const mockReset = jest.fn<(...a: any[]) => Promise<any>>();
+const mockSetSession = jest.fn<(...a: any[]) => Promise<any>>();
+const mockExchange = jest.fn<(...a: any[]) => Promise<any>>();
 const mockOnAuth = jest.fn<(...a: any[]) => any>();
 const mockProfEq2 = jest.fn<(...a: any[]) => Promise<any>>();
 const mockProfEq1 = jest.fn<(...a: any[]) => any>();
@@ -28,6 +30,9 @@ jest.mock('expo-crypto', () => ({
   digestStringAsync: async (_alg: string, v: string) => `hash(${v})`,
   CryptoDigestAlgorithm: { SHA256: 'SHA256' },
 }));
+jest.mock('expo-linking', () => ({
+  createURL: (path: string) => `foreign://${path}`,
+}));
 jest.mock('../pushService', () => ({ unregisterPushToken: (...a: any[]) => mockUnregister(...a) }));
 jest.mock('../supabase/client', () => ({
   supabase: {
@@ -39,6 +44,8 @@ jest.mock('../supabase/client', () => ({
       getSession: (...a: any[]) => mockGetSession(...a),
       updateUser: (...a: any[]) => mockUpdateUser(...a),
       resetPasswordForEmail: (...a: any[]) => mockReset(...a),
+      setSession: (...a: any[]) => mockSetSession(...a),
+      exchangeCodeForSession: (...a: any[]) => mockExchange(...a),
       onAuthStateChange: (...a: any[]) => mockOnAuth(...a),
     },
     from: (...a: any[]) => mockFrom(...a),
@@ -55,6 +62,9 @@ import {
   getCurrentUser,
   subscribeToAuthChanges,
   resetPassword,
+  createSessionFromUrl,
+  updatePassword,
+  isPasswordRecoveryPending,
   TERMS_VERSION,
 } from '../auth';
 
@@ -110,6 +120,7 @@ describe('registerWithEmail', () => {
       password: 'pw',
       options: {
         data: { name: 'Ana', university: 'UNAM', origin: 'Oaxaca', interests: ['cine'], terms_version: TERMS_VERSION },
+        emailRedirectTo: 'foreign://auth-callback',
       },
     });
     expect(res).toEqual({ user, needsEmailConfirmation: false });
@@ -259,10 +270,78 @@ describe('resetPassword', () => {
   it('pide el correo de recuperación', async () => {
     mockReset.mockResolvedValue({ error: null });
     await resetPassword('a@b.mx');
-    expect(mockReset).toHaveBeenCalledWith('a@b.mx');
+    expect(mockReset).toHaveBeenCalledWith('a@b.mx', { redirectTo: 'foreign://reset-password' });
   });
   it('mapea el límite de envíos', async () => {
     mockReset.mockResolvedValue({ error: { code: 'over_email_send_rate_limit', message: 'x' } });
     await expect(resetPassword('a@b.mx')).rejects.toThrow('Demasiados intentos. Espera unos minutos.');
+  });
+});
+
+describe('createSessionFromUrl', () => {
+  it('establece la sesión con los tokens del fragmento y devuelve el tipo', async () => {
+    mockSetSession.mockResolvedValue({ error: null });
+    const type = await createSessionFromUrl(
+      'foreign://reset-password#access_token=at&refresh_token=rt&expires_in=3600&type=recovery'
+    );
+    expect(type).toBe('recovery');
+    expect(mockSetSession).toHaveBeenCalledWith({ access_token: 'at', refresh_token: 'rt' });
+    expect(isPasswordRecoveryPending()).toBe(true);
+  });
+
+  it('también lee los tokens del query', async () => {
+    mockSetSession.mockResolvedValue({ error: null });
+    await expect(
+      createSessionFromUrl('foreign://auth-callback?access_token=at&refresh_token=rt&type=signup')
+    ).resolves.toBe('signup');
+  });
+
+  it('canjea el code (PKCE)', async () => {
+    mockExchange.mockResolvedValue({ error: null });
+    await createSessionFromUrl('foreign://auth-callback?code=abc123');
+    expect(mockExchange).toHaveBeenCalledWith('abc123');
+    expect(mockSetSession).not.toHaveBeenCalled();
+  });
+
+  it('lanza el error del enlace en es-MX si está mapeado', async () => {
+    await expect(
+      createSessionFromUrl('foreign://reset-password#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid')
+    ).rejects.toThrow('El enlace expiró o ya se usó. Solicita uno nuevo.');
+    expect(mockSetSession).not.toHaveBeenCalled();
+  });
+
+  it('usa error_description decodificado si no hay código mapeado', async () => {
+    await expect(
+      createSessionFromUrl('foreign://reset-password#error=x&error_description=Algo+sali%C3%B3+mal')
+    ).rejects.toThrow('Algo salió mal');
+  });
+
+  it('lanza si la URL no trae tokens', async () => {
+    await expect(createSessionFromUrl('foreign://reset-password')).rejects.toThrow(
+      'El enlace no es válido o ya expiró.'
+    );
+  });
+
+  it('lanza si setSession falla', async () => {
+    mockSetSession.mockResolvedValue({ error: { message: 'bad jwt' } });
+    await expect(createSessionFromUrl('foreign://x#access_token=a&refresh_token=b')).rejects.toThrow('bad jwt');
+  });
+});
+
+describe('updatePassword', () => {
+  it('actualiza la contraseña', async () => {
+    await expect(updatePassword('secreto1')).resolves.toBeUndefined();
+    expect(mockUpdateUser).toHaveBeenCalledWith({ password: 'secreto1' });
+    expect(isPasswordRecoveryPending()).toBe(false);
+  });
+
+  it('rechaza contraseñas cortas sin llamar a Supabase', async () => {
+    await expect(updatePassword('123')).rejects.toThrow('La contraseña debe tener al menos 6 caracteres.');
+    expect(mockUpdateUser).not.toHaveBeenCalled();
+  });
+
+  it('mapea errores de Supabase a es-MX', async () => {
+    mockUpdateUser.mockResolvedValue({ error: { code: 'same_password', message: 'same' } });
+    await expect(updatePassword('secreto1')).rejects.toThrow('La contraseña nueva debe ser distinta a la anterior.');
   });
 });
