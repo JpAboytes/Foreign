@@ -1,0 +1,53 @@
+name: Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/web/**'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - name: Preparar sitio (URLs limpias)
+        run: |
+          set -euo pipefail
+          rm -rf _site
+          cp -R docs/web _site
+          # Copia X.html a X/index.html para servir /X. Con <base href="../">
+          # los enlaces relativos (otra.html) siguen resolviendo a la raiz del sitio.
+          for f in _site/*.html; do
+            name="$(basename "$f" .html)"
+            [ "$name" = "index" ] && continue
+            mkdir -p "_site/$name"
+            sed 's|<head>|<head>\n  <base href="../">|' "$f" > "_site/$name/index.html"
+            grep -q '<base href="../">' "_site/$name/index.html"
+          done
+          find _site -type f | sort
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
