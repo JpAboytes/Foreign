@@ -1,0 +1,68 @@
+// app/auth-callback.tsx
+// Destino del enlace de confirmación de correo: establece la sesión y entra a la app.
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import * as Linking from 'expo-linking';
+import { useRouter } from 'expo-router';
+import ErrorState from '../components/common/ErrorState';
+import { createSessionFromUrl } from '../services/auth';
+import { logError } from '../services/monitoring';
+
+// Espera al URL entrante antes de decidir que el enlace no llegó.
+const URL_WAIT_MS = 2500;
+
+export default function AuthCallbackScreen() {
+  const router = useRouter();
+  const url = Linking.useURL();
+  const handledUrl = useRef<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const goToLogin = useCallback(() => router.replace('/login'), [router]);
+
+  useEffect(() => {
+    if (!url) {
+      const timer = setTimeout(
+        () => setError('Abre el enlace de confirmación desde tu correo.'),
+        URL_WAIT_MS
+      );
+      return () => clearTimeout(timer);
+    }
+    if (handledUrl.current === url) return;
+    handledUrl.current = url;
+    let cancelled = false;
+    (async () => {
+      try {
+        await createSessionFromUrl(url);
+        if (!cancelled) router.replace('/(drawer)');
+      } catch (e) {
+        logError('Error al confirmar el correo', e);
+        if (!cancelled) setError(e instanceof Error ? e.message : 'No se pudo confirmar el correo.');
+      }
+    })();
+    return () => {
+      cancelled = true;
+      // Permite reintentar si el efecto se reinicia (p. ej. modo estricto).
+      handledUrl.current = null;
+    };
+  }, [url, router]);
+
+  if (error) {
+    return (
+      <View style={styles.container} testID="auth-callback-error">
+        <ErrorState message={error} onRetry={goToLogin} retryLabel="Ir a iniciar sesión" />
+      </View>
+    );
+  }
+
+  return (
+    <View style={styles.container} testID="auth-callback-loading">
+      <ActivityIndicator size="large" color="#b388ff" />
+      <Text style={styles.text}>Confirmando tu correo...</Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: '#121212', justifyContent: 'center', alignItems: 'center' },
+  text: { color: '#fff', fontSize: 16, marginTop: 16 },
+});

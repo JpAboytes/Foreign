@@ -8,6 +8,7 @@ const mockFrom = jest.fn<(...a: any[]) => any>();
 jest.mock('react-native', () => ({ Platform: { OS: 'android' } }));
 jest.mock('expo-apple-authentication', () => ({}));
 jest.mock('expo-crypto', () => ({}));
+jest.mock('expo-linking', () => ({ createURL: (p: string) => `foreign://${p}` }));
 jest.mock('../pushService', () => ({ unregisterPushToken: jest.fn() }));
 jest.mock('../supabase/client', () => ({
   supabase: {
@@ -44,7 +45,7 @@ describe('aceptación de términos', () => {
     expect(mockSignUp).toHaveBeenCalledWith({
       email: 'a@b.mx',
       password: 'secreto1',
-      options: { data: { name: 'Ana', terms_version: TERMS_VERSION } },
+      options: { data: { name: 'Ana', terms_version: TERMS_VERSION }, emailRedirectTo: 'foreign://auth-callback' },
     });
     expect(result.needsEmailConfirmation).toBe(true);
   });

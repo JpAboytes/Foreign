@@ -74,6 +74,9 @@ export function useAuth(): [AuthState, AuthActions] {
       const profile = await refreshUserState(user);
       if (!user) return;
 
+      // Enlace de recuperación abierto: la pantalla reset-password decide a dónde ir.
+      if (AuthService.isPasswordRecoveryPending()) return;
+
       // Sin términos aceptados (alta con Google/Apple o cuenta previa) se queda en login,
       // que muestra la pantalla de aceptación.
       if (profile && (!profile.termsAcceptedAt || profile.termsVersion !== AuthService.TERMS_VERSION)) {
