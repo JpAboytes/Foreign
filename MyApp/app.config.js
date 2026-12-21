@@ -67,7 +67,18 @@ export default {
         "ACCESS_COARSE_LOCATION",
         "ACCESS_FINE_LOCATION",
         "CAMERA",
-        "READ_MEDIA_IMAGES",
+      ],
+      // Solo fotos: expo-image-picker usa el Photo Picker del sistema, así que no se necesita acceso
+      // a toda la galería ni al micrófono. Se bloquean para que ninguna librería los vuelva a añadir
+      // (Google Play exige formulario de declaración para READ_MEDIA_*).
+      blockedPermissions: [
+        "android.permission.READ_MEDIA_IMAGES",
+        "android.permission.READ_MEDIA_VIDEO",
+        "android.permission.READ_MEDIA_AUDIO",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.SYSTEM_ALERT_WINDOW",
       ],
       adaptiveIcon: {
         foregroundImage: "./assets/images/adaptive-icon.png",
@@ -94,6 +105,12 @@ export default {
         {
           locationWhenInUsePermission:
             "Foreign usa tu ubicación para mostrarte lugares y recomendaciones cerca de ti en el mapa.",
+          // Solo ubicación en primer plano: sin "siempre", movimiento ni precisión temporal
+          // (el plugin añadiría textos genéricos en inglés que la app nunca usa).
+          locationAlwaysAndWhenInUsePermission: false,
+          locationAlwaysPermission: false,
+          motionUsagePermission: false,
+          locationFullAccuracyPermission: false,
         },
       ],
       [
@@ -101,6 +118,9 @@ export default {
         {
           cameraPermission:
             "Foreign usa la cámara para que puedas tomar fotos para tu perfil y tus publicaciones.",
+          // Solo se toman fotos: sin micrófono ni grabación de audio.
+          microphonePermission: false,
+          recordAudioAndroid: false,
         },
       ],
       [
@@ -110,6 +130,7 @@ export default {
             "Foreign accede a tus fotos para que puedas elegir imágenes para tu perfil y tus publicaciones.",
           cameraPermission:
             "Foreign usa la cámara para que puedas tomar fotos para tu perfil y tus publicaciones.",
+          microphonePermission: false,
         },
       ],
       ...sentryPlugin,
