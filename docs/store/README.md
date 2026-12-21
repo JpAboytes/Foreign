@@ -11,7 +11,23 @@ Estado: **borradores para revisión del dueño** (2026-11-28). No se ha enviado 
 | `clasificacion-edad.md` | Respuestas propuestas al cuestionario de Apple e IARC de Google |
 | `cuenta-demo.md` | Procedimiento de la cuenta demo y notas para revisores (es/en) |
 
-Páginas web ya redactadas (borrador, sin publicar): `docs/web/privacidad.html`, `docs/web/borrar-cuenta.html`, `docs/web/terminos.html`.
+Páginas web ya redactadas (borrador, sin publicar): `docs/web/privacidad.html`, `docs/web/borrar-cuenta.html`, `docs/web/terminos.html`, `docs/web/soporte.html`.
+
+## URLs públicas (GitHub Pages)
+El workflow `.github/workflows/pages.yml` publica `docs/web/` en cada push a `main` que lo toque (o a mano con `workflow_dispatch`). URLs resultantes:
+
+- Privacidad: `https://jpaboytes.github.io/foreign/privacidad`
+- Términos: `https://jpaboytes.github.io/foreign/terminos`
+- Borrar cuenta: `https://jpaboytes.github.io/foreign/borrar-cuenta`
+- Soporte (Support URL de Apple): `https://jpaboytes.github.io/foreign/soporte`
+
+Las rutas sin `.html` funcionan porque el workflow copia cada `X.html` a `X/index.html` en el artefacto e inyecta `<base href="../">`, de modo que los enlaces relativos entre páginas sirven igual en `/foreign/X.html` y en `/foreign/X/`.
+
+Pasos del dueño:
+1. En GitHub: Settings -> Pages -> Source: **GitHub Actions** (hasta entonces el job `deploy` falla; es lo esperado). Después, lanzar el workflow `Pages` con "Run workflow" o hacer un push a `main`.
+2. Si quiere usar esas URLs en la app: `eas env:create` de `EXPO_PUBLIC_PRIVACY_URL` y `EXPO_PUBLIC_TERMS_URL` por entorno. Los valores por defecto (`foreign.mx`) en `services/auth.ts` y `.env.example` no se cambian.
+3. Alternativa: dominio propio `foreign.mx` (Settings -> Pages -> Custom domain y registro CNAME hacia `jpaboytes.github.io`).
+4. Validar el buzón `soporte@foreign.mx` (marcador) antes de enviar la Support URL a revisión.
 
 ## Qué falta para completar la casilla
 1. Revisión y aprobación del dueño de todos los textos y de las respuestas de privacidad y edad (ver "Dudas" en cada archivo).
