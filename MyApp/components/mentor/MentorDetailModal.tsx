@@ -19,7 +19,7 @@ interface MentorDetailModalProps {
   onClose: () => void;
 }
 
-export default function MentorDetailModal({ mentor, isVisible, onClose }: MentorDetailModalProps) {
+export default function MentorDetailModal({ mentor, isVisible, onStartChat, onClose }: MentorDetailModalProps) {
   if (!mentor) return null;
 
   return (
@@ -77,8 +77,23 @@ export default function MentorDetailModal({ mentor, isVisible, onClose }: Mentor
               </View>
             )}
 
+            {onStartChat && (
+              <TouchableOpacity
+                accessibilityRole="button"
+                testID="mentor-start-chat"
+                style={styles.button}
+                onPress={() => onStartChat(mentor.uid)}
+              >
+                <Text style={styles.buttonText}>Enviar mensaje</Text>
+              </TouchableOpacity>
+            )}
+
             {/* Cerrar */}
-            <TouchableOpacity accessibilityRole="button" style={styles.button} onPress={onClose}>
+            <TouchableOpacity
+              accessibilityRole="button"
+              style={[styles.button, onStartChat && styles.secondaryButton]}
+              onPress={onClose}
+            >
               <Text style={styles.buttonText}>Cerrar</Text>
             </TouchableOpacity>
           </View>
@@ -163,6 +178,12 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 30,
     borderRadius: 20,
+  },
+  secondaryButton: {
+    marginTop: 12,
+    backgroundColor: 'transparent',
+    borderWidth: 1,
+    borderColor: '#bb86fc',
   },
   buttonText: {
     color: '#fff',

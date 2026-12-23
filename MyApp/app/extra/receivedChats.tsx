@@ -26,15 +26,13 @@ export default function ReceivedChatsScreen() {
     chatSessions, 
     loading, 
     error,
-    reload,
-    setActiveSession 
+    reload
   } = useChats(userId, true);
   
   const handleSelectSession = (session: ChatSession) => {
-    setActiveSession(session);
     router.push({
-      pathname: '/extra/chatDetail',
-      params: { sessionId: session.id }
+      pathname: '/extra/chat',
+      params: { friendId: session.studentId, friendName: session.student?.name }
     });
   };
   
