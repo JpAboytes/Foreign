@@ -119,7 +119,8 @@ export function useAuth(): [AuthState, AuthActions] {
         const { user, needsEmailConfirmation } = await AuthService.registerWithEmail(email, password, {
           name: profileData.name,
           university: profileData.university,
-          origin: profileData.origin,
+          campus_id: profileData.campusId ?? undefined,
+          origin_state: profileData.originState,
           interests: profileData.interests,
         }, acceptedTerms);
 

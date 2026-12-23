@@ -11,6 +11,9 @@ export interface UserProfile {
   friends?: string[];
   name: string;
   university?: string;
+  /** Campus elegido de la lista; null si la universidad se escribió a mano. */
+  campusId?: string | null;
+  originState?: string;
   photo?: string;
   interests?: string[];
   origin?: string;
@@ -31,6 +34,8 @@ export const profileFromRow = (row: ProfileRow, extra: Partial<UserProfile> = {}
   photo: row.photo_url ?? undefined,
   interests: row.interests,
   origin: row.origin ?? undefined,
+  campusId: row.campus_id ?? undefined,
+  originState: row.origin_state ?? undefined,
   createdAt: row.created_at,
   termsAcceptedAt: row.terms_accepted_at,
   termsVersion: row.terms_version,
@@ -45,6 +50,9 @@ export const profileToUpdate = (data: Partial<UserProfile>): TablesUpdate<'profi
   if (data.photo !== undefined) update.photo_url = data.photo || null;
   if (data.interests !== undefined) update.interests = data.interests;
   if (data.origin !== undefined) update.origin = data.origin || null;
+  // Con campus, un trigger pone sus siglas en university.
+  if (data.campusId !== undefined) update.campus_id = data.campusId || null;
+  if (data.originState !== undefined) update.origin_state = data.originState || null;
   return update;
 };
 

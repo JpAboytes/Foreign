@@ -16,6 +16,8 @@ export interface SignupProfileData {
   name?: string;
   university?: string;
   origin?: string;
+  campus_id?: string;
+  origin_state?: string;
   interests?: string[];
   // Versión de los términos aceptada; el trigger handle_new_user pone la fecha en el servidor.
   terms_version?: string;

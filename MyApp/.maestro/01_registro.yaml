@@ -19,11 +19,15 @@ tags:
 - inputText: "Usuario E2E"
 - tapOn:
     id: "signup-origin"
-- inputText: "Guadalajara"
+- tapOn:
+    id: "signup-origin-search"
+- inputText: "Jalisco"
 - hideKeyboard
 - tapOn:
+    id: "signup-origin-option-Jalisco"
+- tapOn:
     id: "signup-university"
-- tapOn: "CETYS"
+- tapOn: "CETYS, Mexicali"
 - scrollUntilVisible:
     element:
       id: "signup-email"
