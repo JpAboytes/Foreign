@@ -50,8 +50,9 @@ grant select on public.university_verifications to authenticated;
 -- ---------------------------------------------------------------------------
 create table private.university_codes (
   user_id uuid primary key references public.profiles (id) on delete cascade,
+  -- Envío al que pertenece el código: si ese correo falla, solo se anula este código y no uno más nuevo.
+  send_id bigint not null,
   email text not null,
-  university text not null,
   code_hash text not null,
   attempts smallint not null default 0,
   expires_at timestamptz not null
@@ -59,7 +60,7 @@ create table private.university_codes (
 alter table private.university_codes enable row level security;
 
 -- Para el límite de envíos. Guarda un hash del correo, no el correo, y sobrevive al borrado de la cuenta para
--- que nadie se salte el límite de un buzón creando cuentas. Las filas de más de una hora se borran solas.
+-- que nadie se salte el límite de un buzón creando cuentas. purge-university-codes borra las de más de una hora.
 create table private.university_code_sends (
   id bigint generated always as identity primary key,
   user_id uuid references public.profiles (id) on delete set null,
@@ -71,7 +72,7 @@ create index university_code_sends_user_id_idx on private.university_code_sends 
 create index university_code_sends_email_hash_idx on private.university_code_sends (email_hash);
 revoke all on private.university_codes, private.university_code_sends from public, anon, authenticated;
 
--- status: ok (con code) | invalid_email | unknown_domain | rate_limited
+-- status: ok (con code y send_id) | invalid_email | unknown_domain | rate_limited
 create function public.start_university_verification(p_user_id uuid, p_email text)
 returns jsonb
 language plpgsql
@@ -81,15 +82,15 @@ as $$
 declare
   v_email text := lower(btrim(p_email));
   v_hash text;
-  v_university text;
   v_code text;
+  v_send_id bigint;
 begin
   -- Sin «+»: ana+1@ y ana+2@ llegan al mismo buzón y verificarían varias cuentas.
-  if v_email is null or char_length(v_email) > 254 or v_email !~ '^[a-z0-9._-]+@[a-z0-9.-]+$' then
+  if v_email is null or char_length(v_email) > 254 or char_length(split_part(v_email, '@', 1)) > 64
+    or v_email !~ '^[a-z0-9_]+([.-]+[a-z0-9_]+)*@[a-z0-9.-]+$' or v_email like '%..%' then
     return jsonb_build_object('status', 'invalid_email');
   end if;
-  select d.university into v_university from public.university_domains d where d.domain = split_part(v_email, '@', 2);
-  if v_university is null then
+  if not exists (select 1 from public.university_domains d where d.domain = split_part(v_email, '@', 2)) then
     return jsonb_build_object('status', 'unknown_domain');
   end if;
 
@@ -98,39 +99,49 @@ begin
   perform pg_advisory_xact_lock(hashtextextended('university_code:' || p_user_id::text, 0));
   perform pg_advisory_xact_lock(hashtextextended('university_code:' || v_hash, 0));
 
-  delete from private.university_code_sends where sent_at <= now() - interval '1 hour';
-  delete from private.university_codes where expires_at <= now() - interval '1 hour';
-  if (select count(*) from private.university_code_sends where user_id = p_user_id) >= 3
-    or (select count(*) from private.university_code_sends where email_hash = v_hash) >= 3 then
+  if (select count(*) from private.university_code_sends where user_id = p_user_id and sent_at > now() - interval '1 hour') >= 3
+    or (select count(*) from private.university_code_sends where email_hash = v_hash and sent_at > now() - interval '1 hour') >= 3 then
     return jsonb_build_object('status', 'rate_limited');
   end if;
 
   v_code := lpad(((('x' || encode(extensions.gen_random_bytes(6), 'hex'))::bit(48)::bigint) % 1000000)::text, 6, '0');
-  insert into private.university_codes (user_id, email, university, code_hash, expires_at)
-  values (p_user_id, v_email, v_university, extensions.crypt(v_code, extensions.gen_salt('bf')), now() + interval '10 minutes')
+  insert into private.university_code_sends (user_id, email_hash) values (p_user_id, v_hash) returning id into v_send_id;
+  insert into private.university_codes (user_id, send_id, email, code_hash, expires_at)
+  values (p_user_id, v_send_id, v_email, extensions.crypt(v_code, extensions.gen_salt('bf')), now() + interval '10 minutes')
   on conflict (user_id) do update
-    set email = excluded.email, university = excluded.university, code_hash = excluded.code_hash,
+    set send_id = excluded.send_id, email = excluded.email, code_hash = excluded.code_hash,
         attempts = 0, expires_at = excluded.expires_at;
-  insert into private.university_code_sends (user_id, email_hash) values (p_user_id, v_hash);
-  return jsonb_build_object('status', 'ok', 'code', v_code);
+  return jsonb_build_object('status', 'ok', 'code', v_code, 'send_id', v_send_id);
 end;
 $$;
 revoke all on function public.start_university_verification(uuid, text) from public, anon, authenticated;
 grant execute on function public.start_university_verification(uuid, text) to service_role;
 
--- Si el correo no salió, el código se anula y ese envío no cuenta para el límite.
-create function public.discard_university_code(p_user_id uuid)
+-- Si el correo no salió, anula ese código. El envío sigue contando para el límite: devolverlo dejaría probar
+-- códigos sin tope mientras los correos fallan (el código ya es válido durante el envío).
+create function public.discard_university_code(p_send_id bigint)
 returns void
 language sql
 security definer
 set search_path = ''
 as $$
-  delete from private.university_codes where user_id = p_user_id;
-  delete from private.university_code_sends
-   where id = (select max(s.id) from private.university_code_sends s where s.user_id = p_user_id);
+  delete from private.university_codes where send_id = p_send_id;
 $$;
-revoke all on function public.discard_university_code(uuid) from public, anon, authenticated;
-grant execute on function public.discard_university_code(uuid) to service_role;
+revoke all on function public.discard_university_code(bigint) from public, anon, authenticated;
+grant execute on function public.discard_university_code(bigint) to service_role;
+
+-- Los códigos guardan el correo: se borran al vencer, aunque nadie vuelva a pedir otro.
+create function private.purge_university_codes()
+returns void
+language sql
+security definer
+set search_path = ''
+as $$
+  delete from private.university_codes where expires_at <= now();
+  delete from private.university_code_sends where sent_at <= now() - interval '1 hour';
+$$;
+revoke all on function private.purge_university_codes() from public, anon, authenticated;
+select cron.schedule('purge-university-codes', '*/15 * * * *', 'select private.purge_university_codes()');
 
 -- status: ok (con university) | wrong_code (con attempts_left) | no_attempts | expired | email_taken
 -- email_taken solo se dice a quien ya demostró tener acceso a ese correo.
@@ -143,6 +154,7 @@ as $$
 declare
   v_uid uuid := (select auth.uid());
   v_row private.university_codes;
+  v_university text;
 begin
   if v_uid is null then
     raise exception 'No autenticado' using errcode = '42501';
@@ -163,16 +175,21 @@ begin
   end if;
 
   delete from private.university_codes where user_id = v_uid;
+  -- Se consulta otra vez por si un admin retiró el dominio mientras el código seguía vigente.
+  select d.university into v_university from public.university_domains d where d.domain = split_part(v_row.email, '@', 2);
+  if v_university is null then
+    return jsonb_build_object('status', 'expired');
+  end if;
   begin
     -- Quien cambia de escuela puede verificar su correo nuevo: sustituye al anterior.
     insert into public.university_verifications (user_id, university, email)
-    values (v_uid, v_row.university, v_row.email)
+    values (v_uid, v_university, v_row.email)
     on conflict (user_id) do update
       set university = excluded.university, email = excluded.email, verified_at = now();
   exception when unique_violation then
     return jsonb_build_object('status', 'email_taken');
   end;
-  return jsonb_build_object('status', 'ok', 'university', v_row.university);
+  return jsonb_build_object('status', 'ok', 'university', v_university);
 end;
 $$;
 revoke all on function public.confirm_university_verification(text) from public, anon;

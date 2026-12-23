@@ -68,7 +68,7 @@ Deno.serve(async (req) => {
     await sendEmail(apiKey, from, email, data.code);
   } catch (e) {
     console.error('send-university-code: el correo no salió', e instanceof Error ? e.message : 'error');
-    await admin.rpc('discard_university_code', { p_user_id: user.id });
+    await admin.rpc('discard_university_code', { p_send_id: data.send_id });
     return json({ status: 'unavailable' }, 502);
   }
   return json({ status: 'ok' });

@@ -96,7 +96,7 @@ Las funciones nuevas siguen el flujo de `docs/FABRICA.md` (spec y merge aprobado
 
 ### Funciones con spec
 - [~] Comunidad desde el día uno ([spec](specs/2026-12-23-comunidad.md)) — datos y permisos en la rama `feature/comunidad-backend`: migración `20261223000028` (campus, estado de origen, visibilidad de lugares y `suggest_people`) con 47 aserciones pgTAP; también cierra un hueco previo que permitía falsificar amistades. **Sin aplicar** en `zoidnphuqxuvocoelrfj`: se aplica con el visto bueno del dueño, antes de mergear pantallas que la usen
-- [~] Raites programados (spec y maquetas en el PR #110) — verificación del correo universitario en la rama `feature/raites-verificacion`: migración `20261223000029` y Edge Function `send-university-code`, con 46 aserciones pgTAP. **Sin aplicar ni desplegar** en `zoidnphuqxuvocoelrfj`: espera el visto bueno del dueño, una cuenta de Resend con dominio propio y los secretos `RESEND_API_KEY` y `UNIVERSITY_EMAIL_FROM`
+- [~] Raites programados (spec y maquetas en el PR #110) — verificación del correo universitario en la rama `feature/raites-verificacion`: migración `20261223000029` y Edge Function `send-university-code`, con 54 aserciones pgTAP. **Sin aplicar ni desplegar** en `zoidnphuqxuvocoelrfj`: espera el visto bueno del dueño, una cuenta de Resend con dominio propio y los secretos `RESEND_API_KEY` y `UNIVERSITY_EMAIL_FROM`
 
 ### Fase 5 — Lanzamiento (`release-manager`)
 - [~] Perfiles de `eas.json` con entorno y canal por perfil (development/preview/production; variables con `eas env:create --environment <env>`) — hecho 2026-11-04. Pendiente: proyecto Supabase de staging (el plan puede generar gasto; decisión del dueño) y crear las variables en EAS

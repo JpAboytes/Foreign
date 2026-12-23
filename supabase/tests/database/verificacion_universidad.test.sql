@@ -1,14 +1,14 @@
 -- Verificación del correo de la universidad (20261223000029).
---   A, B, C, D, E = usuarios normales; Z (6) = admin.
+--   A, B, C, D, E, F = usuarios normales; Z (6) = admin.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(46);
+select plan(54);
 
 create function public.__uid(l text) returns uuid language sql immutable as
   $$select (repeat(l, 8) || '-0000-4000-8000-000000000029')::uuid$$;
 create function public.__as(l text) returns void language sql as
   $$select set_config('request.jwt.claims', json_build_object('sub', public.__uid(l), 'role', 'authenticated')::text, true)$$;
-create temp table codigos (l text primary key, code text);
+create temp table codigos (l text primary key, code text, send_id bigint);
 grant all on codigos to public;
 -- Pide un código como lo haría la Edge Function y lo guarda.
 create function public.__pide(l text, p_email text) returns text language plpgsql as $$
@@ -16,7 +16,8 @@ declare r jsonb;
 begin
   r := public.start_university_verification(public.__uid(l), p_email);
   if r ? 'code' then
-    insert into codigos values (l, r ->> 'code') on conflict on constraint codigos_pkey do update set code = excluded.code;
+    insert into codigos values (l, r ->> 'code', (r ->> 'send_id')::bigint)
+    on conflict on constraint codigos_pkey do update set code = excluded.code, send_id = excluded.send_id;
   end if;
   return r ->> 'status';
 end $$;
@@ -26,7 +27,7 @@ create function public.__malo(l text) returns text language sql as
 insert into auth.users (id, instance_id, aud, role, email, created_at, updated_at)
 select public.__uid(l), '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
        'ver-' || l || '@test.invalid', now(), now()
-from unnest(array['a', 'b', 'c', 'd', 'e', '6']) as l;
+from unnest(array['a', 'b', 'c', 'd', 'e', 'f', '6']) as l;
 insert into public.user_roles (user_id, role) values (public.__uid('6'), 'admin');
 insert into public.university_domains (domain, university) values ('upx.test', 'UPX'), ('otra.test', 'OTRA');
 
@@ -38,6 +39,9 @@ select ok((select bool_and(relrowsecurity) from pg_class where oid in (
 select is(public.__pide('a', 'no-es-correo'), 'invalid_email', 'correo mal escrito');
 select is(public.__pide('a', null), 'invalid_email', 'sin correo');
 select is(public.__pide('a', 'ana+1@upx.test'), 'invalid_email', 'los alias con + se rechazan');
+select is(public.__pide('a', 'ana..mx@upx.test'), 'invalid_email', 'puntos seguidos');
+select is(public.__pide('a', '-ana@upx.test'), 'invalid_email', 'no empieza con guion');
+select is(public.__pide('a', repeat('a', 65) || '@upx.test'), 'invalid_email', 'más de 64 caracteres antes de la arroba');
 select is(public.__pide('a', 'ana@gmail.com'), 'unknown_domain', 'dominio no registrado');
 select is(public.__pide('a', 'ana@falso.upx.test'), 'unknown_domain', 'un subdominio no cuenta');
 select is(public.__pide('a', 'ana@upx.test.malo.com'), 'unknown_domain', 'un dominio que solo empieza igual no cuenta');
@@ -73,7 +77,7 @@ select throws_ok($$update public.university_verifications set university = 'OTRA
 select throws_ok($$delete from public.university_verifications$$, '42501', null, 'nadie borra verificaciones');
 select throws_ok($$select public.start_university_verification(public.__uid('a'), 'ana@upx.test')$$, '42501', null,
   'la app no puede obtener el código');
-select throws_ok($$select public.discard_university_code(public.__uid('a'))$$, '42501', null, 'la app no puede anular códigos');
+select throws_ok($$select public.discard_university_code(1)$$, '42501', null, 'la app no puede anular códigos');
 select throws_ok($$select * from private.university_codes$$, '42501', null, 'los códigos no se leen');
 select throws_ok($$select * from private.university_code_sends$$, '42501', null, 'los envíos no se leen');
 select throws_ok($$insert into public.university_domains values ('malo.test', 'UPX')$$, '42501', null, 'un usuario no agrega dominios');
@@ -112,11 +116,30 @@ select is(public.confirm_university_verification((select code from codigos where
 
 -- Límites de envío
 do $$ begin perform public.__pide('e', 'e1@upx.test'); perform public.__pide('e', 'e2@upx.test'); end $$;
-do $$ begin perform public.discard_university_code(public.__uid('e')); end $$;
-select is(public.__pide('e', 'e2@upx.test') || ' ' || public.__pide('e', 'e3@upx.test'), 'ok ok', 'un correo que no salió no cuenta');
-select is(public.__pide('e', 'e4@upx.test'), 'rate_limited', 'máximo 3 envíos por hora por cuenta');
+do $$ begin perform public.discard_university_code((select send_id - 1 from codigos where l = 'e')); end $$;
+select is((select count(*)::int from private.university_codes where user_id = public.__uid('e')), 1,
+  'la falla tardía de un envío anterior no anula el código nuevo');
+do $$ begin perform public.discard_university_code((select send_id from codigos where l = 'e')); end $$;
+select public.__as('e');
+select is(public.confirm_university_verification((select code from codigos where l = 'e')) ->> 'status', 'expired',
+  'si el correo no salió, su código no sirve');
+select is(public.__pide('e', 'e3@upx.test'), 'ok', 'tercer envío');
+do $$ begin perform public.discard_university_code((select send_id from codigos where l = 'e')); end $$;
+select is(public.__pide('e', 'e4@upx.test'), 'rate_limited', 'máximo 3 envíos por hora por cuenta, aunque fallen');
 do $$ begin perform public.__pide('a', 'buzon@upx.test'); perform public.__pide('b', 'buzon@upx.test'); perform public.__pide('c', 'buzon@upx.test'); end $$;
 select is(public.__pide('d', 'buzon@upx.test'), 'rate_limited', 'máximo 3 envíos por hora al mismo buzón');
+
+-- Dominio retirado y limpieza
+do $$ begin perform public.__pide('f', 'fer@nueva.test'); end $$;
+delete from public.university_domains where domain = 'nueva.test';
+select public.__as('f');
+select is(public.confirm_university_verification((select code from codigos where l = 'f')) ->> 'status', 'expired',
+  'retirar un dominio anula sus códigos pendientes');
+update private.university_codes set expires_at = now();
+update private.university_code_sends set sent_at = now() - interval '1 hour' where user_id = public.__uid('e');
+do $$ begin perform private.purge_university_codes(); end $$;
+select is((select count(*)::int from private.university_codes), 0, 'la limpieza borra los códigos vencidos');
+select is((select count(*)::int from private.university_code_sends where user_id = public.__uid('e')), 0, 'y los envíos de hace una hora');
 
 -- Cambio de escuela y borrado de cuenta
 do $$ begin perform public.__pide('a', 'ana@otra.test'); end $$;
