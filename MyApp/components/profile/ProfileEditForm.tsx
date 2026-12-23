@@ -5,19 +5,14 @@ import {
   StyleSheet, 
   TextInput, 
   TouchableOpacity,
-  ScrollView,
-  Switch
+  ScrollView
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { Picker } from '@react-native-picker/picker';
+import CampusPicker, { CampusValue } from './CampusPicker';
+import OriginStatePicker from './OriginStatePicker';
+import InterestChips from './InterestChips';
 import { UserProfile } from '../../services/userService';
 import { PROFILE_NAME_MAX_LENGTH } from '../../utils/profileLimits';
-
-// Universidades disponibles
-const UNIVERSITIES = ['CETYS', 'UNAM', 'ITESM', 'UABC', 'IPN', 'Otra'];
-
-// Intereses disponibles
-const INTERESTS = ['deportes', 'gimnasio', 'programación', 'música', 'arte', 'viajes'];
 
 interface ProfileEditFormProps {
   profile: UserProfile;
@@ -31,19 +26,15 @@ export default function ProfileEditForm({
   onCancel 
 }: ProfileEditFormProps) {
   const [name, setName] = useState(profile.name || '');
-  const [university, setUniversity] = useState(profile.university || '');
+  const [campus, setCampus] = useState<CampusValue>({
+    campusId: profile.campusId ?? null,
+    university: profile.university || '',
+  });
+  const [originState, setOriginState] = useState(profile.originState || '');
   const [origin, setOrigin] = useState(profile.origin || '');
   const [selectedInterests, setSelectedInterests] = useState<string[]>(
     profile.interests || []
   );
-  
-  const toggleInterest = (interest: string) => {
-    setSelectedInterests(prev => 
-      prev.includes(interest)
-        ? prev.filter(i => i !== interest)
-        : [...prev, interest]
-    );
-  };
   
   const handleSave = () => {
     if (!name.trim()) {
@@ -53,7 +44,9 @@ export default function ProfileEditForm({
     
     onSave({
       name: name.trim(),
-      university,
+      campusId: campus.campusId,
+      university: campus.university,
+      originState,
       origin: origin.trim(),
       interests: selectedInterests
     });
@@ -75,56 +68,22 @@ export default function ProfileEditForm({
         />
       </View>
       
+      <CampusPicker testID="edit-profile-campus" value={campus} onChange={setCampus} />
+      <OriginStatePicker testID="edit-profile-state" value={originState} onChange={setOriginState} />
+
       <View style={styles.inputContainer}>
-        <Text style={styles.label}>Lugar de origen</Text>
+        <Text style={styles.label}>Ciudad de origen (opcional)</Text>
         <TextInput
           style={styles.input}
           value={origin}
           onChangeText={setOrigin}
-          placeholder="¿De dónde eres?"
-          placeholderTextColor="#888"
+          placeholder="Ej. Hermosillo"
+          placeholderTextColor="#aaa"
         />
       </View>
       
-      <View style={styles.inputContainer}>
-        <Text style={styles.label}>Universidad</Text>
-        <View style={styles.pickerContainer}>
-          <Picker
-            selectedValue={university}
-            onValueChange={(value) => setUniversity(value)}
-            style={styles.picker}
-            dropdownIconColor="#888"
-          >
-            <Picker.Item label="Selecciona tu universidad" value="" />
-            {UNIVERSITIES.map((uni) => (
-              <Picker.Item key={uni} label={uni} value={uni} />
-            ))}
-          </Picker>
-        </View>
-      </View>
-      
-      <Text style={styles.sectionTitle}>Intereses</Text>
-      <View style={styles.interestsContainer}>
-        {INTERESTS.map(interest => (
-          <TouchableOpacity accessibilityRole="button" 
-            key={interest}
-            style={[
-              styles.interestChip,
-              selectedInterests.includes(interest) ? styles.interestChipSelected : null
-            ]}
-            onPress={() => toggleInterest(interest)}
-          >
-            <Text 
-              style={[
-                styles.interestChipText,
-                selectedInterests.includes(interest) ? styles.interestChipTextSelected : null
-              ]}
-            >
-              {interest}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </View>
+      <Text style={styles.sectionTitle}>¿Qué te gusta?</Text>
+      <InterestChips testIDPrefix="edit-profile-interest" selected={selectedInterests} onChange={setSelectedInterests} />
       
       <View style={styles.buttonsContainer}>
         <TouchableOpacity accessibilityRole="button" 
@@ -173,41 +132,6 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     color: '#fff',
     fontSize: 16,
-  },
-  pickerContainer: {
-    backgroundColor: '#2a2a2a',
-    borderRadius: 8,
-    overflow: 'hidden',
-  },
-  picker: {
-    color: '#fff',
-    height: 50,
-  },
-  interestsContainer: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    marginBottom: 20,
-  },
-  interestChip: {
-    backgroundColor: '#2a2a2a',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 16,
-    margin: 4,
-    borderWidth: 1,
-    borderColor: '#333',
-  },
-  interestChipSelected: {
-    backgroundColor: '#bb86fc',
-    borderColor: '#bb86fc',
-  },
-  interestChipText: {
-    color: '#fff',
-    fontSize: 14,
-  },
-  interestChipTextSelected: {
-    color: '#121212',
-    fontWeight: 'bold',
   },
   buttonsContainer: {
     flexDirection: 'row',

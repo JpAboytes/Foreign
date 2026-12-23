@@ -16,6 +16,22 @@ export const setNotificationsEnabled = async (userId: string, value: boolean): P
   if (error) throw error;
 };
 
+// «Aparecer en sugerencias» (profiles.discoverable): también controla la lista para agregar amigos.
+export const getDiscoverable = async (userId: string): Promise<boolean> => {
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('discoverable')
+    .eq('id', userId)
+    .maybeSingle();
+  if (error) throw error;
+  return data?.discoverable ?? true;
+};
+
+export const setDiscoverable = async (userId: string, value: boolean): Promise<void> => {
+  const { error } = await supabase.from('profiles').update({ discoverable: value }).eq('id', userId);
+  if (error) throw error;
+};
+
 // Correo y método de acceso de la sesión actual. Solo quien entró con correo y contraseña
 // puede reconfirmar con contraseña; con Google o Apple no hay contraseña que pedir.
 export const getAccountAccessInfo = async (): Promise<{ email: string | null; hasPassword: boolean }> => {

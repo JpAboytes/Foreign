@@ -1,9 +1,9 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import * as AuthService from '../services/auth';
 import * as UserService from '../services/userService';
 import { uploadProfileImage } from '../services/imageService';
 import { savePendingProfilePhoto } from '../services/pendingPhotoService';
-import { useRouter } from 'expo-router';
+import { usePathname, useRouter } from 'expo-router';
 import { Alert } from 'react-native';
 
 import { logError } from '../services/monitoring';
@@ -29,6 +29,10 @@ export interface AuthActions {
   updateProfile: (data: Partial<UserService.UserProfile>) => Promise<void>;
 }
 
+const LOGIN_PATHS = ['/', '/login'];
+// En Android el regreso de Google (mx.foreign.app:/oauthredirect) también le llega al router.
+const ENTRY_PATHS = [...LOGIN_PATHS, '/oauthredirect'];
+
 export function useAuth(): [AuthState, AuthActions] {
   const [state, setState] = useState<AuthState>({
     user: null,
@@ -38,6 +42,9 @@ export function useAuth(): [AuthState, AuthActions] {
   });
 
   const router = useRouter();
+  const pathname = usePathname();
+  const pathnameRef = useRef(pathname);
+  pathnameRef.current = pathname;
 
   // Función para actualizar el estado con datos del usuario
   const refreshUserState = useCallback(async (user: AuthService.AuthUser | null) => {
@@ -71,9 +78,14 @@ export function useAuth(): [AuthState, AuthActions] {
 
   // Suscribirse a cambios de autenticación
   useEffect(() => {
+    let active = true;
     const unsubscribe = AuthService.subscribeToAuthChanges(async (user) => {
       const profile = await refreshUserState(user);
-      if (!user) return;
+      if (!user || !active) return;
+
+      // Solo la entrada redirige. Un arranque emite más de un evento de sesión, y el chat y los mensajes
+      // también usan este hook: sin esto, un evento tardío saca al usuario de la pantalla que ya abrió.
+      if (!ENTRY_PATHS.includes(pathnameRef.current)) return;
 
       // Enlace de recuperación abierto: la pantalla reset-password decide a dónde ir.
       if (AuthService.isPasswordRecoveryPending()) return;
@@ -81,7 +93,8 @@ export function useAuth(): [AuthState, AuthActions] {
       // Sin términos aceptados (alta con Google/Apple o cuenta previa) se queda en login,
       // que muestra la pantalla de aceptación.
       if (profile && (!profile.termsAcceptedAt || profile.termsVersion !== AuthService.TERMS_VERSION)) {
-        router.replace('/login');
+        // Ya en el login, volver a abrirlo lo reinicia sin parar y no deja aceptar.
+        if (!LOGIN_PATHS.includes(pathnameRef.current)) router.replace('/login');
         return;
       }
 
@@ -93,7 +106,10 @@ export function useAuth(): [AuthState, AuthActions] {
       }
     });
 
-    return () => unsubscribe();
+    return () => {
+      active = false;
+      unsubscribe();
+    };
   }, [refreshUserState, router]);
 
   // Acciones de autenticación
@@ -120,7 +136,8 @@ export function useAuth(): [AuthState, AuthActions] {
         const { user, needsEmailConfirmation } = await AuthService.registerWithEmail(email, password, {
           name: profileData.name,
           university: profileData.university,
-          origin: profileData.origin,
+          campus_id: profileData.campusId ?? undefined,
+          origin_state: profileData.originState,
           interests: profileData.interests,
         }, acceptedTerms);
 

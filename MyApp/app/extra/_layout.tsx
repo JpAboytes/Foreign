@@ -27,10 +27,12 @@ export default function ExtraLayout() {
       {/* Asegúrate de que todas las pantallas bajo 'extra' estén definidas aquí */}
       <Stack.Screen name="messages" options={{ title: 'Mensajes' }} />
       <Stack.Screen name="notifications" options={{ title: 'Notificaciones' }} />
-      <Stack.Screen name="friendProfile" options={{ title: 'Perfil de Amigo' }} />
+      <Stack.Screen name="friendProfile" options={{ title: 'Perfil' }} />
+      <Stack.Screen name="suggestions" options={{ title: 'Foráneos como tú' }} />
       <Stack.Screen name="chat" options={{ title: 'Chat' }} /> 
       <Stack.Screen name="createPost" options={{ title: 'Crear Publicación' }} />
       <Stack.Screen name="editProfile" options={{ title: 'Editar Perfil' }} />
+      <Stack.Screen name="completeProfile" options={{ title: 'Completa tu perfil', headerShown: false }} />
       <Stack.Screen name="questionDetail" options={{ title: 'Detalle Pregunta' }} />
       <Stack.Screen name="answerDetail" options={{ title: 'Detalle Respuesta' }} />
       <Stack.Screen name="mentorList" options={{ title: 'Mentores' }} />

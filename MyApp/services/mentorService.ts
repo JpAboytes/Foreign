@@ -21,6 +21,7 @@ export interface Mentor {
   photo?: string;
   interests?: string[];
   origin?: string;
+  originState?: string;
   createdAt?: any;
   isAdmin?: boolean;
   isMentor?: boolean;
@@ -31,7 +32,7 @@ export interface Mentor {
 }
 
 const MENTOR_SELECT =
-  'user_id, bio, topics, is_available, rating, created_at, profile:profiles!mentors_user_id_fkey!inner(id, name, photo_url, university, interests, origin, created_at)';
+  'user_id, bio, topics, is_available, rating, created_at, profile:profiles!mentors_user_id_fkey!inner(id, name, photo_url, university, interests, origin, origin_state, created_at)';
 
 type MentorRow = {
   user_id: string;
@@ -47,6 +48,7 @@ type MentorRow = {
     university: string | null;
     interests: string[];
     origin: string | null;
+    origin_state: string | null;
     created_at: string;
   };
 };
@@ -59,6 +61,7 @@ const toMentor = (row: MentorRow): Mentor => ({
   photo: row.profile.photo_url ?? '',
   interests: row.profile.interests ?? [],
   origin: row.profile.origin ?? '',
+  originState: row.profile.origin_state ?? undefined,
   createdAt: row.created_at,
   isAdmin: false,
   isMentor: true,
