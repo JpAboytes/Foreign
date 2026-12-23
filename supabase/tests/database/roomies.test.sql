@@ -3,7 +3,7 @@
 --   1, 2 y 3 reportan; 4 y 5 dan los otros pares de compatibilidad; 9 admin.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(79);
+select plan(80);
 
 create function public.__uid(l text) returns uuid language sql immutable as
   $$select (repeat(l, 8) || '-0000-4000-8000-000000000030')::uuid$$;
@@ -86,6 +86,9 @@ select throws_ok($$insert into public.housing_listings (kind, campus_id, zone, p
 select throws_ok($$insert into public.housing_listings (kind, campus_id, zone, price_mxn, available_from, services)
   values ('room', 'c0000000-0000-4000-8000-000000000030', 'Centro', 3000, '2027-01-10', array['yate'])$$, '23514', null,
   'un servicio desconocido se rechaza');
+select throws_ok($$insert into public.housing_listings (kind, campus_id, zone, price_mxn, available_from, services)
+  values ('room', 'c0000000-0000-4000-8000-000000000030', 'Centro', 3000, '2027-01-10', array_fill('water'::text, array[5]))$$, '23514', null,
+  'los servicios repetidos no inflan el anuncio');
 select throws_ok($$insert into public.housing_listings (kind, campus_id, zone, price_mxn, available_from, owner_id)
   values ('room', 'c0000000-0000-4000-8000-000000000030', 'Centro', 3000, '2027-01-10', public.__uid('a'))$$, '42501', null,
   'no se publica a nombre de otra persona');
