@@ -46,7 +46,7 @@ export default function Index() {
   if (isAdmin !== null) {
     return isAdmin
       ? <Redirect href="./(adminTabs)" />
-      : <Redirect href="./(tabs)/dashboard" />
+      : <Redirect href="./(tabs)/feed" />;
   }
 
   // Fallback por seguridad
