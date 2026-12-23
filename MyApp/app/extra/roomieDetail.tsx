@@ -16,7 +16,7 @@ import CardListSkeleton from '../../components/ui/CardListSkeleton';
 import IconButton from '../../components/ui/IconButton';
 import Person from '../../components/ui/Person';
 import Photo from '../../components/ui/Photo';
-import Tag from '../../components/ui/Tag';
+import InfoTag from '../../components/roomies/InfoTag';
 import { useUser } from '../../context/UserContext';
 import { useAdultGate } from '../../hooks/useAdultGate';
 import { useModeration } from '../../hooks/useModeration';
@@ -82,7 +82,7 @@ function Photos({ listing, onBack }: { listing: HousingListing; onBack: () => vo
       )}
       <View style={[styles.photoBar, { top: top + spacing.sm }]} pointerEvents="box-none">
         <IconButton icon="chevron-back" variant="glass" accessibilityLabel="Regresar" onPress={onBack} />
-        <Tag tone="glass" label={`Foto ${index + 1} de ${photos.length}`} />
+        <InfoTag tone="glass" label={`Foto ${index + 1} de ${photos.length}`} />
       </View>
     </View>
   );
@@ -178,7 +178,7 @@ export default function RoomieDetailScreen() {
         <ScrollView contentContainerStyle={{ paddingBottom: bottom + spacing.xl }}>
           {listing.photos.some((photo) => photo.url) && <Photos listing={listing} onBack={goBack} />}
           <View style={styles.content}>
-            {!available && <Tag tone="bad" label={describeListingState(listing)} />}
+            {!available && <InfoTag tone="bad" label={describeListingState(listing)} />}
             <View>
               <AppText variant="label" color={colors.primary}>
                 {LISTING_KIND_LABELS[listing.kind]}
@@ -190,7 +190,7 @@ export default function RoomieDetailScreen() {
             </View>
             <View style={styles.tags}>
               {detailTags(listing).map((label) => (
-                <Tag key={label} label={label} />
+                <InfoTag key={label} label={label} />
               ))}
             </View>
             {!!listing.description && <AppText>{listing.description}</AppText>}

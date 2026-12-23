@@ -8,7 +8,7 @@ import AppText from '../ui/AppText';
 import Button from '../ui/Button';
 import Card, { Perforation } from '../ui/Card';
 import Photo from '../ui/Photo';
-import Tag from '../ui/Tag';
+import InfoTag from './InfoTag';
 import MatchLevelBadge from './MatchLevelBadge';
 
 const BUTTONS = { room: 'Ver cuarto', whole_place: 'Ver depa', seeking: 'Ver más' } as const;
@@ -24,8 +24,8 @@ export default function RoomieCard({ listing, level, onPress }: Props) {
   const tone = cover?.url ? 'glass' : 'neutral';
   const tags = (
     <View style={styles.tags}>
-      <Tag label={LISTING_KIND_LABELS[kind]} tone={tone} />
-      <Tag label={formatAvailability(listing.availableFrom)} tone={tone} />
+      <InfoTag label={LISTING_KIND_LABELS[kind]} tone={tone} />
+      <InfoTag label={formatAvailability(listing.availableFrom)} tone={tone} />
     </View>
   );
 

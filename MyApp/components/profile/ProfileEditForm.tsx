@@ -12,6 +12,7 @@ import CampusPicker, { CampusValue } from './CampusPicker';
 import OriginStatePicker from './OriginStatePicker';
 import InterestChips from './InterestChips';
 import { UserProfile } from '../../services/userService';
+import { PROFILE_NAME_MAX_LENGTH } from '../../utils/profileLimits';
 
 interface ProfileEditFormProps {
   profile: UserProfile;
@@ -61,6 +62,7 @@ export default function ProfileEditForm({
           style={styles.input}
           value={name}
           onChangeText={setName}
+          maxLength={PROFILE_NAME_MAX_LENGTH}
           placeholder="Tu nombre"
           placeholderTextColor="#888"
         />

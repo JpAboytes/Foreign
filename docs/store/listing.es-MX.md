@@ -1,6 +1,6 @@
 # Ficha de tienda: es-MX (BORRADOR)
 
-Estado: borrador para revisión del dueño. No se ha enviado nada a App Store Connect ni a Play Console. Las funciones descritas se basan solo en lo que existe en el código al 2026-11-28 (feed, foro, mapa, mentores, chat y amistades, raites, notificaciones, reportar y bloquear, borrado de cuenta). Los conteos de caracteres se calcularon con script (`len()` de Python, caracteres Unicode).
+Estado: borrador para revisión del dueño. No se ha enviado nada a App Store Connect ni a Play Console. Las funciones descritas se basan solo en lo que existe en el código al 2026-11-28, más comunidad (2026-12-23) (feed, foro, mapa, mentores, chat y amistades, raites, notificaciones, reportar y bloquear, borrado de cuenta). Los conteos de caracteres se calcularon con script (`len()` de Python, caracteres Unicode).
 
 | Campo | Tienda | Límite | Caracteres |
 |---|---|---|---|
@@ -9,7 +9,7 @@ Estado: borrador para revisión del dueño. No se ha enviado nada a App Store Co
 | Descripción corta | Google | 80 | 73 |
 | Texto promocional | Apple | 170 | 145 |
 | Palabras clave | Apple | 100 | 97 |
-| Descripción completa | Apple y Google | 4000 | 1956 |
+| Descripción completa | Apple y Google | 4000 | 2199 |
 
 ## Nombre
 ```
@@ -43,8 +43,11 @@ Comparte publicaciones con texto e imágenes, dale me gusta y comenta lo que pub
 Foro de preguntas y respuestas
 Pregunta lo que necesitas saber (dónde rentar, cómo moverte, trámites, la vida en la ciudad) y responde para ayudar a quienes llegan después. Puedes dar me gusta y comentar las respuestas.
 
+Foráneos como tú
+Encuentra gente de tu campus, de tu estado o con tus mismos intereses, y ve qué tienen en común antes de agregarla. Si no quieres aparecer en las sugerencias, lo apagas en Configuración.
+
 Mapa de recomendaciones
-Descubre y agrega lugares: universidades, restaurantes, vivienda, entretenimiento, transporte y más. Califica los lugares, súbeles fotos y busca sitios cerca de ti. El mapa usa tu ubicación solo mientras la app está abierta, y puedes usar la app sin darle el permiso.
+Descubre lo que la comunidad recomienda cerca de tu campus: comida, vivienda, transporte, diversión y más. Agrega tus lugares con fotos y calificación, y elige si los ve toda la comunidad o solo tus amigos. El mapa usa tu ubicación solo mientras la app está abierta, y puedes usar la app sin darle el permiso.
 
 Mentores
 Conoce a mentores que ya pasaron por lo mismo, revisa sus temas y disponibilidad y escríbeles por chat.
@@ -59,7 +62,7 @@ Notificaciones
 Entérate de comentarios, mensajes, solicitudes de amistad y otras actividades, dentro de la app y con notificaciones push (opcionales).
 
 Tu perfil
-Agrega tu nombre, universidad, lugar de origen e intereses y una foto de perfil. Entra con correo, con Google o con Apple.
+Agrega tu nombre, campus, estado de origen e intereses y una foto de perfil. Entra con correo, con Google o con Apple.
 
 UNA COMUNIDAD SEGURA
 

@@ -13,7 +13,7 @@ import {
 import AppText from '../ui/AppText';
 import Button from '../ui/Button';
 import Photo from '../ui/Photo';
-import Tag from '../ui/Tag';
+import InfoTag from './InfoTag';
 
 const ACTION_LABELS: Record<ListingAction, string> = {
   renew: 'Renovar',
@@ -45,7 +45,7 @@ export default function MyListingCard({ listing, busy, onAction }: Props) {
           <AppText variant="detail" color={colors.textMuted}>
             {formatPrice(listing.kind, listing.priceMxn)}
           </AppText>
-          <Tag label={describeListingState(listing)} tone={tone} />
+          <InfoTag label={describeListingState(listing)} tone={tone} />
         </View>
       </View>
       {listing.isHidden && (

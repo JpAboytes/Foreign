@@ -20,6 +20,7 @@ import InterestChips from '../../components/profile/InterestChips';
 import { useUser } from '../../context/UserContext';
 import { updateUserProfile } from '../../services/profileService';
 import { ObjectionableContentError } from '../../utils/contentFilter';
+import { PROFILE_NAME_MAX_LENGTH } from '../../utils/profileLimits';
 
 import { logError } from '../../services/monitoring';
 
@@ -120,7 +121,7 @@ export default function CompleteProfileScreen() {
                 onChangeText={setName}
                 placeholder="Nombre completo"
                 placeholderTextColor="#aaa"
-                maxLength={100}
+                maxLength={PROFILE_NAME_MAX_LENGTH}
               />
             </View>
           )}
