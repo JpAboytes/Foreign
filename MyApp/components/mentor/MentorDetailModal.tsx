@@ -10,6 +10,7 @@ import {
   KeyboardAvoidingView
 } from 'react-native';
 import { Image } from 'expo-image';
+import { formatOrigin } from '../../utils/profileOptions';
 import { Ionicons } from '@expo/vector-icons';
 import { UserProfile } from '../../services/userService';
 interface MentorDetailModalProps {
@@ -61,8 +62,8 @@ export default function MentorDetailModal({ mentor, isVisible, onStartChat, onCl
             )}
 
             {/* Origen */}
-            {mentor.origin && (
-              <Text style={styles.detail}>📍 Origen: {mentor.origin}</Text>
+            {!!formatOrigin(mentor) && (
+              <Text style={styles.detail}>📍 Origen: {formatOrigin(mentor)}</Text>
             )}
 
             {/* Intereses */}

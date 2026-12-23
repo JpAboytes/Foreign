@@ -32,7 +32,7 @@ export default function FriendProfile() {
   const { uid } = useLocalSearchParams();
   const router = useRouter();
   // El usuario de la sesión: likes y comentarios se hacen a su nombre, no al del perfil que se ve.
-  const { user, userProfile: currentUserProfile } = useUser();
+  const { user, userProfile: currentUserProfile, refreshProfile: refreshSessionProfile } = useUser();
   const currentUserId = user?.id ?? null;
   
   // Si no hay uid en params, usar el currentUserId
@@ -153,7 +153,10 @@ export default function FriendProfile() {
           {editing && profile ? (
             <ProfileEditForm 
               profile={profile}
-              onSave={updateProfile}
+              onSave={async (updates) => {
+                await updateProfile(updates);
+                await refreshSessionProfile();
+              }}
               onCancel={() => setEditing(false)}
             />
           ) : (

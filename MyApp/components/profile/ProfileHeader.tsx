@@ -10,6 +10,7 @@ import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { UserProfile } from '../../services/userService';
 import { FollowStatus } from '../../services/profileService';
+import { formatOrigin } from '../../utils/profileOptions';
 
 interface Post {
   id: string;
@@ -143,10 +144,10 @@ export default function ProfileHeader({
             <Text style={styles.infoText}>{profile.university}</Text>
           </View>
         )}
-        {profile.origin && (
+        {!!formatOrigin(profile) && (
           <View style={styles.infoRow}>
             <Ionicons name="location-outline" size={16} color="#bb86fc" />
-            <Text style={styles.infoText}>{profile.origin}</Text>
+            <Text style={styles.infoText}>{formatOrigin(profile)}</Text>
           </View>
         )}
 
