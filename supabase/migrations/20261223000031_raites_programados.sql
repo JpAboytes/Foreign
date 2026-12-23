@@ -103,7 +103,7 @@ create trigger raite_seats_count after insert or delete or update of status on p
 -- ---------------------------------------------------------------------------
 -- p_from null = aviso del sistema: se guarda a nombre de quien lo recibe, porque from_user_id es obligatorio y
 -- se borra en cascada. Así van todas las cancelaciones: quien cancela puede borrar su cuenta después, y el otro
--- no debe perder el aviso de que se quedó sin viaje.
+-- no debe perder el aviso de que se quedó sin viaje. Por eso su texto no lleva el nombre de quien canceló.
 create function private.notify_raite(p_to uuid, p_from uuid, p_type text, p_raite_id uuid, p_text text)
 returns void language sql security definer set search_path = ''
 as $$
@@ -114,6 +114,12 @@ $$;
 create function private.display_name(p_user_id uuid)
 returns text language sql stable security definer set search_path = ''
 as $$ select coalesce((select nullif(btrim(name), '') from public.profiles where id = p_user_id), 'Alguien') $$;
+
+-- Un turno por cuenta para publicar, pedir lugar, bloquear y borrar la cuenta. Se pide antes que cualquier fila: al
+-- borrar una cuenta no se ven los raites o lugares que esa misma persona esté creando en ese instante.
+create function private.lock_raite_user(p_user_id uuid)
+returns void language sql security definer set search_path = ''
+as $$ select pg_advisory_xact_lock(hashtextextended('raite_user:' || p_user_id::text, 0)) $$;
 
 -- ---------------------------------------------------------------------------
 -- Publicar. status: ok (con id) | not_verified | adult_required | invalid_text | invalid_seats |
@@ -127,8 +133,8 @@ as $$
 declare
   v_uid uuid := (select auth.uid());
   v_university text := private.my_university();
-  v_origin text := btrim(regexp_replace(p_origin, '\s+', ' ', 'g'));
-  v_destination text := btrim(regexp_replace(p_destination, '\s+', ' ', 'g'));
+  v_origin text := btrim(regexp_replace(p_origin, '[\s\u115F\u1160\u3164\uFFA0]+', ' ', 'g'));
+  v_destination text := btrim(regexp_replace(p_destination, '[\s\u115F\u1160\u3164\uFFA0]+', ' ', 'g'));
   v_id uuid;
 begin
   if v_uid is null then raise exception 'No autenticado' using errcode = '42501'; end if;
@@ -136,7 +142,8 @@ begin
   if not exists (select 1 from public.adult_confirmations where user_id = v_uid) then
     return jsonb_build_object('status', 'adult_required');
   end if;
-  -- Al menos una letra o número: un espacio de ancho cero se vería como un raite sin destino.
+  -- Al menos una letra o número: un espacio de ancho cero se vería como un raite sin destino. Los rellenos del
+  -- coreano (U+115F y similares) cuentan como letras, por eso se quitan arriba.
   if coalesce(v_origin, '') !~ '[[:alnum:]]' or char_length(v_origin) > 80
     or coalesce(v_destination, '') !~ '[[:alnum:]]' or char_length(v_destination) > 80
     or char_length(btrim(coalesce(p_notes, ''))) > 500 then
@@ -153,7 +160,7 @@ begin
   end if;
 
   -- Dos publicaciones a la vez no deben pasar las dos con 4 activos.
-  perform pg_advisory_xact_lock(hashtextextended('publish_raite:' || v_uid::text, 0));
+  perform private.lock_raite_user(v_uid);
   if (select count(*) from public.raites where driver_id = v_uid and status = 'active' and departs_at > now()) >= 5 then
     return jsonb_build_object('status', 'too_many_active');
   end if;
@@ -184,6 +191,7 @@ begin
   if not exists (select 1 from public.adult_confirmations where user_id = v_uid) then
     return jsonb_build_object('status', 'adult_required');
   end if;
+  perform private.lock_raite_user(v_uid);
   select * into v_raite from public.raites where id = p_raite_id for update;
   if not found then return jsonb_build_object('status', 'not_found'); end if;
   if v_raite.driver_id = v_uid then return jsonb_build_object('status', 'own_raite'); end if;
@@ -266,7 +274,7 @@ begin
    where raite_id = p_raite_id and passenger_id = v_uid;
   if v_seat_status = 'accepted' then
     perform private.notify_raite(v_raite.driver_id, null, 'raite_seat_cancelled', p_raite_id,
-      private.display_name(v_uid) || ' canceló su lugar en tu raite a ' || v_raite.destination);
+      'Se liberó un lugar en tu raite a ' || v_raite.destination);
   end if;
   return jsonb_build_object('status', 'ok');
 end;
@@ -289,7 +297,7 @@ begin
   if v_raite.departs_at <= now() then return jsonb_build_object('status', 'departed'); end if;
 
   perform private.notify_raite(s.passenger_id, null, 'raite_trip_cancelled', p_raite_id,
-      private.display_name(v_uid) || ' canceló su raite a ' || v_raite.destination)
+      'Se canceló el raite a ' || v_raite.destination || ' en el que tenías lugar')
      from public.raite_seats s where s.raite_id = p_raite_id and s.status = 'accepted';
   update public.raites set status = 'cancelled' where id = p_raite_id;
   update public.raite_seats set status = 'cancelled', updated_at = now()
@@ -350,6 +358,7 @@ as $$
 declare
   v_seat record;
 begin
+  perform private.lock_raite_user(new.blocker_id);
   -- Se bloquean los raites de ambos, tengan o no solicitud, para esperar a una que se esté creando ahora mismo.
   perform 1 from public.raites
     where driver_id in (new.blocker_id, new.blocked_id) and status = 'active' and departs_at > now()
@@ -388,6 +397,7 @@ create function private.lock_raites_on_user_delete()
 returns trigger language plpgsql security definer set search_path = ''
 as $$
 begin
+  perform private.lock_raite_user(old.id);
   perform 1 from public.raites r
     where r.driver_id = old.id
        or exists (select 1 from public.raite_seats s where s.raite_id = r.id and s.passenger_id = old.id)
@@ -400,5 +410,5 @@ create trigger on_auth_user_delete_lock_raites before delete on auth.users
 
 revoke all on function private.count_raite_seat(), private.notify_raite(uuid, uuid, text, uuid, text),
   private.display_name(uuid), private.on_raite_delete(), private.on_raite_seat_delete(), private.cancel_seats_on_block(),
-  private.lock_raites_on_user_delete()
+  private.lock_raites_on_user_delete(), private.lock_raite_user(uuid)
   from public, anon, authenticated;

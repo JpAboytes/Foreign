@@ -3,7 +3,7 @@
 --   1 = verificado sin declarar 18+; 6 = admin.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(80);
+select plan(82);
 
 create function public.__uid(l text) returns uuid language sql immutable as
   $$select (repeat(l, 8) || '-0000-4000-8000-000000000031')::uuid$$;
@@ -60,6 +60,7 @@ select is(public.publish_raite('M', 'H', now() + interval '1 day', 'America/Tiju
 select is(public.publish_raite('M', 'H', now() + interval '1 day', 'Marte/Olimpo', 2) ->> 'status', 'invalid_timezone', 'zona horaria inexistente');
 select is(public.publish_raite('M', 'H', now() + interval '1 day', 'Factory', 2) ->> 'status', 'invalid_timezone', 'zona que el teléfono no entiende');
 select is(public.publish_raite('M', E'\n\t' || chr(8203), now() + interval '1 day', 'America/Tijuana', 2) ->> 'status', 'invalid_text', 'destino que no se ve');
+select is(public.publish_raite(chr(12644) || chr(4447), 'H', now() + interval '1 day', 'America/Tijuana', 2) ->> 'status', 'invalid_text', 'origen con relleno invisible');
 select throws_ok($$select public.publish_raite('M', 'H', now() + interval '1 day', 'America/Tijuana', 2, 'eres un pendejo')$$,
   'P0001', null, 'el filtro de contenido también aplica');
 select is(public.publish_raite('M', 'H', now() + interval '30 days', 'America/Hermosillo', 8, null) ->> 'status', 'ok', 'límite: 30 días y 8 lugares');
@@ -185,6 +186,8 @@ select is(public.__libres('cinco') || ' ' || public.__avisos('a', 'raite_seat_ca
 delete from auth.users where id = public.__uid('a');
 select is((select count(*)::int from public.raites where driver_id = public.__uid('a')), 0, 'los raites se borran con la cuenta');
 select is(public.__avisos('b', 'raite_trip_cancelled', 'dos'), 1, 'el aviso de un raite cancelado sobrevive a la cuenta de quien lo canceló');
+select ok((select bool_and(content_text not like '%Persona%') from public.notifications where type in ('raite_trip_cancelled', 'raite_seat_cancelled')),
+  'los avisos de cancelación no guardan el nombre de quien canceló');
 select is(public.__avisos('c', 'raite_trip_cancelled', 'tres'), 1, 'y el pasajero aceptado conserva su aviso');
 select ok(exists (select 1 from public.push_queue where user_id = public.__uid('c') and data ->> 'content_id' = public.__v('tres')::text
   and data ->> 'type' = 'raite_trip_cancelled'), 'y también le llega como push');
