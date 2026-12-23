@@ -1,10 +1,10 @@
-// Borra la cuenta del usuario que la invoca: objetos de Storage (avatars y post-images,
+// Borra la cuenta del usuario que la invoca: objetos de Storage (avatars, post-images y housing-photos,
 // carpeta <uid>/) y después auth.users (el resto de los datos cae en cascada).
 // verify_jwt activo (valor por defecto al desplegar; no usar --no-verify-jwt).
 // El user_id sale SIEMPRE del JWT; el cuerpo de la petición se ignora.
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
 
-const BUCKETS = ['avatars', 'post-images'];
+const BUCKETS = ['avatars', 'post-images', 'housing-photos'];
 const PAGE = 100;
 const REMOVE_BATCH = 100;
 
