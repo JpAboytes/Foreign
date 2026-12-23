@@ -3,13 +3,13 @@ import { describe, it, expect, beforeEach, afterEach, jest } from '@jest/globals
 const mockInit = jest.fn();
 const mockCapture = jest.fn();
 const mockBreadcrumb = jest.fn();
-const mockWrap = jest.fn((c: any) => c);
+const mockWrap = jest.fn((c: any, _options?: any) => c);
 
 jest.mock('@sentry/react-native', () => ({
   init: (...a: any[]) => mockInit(...a),
   captureException: (...a: any[]) => mockCapture(...a),
   addBreadcrumb: (...a: any[]) => mockBreadcrumb(...a),
-  wrap: (c: any) => mockWrap(c),
+  wrap: (c: any, o: any) => mockWrap(c, o),
 }));
 
 const load = () => {
@@ -62,6 +62,8 @@ describe('monitoring', () => {
     expect(mockCapture).toHaveBeenCalledWith(err, { extra: { screen: 'map' } });
     m.wrapRoot(() => null);
     expect(mockWrap).toHaveBeenCalledTimes(1);
+    // El texto de los componentes tocados (mensajes, nombres) no se manda.
+    expect(mockWrap.mock.calls[0][1]).toEqual({ touchEventBoundaryProps: { extractTextFromChildren: false } });
   });
 
   it('logError sin DSN no lanza ni reporta', () => {
