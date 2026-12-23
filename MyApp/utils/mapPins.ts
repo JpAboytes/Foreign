@@ -6,20 +6,3 @@ export function getPinColor(createdBy: string, currentUserId: string | null, fri
   const friendIndex = friendIds.indexOf(createdBy);
   return FRIEND_PIN_COLORS[friendIndex % FRIEND_PIN_COLORS.length] || '#FFCA28';
 }
-
-/** Filtra lugares por tipos confirmados; sin tipos devuelve todos. */
-export function filterLocationsByTypes<T extends { type: string[] }>(locations: T[], confirmedTypes: string[]): T[] {
-  return locations.filter((place) => {
-    if (confirmedTypes.length === 0) return true;
-    return place.type.some((t) => confirmedTypes.includes(t));
-  });
-}
-
-/** Lugares visibles: los del usuario actual y los de sus amigos. */
-export function filterVisibleLocations<T extends { createdBy: string }>(
-  locations: T[],
-  currentUserId: string | null,
-  friendIds: string[]
-): T[] {
-  return locations.filter((loc) => loc.createdBy === currentUserId || friendIds.includes(loc.createdBy));
-}

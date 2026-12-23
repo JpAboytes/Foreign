@@ -1,107 +1,138 @@
-import { useState, useEffect, useCallback } from 'react';
-import { getCurrentUser } from '../services/auth';
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useUser } from '../context/UserContext';
+import { Campus, getCampus } from '../services/campusService';
 import { getUserProfile } from '../services/userService';
 import { getFriendIds } from '../services/profileService';
-import { getAllLocations } from '../services/mapService';
-import { filterVisibleLocations } from '../utils/mapPins';
+import { MapLocation, getMapPlaces } from '../services/mapService';
+import type { Coords } from '../utils/geo';
+import { NEARBY_KM } from '../utils/places';
+import type { LocationStatus } from './useUserLocation';
 
 import { logError } from '../services/monitoring';
 export type MapFriend = { id: string; name: string };
 
-/** Usuario actual, amigos y lugares visibles (propios + de amigos) del mapa. */
-export function useMapData() {
-  const [locations, setLocations] = useState<any[]>([]);
+/**
+ * Lugares y amigos del mapa. «Cerca» se mide desde el campus; sin campus, desde la ubicación del
+ * teléfono. `ready` indica que ya se sabe dónde abrir el mapa.
+ */
+export function useMapData(userLocation: Coords | null, locationStatus: LocationStatus) {
+  const { user, userProfile, loading: loadingUser } = useUser();
+  const currentUserId = user?.id ?? null;
+  const campusId = userProfile?.campusId ?? null;
+
+  const [campus, setCampus] = useState<Campus | null>(null);
+  const [resolvedCampusId, setResolvedCampusId] = useState<string | null>(null);
+  const [campusFailed, setCampusFailed] = useState(false);
+  const [campusAttempt, setCampusAttempt] = useState(0);
+  const opened = useRef(false);
+  const [locations, setLocations] = useState<MapLocation[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [friendIds, setFriendIds] = useState<string[]>([]);
   const [friends, setFriends] = useState<MapFriend[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const [reloadKey, setReloadKey] = useState(0);
+  const lastFetch = useRef(0);
 
-  //auth y amigos
+  // Si el campus no carga, el mapa abre igual con la ubicación o la vista general.
   useEffect(() => {
     let cancelled = false;
-    (async () => {
-      try {
-        const user = await getCurrentUser();
-        if (!user || cancelled) return;
-        setCurrentUserId(user.id);
-        const ids = await getFriendIds(user.id);
-        if (!cancelled) setFriendIds(ids);
-      } catch (err) {
-        logError('Error cargando usuario y amigos', err);
-        if (!cancelled) {
-          setError('No se pudo cargar tu información. Revisa tu conexión e inténtalo de nuevo.');
-          setIsLoading(false);
-        }
-      }
-    })();
+    if (!campusId) {
+      setCampus(null);
+      setCampusFailed(false);
+      return;
+    }
+    getCampus(campusId)
+      .then(
+        (result) => ({ result, failed: false }),
+        () => ({ result: null, failed: true })
+      )
+      .then(({ result, failed }) => {
+        if (cancelled) return;
+        setCampus(result);
+        setCampusFailed(failed);
+        setResolvedCampusId(campusId);
+      });
     return () => {
       cancelled = true;
     };
-  }, [reloadKey]);
+  }, [campusId, campusAttempt]);
 
-  //fetch locations
-  useEffect(() => {
-    const fetchLocations = async () => {
-      try {
-        const loadedLocations = filterVisibleLocations(await getAllLocations(), currentUserId, friendIds);
-        setLocations(loadedLocations);
-      } catch (err) {
-        logError('Error cargando lugares', err);
-        setError('No se pudieron cargar los lugares. Revisa tu conexión e inténtalo de nuevo.');
-      } finally {
-        setIsLoading(false);
-      }
-    };
+  // Una vez abierto ya no se cierra: el perfil se recarga al renovar la sesión y desmontaría el mapa.
+  if (!loadingUser && locationStatus !== 'loading' && (!campusId || resolvedCampusId === campusId)) {
+    opened.current = true;
+  }
+  const ready = opened.current;
+  const origin = campus ?? userLocation;
+  const latitude = origin?.latitude;
+  const longitude = origin?.longitude;
 
-    if (currentUserId) {
-      fetchLocations();
-    }
-  }, [currentUserId, friendIds, reloadKey]);
-
-  // filtrar info de amigos
-  useEffect(() => {
-    const fetchFriendsData = async () => {
-      try {
-        const friendsData: MapFriend[] = [];
-
-        for (const friendId of friendIds) {
-          const friendInfo = await getUserProfile(friendId);
-          if (friendInfo) {
-            friendsData.push({
-              id: friendId,
-              name: friendInfo.name || 'Usuario sin nombre',
-            });
-          }
-        }
-
-        setFriends(friendsData);
-      } catch (error) {
-        logError('Error cargando amigos', error);
-      }
-    };
-
-    if (friendIds.length > 0) {
-      fetchFriendsData();
-    }
-  }, [friendIds]);
-
-  //volver a fetchear ubis
-  const fetchLocationsAgain = async () => {
+  const fetchLocations = useCallback(async () => {
+    if (!ready || !currentUserId) return;
+    const request = ++lastFetch.current;
     try {
-      const loadedLocations = await getAllLocations();
-      setLocations(loadedLocations);
-    } catch (error) {
-      logError('Error recargando lugares', error);
+      const ids = await getFriendIds(currentUserId);
+      const center = latitude !== undefined && longitude !== undefined ? { latitude, longitude } : null;
+      const places = await getMapPlaces(center, NEARBY_KM, [currentUserId, ...ids]);
+      if (request !== lastFetch.current) return;
+      // Mismo arreglo si no cambió: evita volver a pedir los nombres de los amigos.
+      setFriendIds((prev) => (prev.join() === ids.join() ? prev : ids));
+      setLocations(places);
+      setError(null);
+    } catch (err) {
+      logError('Error cargando lugares', err);
+      if (request !== lastFetch.current) return;
+      setError('No se pudieron cargar los lugares. Revisa tu conexión e inténtalo de nuevo.');
     }
-  };
+    setIsLoading(false);
+  }, [ready, currentUserId, latitude, longitude]);
+
+  // También al volver a la pestaña: pudo bloquear a alguien o hacer una amistad nueva.
+  useFocusEffect(
+    useCallback(() => {
+      fetchLocations();
+    }, [fetchLocations])
+  );
+
+  // Nombres de los amigos, para pedir raite
+  useEffect(() => {
+    if (friendIds.length === 0) return;
+    let cancelled = false;
+    Promise.all(friendIds.map((id) => getUserProfile(id)))
+      .then((profiles) => {
+        if (cancelled) return;
+        setFriends(
+          profiles.flatMap((profile) =>
+            profile ? [{ id: profile.uid, name: profile.name || 'Usuario sin nombre' }] : []
+          )
+        );
+      })
+      .catch((err) => logError('Error cargando amigos', err));
+    return () => {
+      cancelled = true;
+    };
+  }, [friendIds]);
 
   const reload = useCallback(() => {
     setError(null);
     setIsLoading(true);
-    setReloadKey((k) => k + 1);
-  }, []);
+    if (campusFailed) setCampusAttempt((n) => n + 1);
+    fetchLocations();
+  }, [fetchLocations, campusFailed]);
 
-  return { locations, isLoading, error, reload, currentUserId, friendIds, friends, setFriends, fetchLocationsAgain };
+  return {
+    ready,
+    campus,
+    campusFailed,
+    center: origin,
+    university: userProfile?.university,
+    locations,
+    isLoading,
+    error,
+    reload,
+    currentUserId,
+    friendIds,
+    friends,
+    setFriends,
+    fetchLocationsAgain: fetchLocations,
+  };
 }
