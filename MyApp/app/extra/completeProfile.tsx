@@ -137,9 +137,9 @@ export default function CompleteProfileScreen() {
 
           <View style={styles.notice}>
             <Ionicons name="information-circle-outline" size={20} color="#aaa" />
-            {/* El interruptor de Configuración llega con «Foráneos como tú». */}
             <Text style={styles.noticeText}>
-              Otros estudiantes verán tu campus, tu estado y tus intereses.
+              Otros estudiantes verán tu campus, tu estado y tus intereses. Puedes dejar de aparecer en
+              sugerencias desde Configuración.
             </Text>
           </View>
 
