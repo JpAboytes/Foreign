@@ -1,0 +1,28 @@
+import { describe, it, expect } from '@jest/globals';
+import { notificationText } from '../notificationText';
+
+describe('notificationText', () => {
+  it('nombra a una persona', () => {
+    expect(notificationText({ type: 'post_like', fromUserName: 'Ana', count: 1 })).toEqual({
+      name: 'Ana',
+      action: 'ha dado like a tu publicación',
+    });
+  });
+
+  it('cuenta a los demás, con o sin la lista de personas', () => {
+    const expected = { name: 'Ana', action: 'y 2 más han respondido a tu pregunta' };
+    const type = 'forum_question_comment';
+    expect(notificationText({ type, senders: [{ name: 'Ana' }, { name: 'Luis' }, { name: 'Eva' }] })).toEqual(expected);
+    expect(notificationText({ type, senders: [], fromUserName: 'Ana', count: 3 })).toEqual(expected);
+  });
+
+  it('dice cuántos mensajes hay sin leer', () => {
+    expect(notificationText({ type: 'message', userName: 'Ana', unreadCount: 1 }).action).toBe('te ha enviado un mensaje');
+    expect(notificationText({ type: 'message', userName: 'Ana', unreadCount: 4 }).action).toBe('te ha enviado 4 mensajes');
+  });
+
+  it('no nombra a nadie en reportes ni en tipos desconocidos', () => {
+    expect(notificationText({ type: 'report_created', fromUserName: 'Ana' })).toEqual({ action: 'Nuevo reporte por revisar' });
+    expect(notificationText({ type: 'otra_cosa', fromUserName: 'Ana' })).toEqual({ action: 'Nueva notificación' });
+  });
+});

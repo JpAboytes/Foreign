@@ -63,39 +63,8 @@ const toNotification = (row: NotificationRow): Notification => ({
   relatedContentId: row.related_content_id ?? undefined,
 });
 
-// Crear una notificación para otro usuario. fromUserId debe ser el usuario autenticado (RLS).
-// fromUserName y fromUserPhoto se aceptan por compatibilidad: ahora se leen del perfil.
-export const createNotification = async (data: {
-  type: string;
-  fromUserId: string;
-  fromUserName?: string;
-  fromUserPhoto?: string;
-  toUserId: string;
-  contentId: string;
-  contentText?: string;
-  relatedContentId?: string;
-}): Promise<boolean> => {
-  if (!data.type || !data.fromUserId || !data.toUserId || !data.contentId) {
-    logError('Datos de notificación incompletos');
-    return false;
-  }
-  // No se notifica a uno mismo.
-  if (data.fromUserId === data.toUserId) return false;
-
-  const { error } = await supabase.from('notifications').insert({
-    user_id: data.toUserId,
-    from_user_id: data.fromUserId,
-    type: data.type,
-    content_id: data.contentId,
-    content_text: data.contentText ?? '',
-    related_content_id: data.relatedContentId ?? null,
-  });
-  if (error) {
-    logError('Error al crear notificación', error);
-    return false;
-  }
-  return true;
-};
+// Los avisos los crea solo la base de datos (triggers y funciones security definer);
+// el cliente no tiene permiso de insertar en notifications.
 
 // Notificaciones del usuario, las más recientes primero.
 export const getNotifications = async (userId: string): Promise<Notification[]> => {

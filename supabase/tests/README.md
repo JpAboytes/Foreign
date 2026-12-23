@@ -29,6 +29,10 @@ una sola sesión, así que no cubre dos aceptaciones al mismo tiempo.
 base, quién ve cada anuncio (bloqueos, cuentas anónimas, vencidos, ocultos), privacidad de los hábitos, los niveles de
 `roommate_match`, fotos privadas y ocultar al tercer reporte.
 
+`supabase/tests/database/notificaciones_solo_servidor.test.sql` prueba `20261223000032_notificaciones_solo_servidor.sql`: que
+ningún cliente (ni un admin) inserte avisos, que likes, comentarios, foro, amistad, chat y solicitudes de raite sigan avisando
+y encolando su push, y que cada quien lea, marque y borre solo los suyos.
+
 ## Seed
 
 `supabase/seed.sql` (solo local/CI) crea los usuarios de Maestro `e2e.usuario@foreign.test` y `e2e.amigo@foreign.test`

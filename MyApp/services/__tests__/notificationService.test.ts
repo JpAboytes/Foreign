@@ -1,6 +1,5 @@
 import { describe, it, expect, beforeEach, jest } from '@jest/globals';
 
-const mockInsert = jest.fn<(...a: any[]) => Promise<any>>();
 const mockUpdate = jest.fn();
 const mockEqCalls: any[][] = [];
 const mockOn = jest.fn();
@@ -27,7 +26,6 @@ jest.mock('../supabase/client', () => {
   return {
     supabase: {
       from: () => ({
-        insert: (...a: any[]) => mockInsert(...a),
         select: () => selectChain,
         update: (...a: any[]) => {
           mockUpdate(...a);
@@ -54,7 +52,6 @@ jest.mock('../supabase/client', () => {
 });
 
 import {
-  createNotification,
   getNotifications,
   subscribeToNotifications,
   markNotificationRead,
@@ -68,40 +65,9 @@ beforeEach(() => {
   jest.spyOn(console, 'error').mockImplementation(() => {});
   mockSelectResult = { data: [], error: null };
   mockUpdateResult = { error: null };
-  mockInsert.mockResolvedValue({ error: null });
 });
 
 describe('notificationService', () => {
-  it('createNotification inserta con columnas de Supabase', async () => {
-    const ok = await createNotification({
-      type: 'raite_request',
-      fromUserId: 'u1',
-      toUserId: 'u2',
-      contentId: 'u1',
-      contentText: 'hola',
-    });
-    expect(ok).toBe(true);
-    expect(mockInsert).toHaveBeenCalledWith({
-      user_id: 'u2',
-      from_user_id: 'u1',
-      type: 'raite_request',
-      content_id: 'u1',
-      content_text: 'hola',
-      related_content_id: null,
-    });
-  });
-
-  it('createNotification no notifica a uno mismo ni con datos incompletos', async () => {
-    expect(await createNotification({ type: 'x', fromUserId: 'u1', toUserId: 'u1', contentId: 'c' })).toBe(false);
-    expect(await createNotification({ type: 'x', fromUserId: 'u1', toUserId: 'u2', contentId: '' })).toBe(false);
-    expect(mockInsert).not.toHaveBeenCalled();
-  });
-
-  it('createNotification devuelve false si Supabase falla', async () => {
-    mockInsert.mockResolvedValue({ error: { message: 'boom' } });
-    expect(await createNotification({ type: 'x', fromUserId: 'u1', toUserId: 'u2', contentId: 'c' })).toBe(false);
-  });
-
   it('getNotifications mapea filas a Notification', async () => {
     mockSelectResult = {
       data: [

@@ -1,6 +1,10 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, ActivityIndicator, StyleSheet, Linking } from 'react-native';
+import { Linking, StyleSheet, View } from 'react-native';
 import { TERMS_URL, PRIVACY_URL } from '../../services/auth';
+import { spacing } from '../../theme';
+import AppText from '../ui/AppText';
+import Button from '../ui/Button';
+import TextLink from '../ui/TextLink';
 
 interface TermsGateProps {
   isLoading: boolean;
@@ -13,42 +17,30 @@ interface TermsGateProps {
 export default function TermsGate({ isLoading, onAccept, onDecline }: TermsGateProps) {
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Términos y Condiciones</Text>
-      <Text style={styles.body}>
+      <AppText variant="title" accessibilityRole="header">
+        Términos y Condiciones
+      </AppText>
+      <AppText>
         Para usar Foreign debes aceptar los Términos y Condiciones. En Foreign no se tolera el contenido
         ofensivo ni el comportamiento abusivo: puedes reportar contenido y bloquear usuarios, y las cuentas
         que incumplan las reglas pueden ser suspendidas.
-      </Text>
-      <Text style={styles.link} onPress={() => Linking.openURL(TERMS_URL)}>
-        Leer los Términos y Condiciones
-      </Text>
-      <Text style={styles.link} onPress={() => Linking.openURL(PRIVACY_URL)}>
-        Leer la Política de Privacidad
-      </Text>
-      {isLoading ? (
-        <ActivityIndicator size="large" color="#bb86fc" style={styles.loader} />
-      ) : (
-        <>
-          <TouchableOpacity accessibilityRole="button" testID="terms-accept" style={styles.primaryButton} onPress={onAccept}>
-            <Text style={styles.buttonText}>Acepto los Términos y Condiciones</Text>
-          </TouchableOpacity>
-          <TouchableOpacity accessibilityRole="button" style={styles.secondaryButton} onPress={onDecline}>
-            <Text style={styles.secondaryText}>No acepto, cerrar sesión</Text>
-          </TouchableOpacity>
-        </>
-      )}
+      </AppText>
+      <View>
+        <TextLink role="link" title="Leer los Términos y Condiciones" onPress={() => Linking.openURL(TERMS_URL)} />
+        <TextLink role="link" title="Leer la Política de Privacidad" onPress={() => Linking.openURL(PRIVACY_URL)} />
+      </View>
+      <Button
+        testID="terms-accept"
+        title="Acepto los Términos y Condiciones"
+        size="large"
+        loading={isLoading}
+        onPress={onAccept}
+      />
+      <Button title="No acepto, cerrar sesión" variant="secondary" size="large" disabled={isLoading} onPress={onDecline} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { padding: 20 },
-  title: { color: '#fff', fontSize: 20, fontWeight: 'bold', marginBottom: 12 },
-  body: { color: '#ccc', fontSize: 15, lineHeight: 22, marginBottom: 12 },
-  link: { color: '#bb86fc', textDecorationLine: 'underline', marginBottom: 20 },
-  loader: { marginVertical: 20 },
-  primaryButton: { backgroundColor: '#bb86fc', paddingVertical: 14, borderRadius: 8, alignItems: 'center', marginBottom: 12 },
-  buttonText: { color: '#121212', fontWeight: 'bold', fontSize: 16 },
-  secondaryButton: { paddingVertical: 12, alignItems: 'center' },
-  secondaryText: { color: '#888', fontSize: 14 },
+  container: { gap: spacing.lg, padding: spacing.lg },
 });

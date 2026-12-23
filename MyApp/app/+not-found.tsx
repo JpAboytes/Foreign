@@ -1,17 +1,20 @@
 import { Link, Stack } from 'expo-router';
-import { StyleSheet } from 'react-native';
-
-import { Text, View } from '@/components/Themed';
+import { StyleSheet, View } from 'react-native';
+import AppText from '../components/ui/AppText';
+import { colors, spacing } from '../theme';
 
 export default function NotFoundScreen() {
   return (
     <>
       <Stack.Screen options={{ title: 'Página no encontrada' }} />
       <View style={styles.container} testID="not-found">
-        <Text style={styles.title}>Esta pantalla no existe.</Text>
-
+        <AppText variant="headline" style={styles.text}>
+          Esta pantalla no existe.
+        </AppText>
         <Link href="/" style={styles.link}>
-          <Text style={styles.linkText}>Volver al inicio</Text>
+          <AppText variant="label" color={colors.primary}>
+            Volver al inicio
+          </AppText>
         </Link>
       </View>
     </>
@@ -23,18 +26,10 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 20,
+    gap: spacing.lg,
+    padding: spacing.xl,
+    backgroundColor: colors.background,
   },
-  title: {
-    fontSize: 20,
-    fontWeight: 'bold',
-  },
-  link: {
-    marginTop: 15,
-    paddingVertical: 15,
-  },
-  linkText: {
-    fontSize: 14,
-    color: '#2e78b7',
-  },
+  text: { textAlign: 'center' },
+  link: { padding: spacing.md },
 });
