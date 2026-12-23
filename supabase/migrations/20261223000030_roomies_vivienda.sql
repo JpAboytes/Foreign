@@ -45,9 +45,9 @@ create table public.housing_listings (
   zone text not null check (char_length(btrim(zone)) between 2 and 80),
   -- Pesos al mes; en «Busco cuarto» es el presupuesto máximo.
   price_mxn integer not null check (price_mxn between 1 and 200000),
-  available_from date not null,
+  available_from date not null check (isfinite(available_from)),
   min_stay_months smallint check (min_stay_months between 1 and 24),
-  services text[] not null default '{}' check (services <@ array['water', 'electricity', 'internet', 'gas']),
+  services text[] not null default '{}' check (services <@ array['water', 'electricity', 'internet', 'gas'] and cardinality(services) <= 4),
   furnished boolean not null default false,
   -- «Prefiero compartir con…»: solo una etiqueta, no se filtra por ella.
   living_preference text check (living_preference in ('women', 'men')),
