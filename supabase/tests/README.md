@@ -25,6 +25,10 @@ lea la verificación ajena ni escriba la propia. No cubre la Edge Function `send
 raites, pedir, aceptar, rechazar y cancelar lugares, sus avisos, y qué pasa al bloquear o borrar una cuenta. pgTAP corre en
 una sola sesión, así que no cubre dos aceptaciones al mismo tiempo.
 
+`supabase/tests/database/roomies.test.sql` prueba `20261223000030_roomies_vivienda.sql`: 18+ y máximo 3 activas en la
+base, quién ve cada anuncio (bloqueos, cuentas anónimas, vencidos, ocultos), privacidad de los hábitos, los niveles de
+`roommate_match`, fotos privadas y ocultar al tercer reporte.
+
 ## Seed
 
 `supabase/seed.sql` (solo local/CI) crea los usuarios de Maestro `e2e.usuario@foreign.test` y `e2e.amigo@foreign.test`

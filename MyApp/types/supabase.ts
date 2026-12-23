@@ -16,6 +16,29 @@ export type Database = {
   }
   public: {
     Tables: {
+      adult_confirmations: {
+        Row: {
+          confirmed_at: string
+          user_id: string
+        }
+        Insert: {
+          confirmed_at?: string
+          user_id?: string
+        }
+        Update: {
+          confirmed_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "adult_confirmations_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       analytics_events: {
         Row: {
           app_version: string | null
@@ -372,6 +395,81 @@ export type Database = {
           {
             foreignKeyName: "friendships_requester_id_fkey"
             columns: ["requester_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      housing_listings: {
+        Row: {
+          available_from: string
+          campus_id: string
+          created_at: string
+          description: string
+          expires_at: string
+          furnished: boolean
+          hidden_at: string | null
+          id: string
+          kind: string
+          living_preference: string | null
+          min_stay_months: number | null
+          owner_id: string
+          photo_paths: string[]
+          price_mxn: number
+          services: string[]
+          status: string
+          zone: string
+        }
+        Insert: {
+          available_from: string
+          campus_id: string
+          created_at?: string
+          description?: string
+          expires_at?: string
+          furnished?: boolean
+          hidden_at?: string | null
+          id?: string
+          kind: string
+          living_preference?: string | null
+          min_stay_months?: number | null
+          owner_id?: string
+          photo_paths?: string[]
+          price_mxn: number
+          services?: string[]
+          status?: string
+          zone: string
+        }
+        Update: {
+          available_from?: string
+          campus_id?: string
+          created_at?: string
+          description?: string
+          expires_at?: string
+          furnished?: boolean
+          hidden_at?: string | null
+          id?: string
+          kind?: string
+          living_preference?: string | null
+          min_stay_months?: number | null
+          owner_id?: string
+          photo_paths?: string[]
+          price_mxn?: number
+          services?: string[]
+          status?: string
+          zone?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "housing_listings_campus_id_fkey"
+            columns: ["campus_id"]
+            isOneToOne: false
+            referencedRelation: "campuses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "housing_listings_owner_id_fkey"
+            columns: ["owner_id"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -974,6 +1072,44 @@ export type Database = {
           },
         ]
       }
+      roomie_profiles: {
+        Row: {
+          cleanliness: number
+          guests: number
+          noise: number
+          pets: number
+          schedule: number
+          smoking: number
+          user_id: string
+        }
+        Insert: {
+          cleanliness: number
+          guests: number
+          noise: number
+          pets: number
+          schedule: number
+          smoking: number
+          user_id?: string
+        }
+        Update: {
+          cleanliness?: number
+          guests?: number
+          noise?: number
+          pets?: number
+          schedule?: number
+          smoking?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "roomie_profiles_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       university_domains: {
         Row: {
           created_at: string
@@ -1059,6 +1195,10 @@ export type Database = {
           university: string
         }[]
       }
+      admin_set_listing_hidden: {
+        Args: { p_hidden: boolean; p_listing_id: string }
+        Returns: undefined
+      }
       cancel_raite: { Args: { p_raite_id: string }; Returns: Json }
       cancel_raite_seat: { Args: { p_raite_id: string }; Returns: Json }
       confirm_university_verification: { Args: { p_code: string }; Returns: Json }
@@ -1075,10 +1215,21 @@ export type Database = {
         }
         Returns: Json
       }
+      renew_housing_listing: { Args: { p_listing_id: string }; Returns: string }
       request_raite_seat: { Args: { p_raite_id: string }; Returns: Json }
       respond_raite_seat: {
         Args: { p_accept: boolean; p_passenger_id: string; p_raite_id: string }
         Returns: Json
+      }
+      roommate_match: {
+        Args: { p_listing_ids: string[] }
+        Returns: {
+          clashes: string[]
+          level: string
+          listing_id: string
+          matches: string[]
+          similar_habits: string[]
+        }[]
       }
       suggest_people: {
         Args: { p_limit?: number }
