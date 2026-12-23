@@ -16,12 +16,13 @@ jest.mock('../../context/UserContext', () => ({ useUser: () => mockUser.current 
 jest.mock('../../services/profileService', () => ({ updateUserProfile: (...a: any[]) => mockUpdate(...a) }));
 jest.mock('../../services/monitoring', () => ({ logError: jest.fn() }));
 jest.mock('../profile/CampusPicker', () => () => null);
+jest.mock('../ui/Skeleton', () => ({ __esModule: true, default: () => null, SkeletonGroup: () => null }));
 
 import CampusPicker from '../profile/CampusPicker';
 import CompleteProfileScreen from '../../app/extra/completeProfile';
 
 let tree: TestRenderer.ReactTestRenderer;
-const byId = (id: string) => tree.root.findByProps({ testID: id });
+const byId = (id: string) => tree.root.findAllByProps({ testID: id })[0];
 const press = (id: string) => act(async () => { await byId(id).props.onPress(); });
 const mount = async (profile: any) => {
   mockUser.current = {

@@ -1,14 +1,5 @@
 import React, { useState } from 'react';
-import { 
-  View, 
-  Text, 
-  TextInput, 
-  TouchableOpacity, 
-  ActivityIndicator, 
-  StyleSheet,
-  ScrollView,
-  Linking
-} from 'react-native';
+import { ActivityIndicator, Linking, Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import ImagePicker from './ImagePicker';
@@ -17,6 +8,10 @@ import OriginStatePicker from '../profile/OriginStatePicker';
 import InterestChips from '../profile/InterestChips';
 import { UserProfile } from '../../services/userService';
 import { TERMS_URL, PRIVACY_URL } from '../../services/auth';
+import { colors, spacing, touchTarget } from '../../theme';
+import AppText from '../ui/AppText';
+import Button from '../ui/Button';
+import Field from '../ui/Field';
 
 interface SignupFormProps {
   onSignup: (email: string, password: string, profileData: Partial<UserProfile>, acceptedTerms: boolean) => Promise<void>;
@@ -92,202 +87,125 @@ export default function SignupForm({
   };
   
   return (
-    <ScrollView contentContainerStyle={styles.formContent}>
-      <View style={styles.inputContainer}>
-        <Ionicons name="person-outline" size={20} color="#888" style={styles.inputIcon} />
-        <TextInput
-          testID="signup-name"
-          style={styles.input}
-          placeholder="Nombre completo"
-          placeholderTextColor="#888"
-          value={name}
-          onChangeText={setName}
-        />
-      </View>
-      
+    <View style={styles.form}>
+      <Field
+        testID="signup-name"
+        label="Nombre completo"
+        value={name}
+        onChangeText={setName}
+        autoComplete="name"
+      />
       <OriginStatePicker testID="signup-origin" value={originState} onChange={setOriginState} />
       <CampusPicker testID="signup-university" value={campus} onChange={setCampus} />
-
-      <ImagePicker
-        imageUri={profileImageUri}
-        onImageSelected={setProfileImageUri}
-        title="Foto de perfil:"
+      <ImagePicker imageUri={profileImageUri} onImageSelected={setProfileImageUri} title="Foto de perfil" />
+      <View style={styles.group}>
+        <AppText variant="label">¿Qué te gusta?</AppText>
+        <InterestChips testIDPrefix="signup-interest" selected={selectedInterests} onChange={setSelectedInterests} />
+      </View>
+      <Field
+        testID="signup-email"
+        label="Correo electrónico"
+        value={email}
+        onChangeText={setEmail}
+        keyboardType="email-address"
+        autoCapitalize="none"
+        autoComplete="email"
       />
-      
-      <Text style={styles.interestsLabel}>¿Qué te gusta?</Text>
-      <InterestChips testIDPrefix="signup-interest" selected={selectedInterests} onChange={setSelectedInterests} />
+      <Field
+        testID="signup-password"
+        label="Contraseña"
+        hint="Al menos 6 caracteres."
+        value={password}
+        onChangeText={setPassword}
+        autoCapitalize="none"
+        autoComplete="new-password"
+        secureTextEntry
+      />
+      <Field
+        testID="signup-confirm-password"
+        label="Confirmar contraseña"
+        value={confirmPassword}
+        onChangeText={setConfirmPassword}
+        autoCapitalize="none"
+        autoComplete="new-password"
+        secureTextEntry
+      />
 
-      <View style={styles.inputContainer}>
-        <Ionicons name="mail-outline" size={20} color="#888" style={styles.inputIcon} />
-        <TextInput
-          testID="signup-email"
-          style={styles.input}
-          placeholder="Correo electrónico"
-          placeholderTextColor="#888"
-          value={email}
-          onChangeText={setEmail}
-          keyboardType="email-address"
-          autoCapitalize="none"
-        />
-      </View>
-      
-      <View style={styles.inputContainer}>
-        <Ionicons name="lock-closed-outline" size={20} color="#888" style={styles.inputIcon} />
-        <TextInput
-          testID="signup-password"
-          style={styles.input}
-          placeholder="Contraseña"
-          placeholderTextColor="#888"
-          value={password}
-          onChangeText={setPassword}
-          secureTextEntry
-        />
-      </View>
-      
-      <View style={styles.inputContainer}>
-        <Ionicons name="checkmark-circle-outline" size={20} color="#888" style={styles.inputIcon} />
-        <TextInput
-          testID="signup-confirm-password"
-          style={styles.input}
-          placeholder="Confirmar contraseña"
-          placeholderTextColor="#888"
-          value={confirmPassword}
-          onChangeText={setConfirmPassword}
-          secureTextEntry
-        />
-      </View>
-
-      <View style={styles.termsRow}>
-        <TouchableOpacity
+      <View style={styles.terms}>
+        <Pressable
           testID="signup-terms-checkbox"
           accessibilityRole="checkbox"
           accessibilityState={{ checked: acceptedTerms }}
           accessibilityLabel="Acepto los Términos y Condiciones"
           onPress={() => setAcceptedTerms(prev => !prev)}
-          hitSlop={8}
+          style={styles.checkbox}
         >
           <Ionicons
             name={acceptedTerms ? 'checkbox' : 'square-outline'}
-            size={24}
-            color={acceptedTerms ? '#bb86fc' : '#888'}
+            size={26}
+            color={acceptedTerms ? colors.primary : colors.textMuted}
           />
-        </TouchableOpacity>
-        <Text style={styles.termsText}>
+        </Pressable>
+        <AppText variant="detail" color={colors.textMuted} style={styles.termsText}>
           Acepto los{' '}
-          <Text style={styles.termsLink} onPress={() => Linking.openURL(TERMS_URL)}>
+          <AppText
+            variant="label"
+            color={colors.primary}
+            accessibilityRole="link"
+            onPress={() => Linking.openURL(TERMS_URL)}
+          >
             Términos y Condiciones
-          </Text>
+          </AppText>
           {' '}y la{' '}
-          <Text style={styles.termsLink} onPress={() => Linking.openURL(PRIVACY_URL)}>
+          <AppText
+            variant="label"
+            color={colors.primary}
+            accessibilityRole="link"
+            onPress={() => Linking.openURL(PRIVACY_URL)}
+          >
             Política de Privacidad
-          </Text>
+          </AppText>
           , incluida la política de cero tolerancia a contenido abusivo.
-        </Text>
+        </AppText>
       </View>
 
       {isLoading ? (
-        <ActivityIndicator size="large" color="#bb86fc" style={styles.loader} />
+        <ActivityIndicator size="large" color={colors.primary} style={styles.loader} />
       ) : (
         <>
-          <TouchableOpacity accessibilityRole="button" testID="signup-submit" style={styles.primaryButton} onPress={handleSignup}>
-            <Text style={styles.buttonText}>Crear Cuenta</Text>
-          </TouchableOpacity>
-          
-          {googleEnabled && (
-            <TouchableOpacity accessibilityRole="button" style={styles.googleButton} onPress={onGoogleSignup}>
-              <Ionicons name="logo-google" size={20} color="#fff" style={styles.buttonIcon} />
-              <Text style={styles.buttonText}>Registrarse con Google</Text>
-            </TouchableOpacity>
-          )}
-
+          <Button testID="signup-submit" title="Crear cuenta" size="large" onPress={handleSignup} />
           {appleEnabled && (
             <AppleAuthentication.AppleAuthenticationButton
               buttonType={AppleAuthentication.AppleAuthenticationButtonType.SIGN_UP}
               buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.WHITE}
-              cornerRadius={8}
-              style={styles.appleButton}
+              cornerRadius={BUTTON_HEIGHT / 2}
+              style={styles.apple}
               onPress={onAppleSignup}
+            />
+          )}
+          {googleEnabled && (
+            <Button
+              title="Registrarme con Google"
+              variant="secondary"
+              size="large"
+              icon="logo-google"
+              onPress={onGoogleSignup}
             />
           )}
         </>
       )}
-    </ScrollView>
+    </View>
   );
 }
 
+const BUTTON_HEIGHT = 56;
+
 const styles = StyleSheet.create({
-  appleButton: {
-    width: '100%',
-    height: 48,
-    marginTop: 12,
-  },
-  formContent: {
-    padding: 20,
-  },
-  inputContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#333',
-    borderRadius: 8,
-    paddingHorizontal: 10,
-    marginBottom: 16,
-    backgroundColor: '#2a2a2a',
-  },
-  inputIcon: {
-    marginRight: 10,
-  },
-  input: {
-    height: 48,
-    color: '#fff',
-    fontSize: 16,
-    flex: 1,
-  },
-  interestsLabel: {
-    color: '#fff',
-    fontSize: 16,
-    marginBottom: 10,
-  },
-  termsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 16,
-  },
-  termsText: {
-    flex: 1,
-    color: '#ccc',
-    fontSize: 14,
-    marginLeft: 10,
-  },
-  termsLink: {
-    color: '#bb86fc',
-    textDecorationLine: 'underline',
-  },
-  loader: {
-    marginVertical: 20,
-  },
-  primaryButton: {
-    backgroundColor: '#bb86fc',
-    paddingVertical: 14,
-    borderRadius: 8,
-    alignItems: 'center',
-    marginBottom: 12,
-  },
-  googleButton: {
-    backgroundColor: '#4285F4',
-    flexDirection: 'row',
-    justifyContent: 'center',
-    paddingVertical: 14,
-    borderRadius: 8,
-    alignItems: 'center',
-    marginBottom: 12,
-  },
-  buttonText: {
-    color: '#fff',
-    fontWeight: 'bold',
-    fontSize: 16,
-  },
-  buttonIcon: {
-    marginRight: 10,
-  },
+  form: { gap: spacing.lg, padding: spacing.lg },
+  group: { gap: spacing.sm },
+  terms: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  checkbox: { width: touchTarget, height: touchTarget, alignItems: 'center', justifyContent: 'center' },
+  termsText: { flex: 1 },
+  loader: { marginVertical: spacing.lg },
+  apple: { alignSelf: 'stretch', height: BUTTON_HEIGHT },
 });

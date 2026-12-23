@@ -10,6 +10,8 @@ const VARIANTS = {
   secondary: { backgroundColor: colors.surfaceRaised, color: colors.text },
   /** Sobre el papel claro de una postal. */
   dark: { backgroundColor: colors.background, color: colors.text },
+  /** Para lo que no se puede deshacer. */
+  danger: { backgroundColor: colors.wine, color: colors.text },
 } as const;
 
 type Props = {

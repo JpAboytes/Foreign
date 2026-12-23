@@ -1,0 +1,74 @@
+import React from 'react';
+import { describe, it, expect, jest, beforeEach } from '@jest/globals';
+import TestRenderer, { act } from 'react-test-renderer';
+
+const mockDiscoverable: any = jest.fn();
+const mockSaveDiscoverable: any = jest.fn();
+const mockDelete: any = jest.fn();
+const mockReplace = jest.fn();
+
+jest.mock('expo-router', () => ({ useRouter: () => ({ back: jest.fn(), push: jest.fn(), replace: mockReplace }) }));
+jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
+jest.mock('expo-haptics', () => ({
+  impactAsync: jest.fn(),
+  ImpactFeedbackStyle: { Light: 'light', Heavy: 'heavy' },
+}));
+jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+}));
+jest.mock('../ui/Skeleton', () => ({ __esModule: true, default: () => null, SkeletonGroup: () => null }));
+jest.mock('../../services/monitoring', () => ({ logError: jest.fn() }));
+jest.mock('../../services/auth', () => ({ getCurrentUser: async () => ({ id: 'u1' }) }));
+jest.mock('../../services/settingsService', () => ({
+  getNotificationsEnabled: async () => true,
+  setNotificationsEnabled: jest.fn(),
+  getDiscoverable: () => mockDiscoverable(),
+  setDiscoverable: (...args: any[]) => mockSaveDiscoverable(...args),
+  getAccountAccessInfo: async () => ({ hasPassword: true }),
+  deleteMyAccount: (...args: any[]) => mockDelete(...args),
+}));
+
+import { Alert } from 'react-native';
+import SettingsScreen from '../../app/(drawer)/settings/index';
+import ErrorState from '../common/ErrorState';
+
+let tree: TestRenderer.ReactTestRenderer;
+const all = (id: string) => tree.root.findAllByProps({ testID: id });
+const mount = () => act(async () => { tree = TestRenderer.create(<SettingsScreen />); });
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockDiscoverable.mockReset().mockResolvedValue(false);
+  mockSaveDiscoverable.mockReset().mockResolvedValue(undefined);
+  mockDelete.mockReset().mockResolvedValue(undefined);
+});
+
+describe('Configuración', () => {
+  it('si no carga, ofrece reintentar en lugar de enseñar ajustes falsos', async () => {
+    mockDiscoverable.mockRejectedValueOnce(new Error('sin red'));
+    await mount();
+    expect(all('settings-discoverable')).toHaveLength(0);
+    await act(async () => { tree.root.findByType(ErrorState).props.onRetry(); });
+    expect(all('settings-discoverable')[0].props.value).toBe(false);
+  });
+
+  it('regresa «Aparecer en sugerencias» a su lugar y avisa si no se guardó', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    mockSaveDiscoverable.mockRejectedValue(new Error('sin red'));
+    await mount();
+    await act(async () => { all('settings-discoverable')[0].props.onChange(true); });
+    expect(mockSaveDiscoverable).toHaveBeenCalledWith('u1', true);
+    expect(all('settings-discoverable')[0].props.value).toBe(false);
+    expect(alert).toHaveBeenCalled();
+  });
+
+  it('pide la contraseña antes de borrar la cuenta', async () => {
+    await mount();
+    await act(async () => { all('settings-delete-account')[0].props.onPress(); });
+    expect(all('settings-delete-confirm')[0].props.disabled).toBe(true);
+    await act(async () => { all('settings-delete-password')[0].props.onChangeText('secreta'); });
+    await act(async () => { all('settings-delete-confirm')[0].props.onPress(); });
+    expect(mockDelete).toHaveBeenCalledWith('secreta');
+    expect(mockReplace).toHaveBeenCalledWith('/login');
+  });
+});
