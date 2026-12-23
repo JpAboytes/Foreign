@@ -20,7 +20,8 @@ PASO 1 — MERGE AUTOMÁTICO (autorizado por el dueño): revisa los PRs abiertos
   a) es mergeable y no tiene conflictos (si los tiene, trae la base, resuélvelos, verifica y haz push; se mergea en la siguiente corrida);
   b) los checks de CI del commit actual están en verde; si el repo todavía no tiene CI en main, en su lugar corre la verificación local (`npm ci`, `npx tsc --noEmit`, `npx jest --watchAll=false`) sobre la rama y no debe haber errores nuevos respecto a la base;
   c) no tiene una revisión con "changes requested" ni comentarios de revisión sin responder;
-  d) no envía nada a las tiendas ni promueve builds a producción.
+  d) no envía nada a las tiendas ni promueve builds a producción;
+  e) no es una función con spec (rama `feature/*` o descripción que enlaza un spec; ver docs/FABRICA.md): esos PRs solo se mergean con la aprobación de Jp.
 Después de cada merge, si un PR apilado quedó apuntando a una rama ya integrada, cambia su base a `main`. Borra las ramas mergeadas. Esto cuenta como mantenimiento, no como una de las 2 tareas.
 
 PASOS DE TAREAS:

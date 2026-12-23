@@ -38,6 +38,9 @@ Definidos en `.claude/agents/`. El **tech-lead** orquesta y los demás ejecutan.
 | `qa-engineer` | Tests unitarios y de integración, E2E con Maestro, matriz de regresión | Consola, Jest, Maestro |
 | `release-manager` | `eas.json`, perfiles, credenciales, versionado, EAS Update, `eas submit`, fichas de las tiendas | EAS CLI, Expo MCP |
 
+### Fábrica de funciones nuevas
+Las funciones nuevas siguen el flujo de `docs/FABRICA.md` (spec y merge aprobados por Jp), con `product-ideas`, `ui-ux-designer`, `supabase-architect` (backend), `app-developer`, `android-developer`, `ios-developer` y `spec-reviewer`. Los specs viven en `docs/specs/`.
+
 ## 3. Fases
 
 ### Fase 1 — Base sana (bloquea todo lo demás)
