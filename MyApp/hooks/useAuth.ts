@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import * as AuthService from '../services/auth';
 import * as UserService from '../services/userService';
 import { uploadProfileImage } from '../services/imageService';
+import { savePendingProfilePhoto } from '../services/pendingPhotoService';
 import { useRouter } from 'expo-router';
 import { Alert } from 'react-native';
 
@@ -124,10 +125,16 @@ export function useAuth(): [AuthState, AuthActions] {
         }, acceptedTerms);
 
         if (needsEmailConfirmation) {
+          const photoSaved =
+            !!user && !!profileData.photo && (await savePendingProfilePhoto(user.id, profileData.photo));
           setState(prev => ({ ...prev, isLoading: false }));
           Alert.alert(
             'Confirma tu correo',
-            'Te enviamos un enlace de confirmación. Ábrelo y después inicia sesión. Podrás agregar tu foto desde tu perfil.'
+            `Te enviamos un enlace de confirmación. Ábrelo y después inicia sesión. ${
+              photoSaved
+                ? 'Tu foto se agregará al entrar desde este teléfono.'
+                : 'Podrás agregar tu foto desde tu perfil.'
+            }`
           );
           return;
         }
