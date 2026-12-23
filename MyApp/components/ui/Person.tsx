@@ -9,21 +9,23 @@ type Props = {
   photo?: string;
   /** Segunda línea: universidad, hora, último mensaje. */
   detail?: string;
+  /** Renglones del detalle antes de cortarlo. */
+  detailLines?: number;
   size?: number;
   style?: StyleProp<ViewStyle>;
 };
 
 /** Foto, nombre y una línea de detalle. */
-export default function Person({ name, photo, detail, size = 44, style }: Props) {
+export default function Person({ name, photo, detail, detailLines = 2, size = 44, style }: Props) {
   return (
     <View style={[styles.person, style]}>
       <Avatar name={name} photo={photo} size={size} />
       <View style={styles.texts}>
-        <AppText variant={size > 48 ? 'headline' : 'label'} numberOfLines={1}>
+        <AppText variant={size > 48 ? 'headline' : 'label'} numberOfLines={2}>
           {name}
         </AppText>
         {!!detail && (
-          <AppText variant="caption" color={colors.textMuted} numberOfLines={1}>
+          <AppText variant="caption" color={colors.textMuted} numberOfLines={detailLines}>
             {detail}
           </AppText>
         )}

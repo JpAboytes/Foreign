@@ -24,7 +24,7 @@ export default function ConversationRow({ name, photo, message, time, unread = 0
       onPress={onPress}
       style={({ pressed }) => [styles.row, unread > 0 && styles.unread, pressed && styles.pressed]}
     >
-      <Person name={name} photo={photo} detail={message} size={48} style={styles.person} />
+      <Person name={name} photo={photo} detail={message} detailLines={1} size={48} style={styles.person} />
       <View style={styles.side}>
         {!!time && (
           <AppText variant="caption" color={colors.textMuted}>

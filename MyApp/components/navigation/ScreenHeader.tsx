@@ -19,7 +19,7 @@ export default function ScreenHeader({ title, onBack, children }: Props) {
     <View style={[styles.header, { paddingTop: top + spacing.xs }]}>
       <IconButton icon="chevron-back" accessibilityLabel="Regresar" onPress={onBack} />
       {children ? (
-        <View style={styles.content}>{children}</View>
+        <View accessible accessibilityRole="header" accessibilityLabel={title} style={styles.content}>{children}</View>
       ) : (
         <>
           <AppText variant="headline" accessibilityRole="header" numberOfLines={1} style={styles.title}>

@@ -152,7 +152,12 @@ export default function ChatScreen() {
   };
 
   return (
-    <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+    <KeyboardAvoidingView
+      style={styles.container}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      // Con el teclado abierto no hace falta el margen de la barra de gestos.
+      keyboardVerticalOffset={-insets.bottom}
+    >
       <ScreenHeader title={friendName || 'Chat'} onBack={router.back}>
         <Person name={friendName || 'Chat'} photo={photoUri} />
       </ScreenHeader>

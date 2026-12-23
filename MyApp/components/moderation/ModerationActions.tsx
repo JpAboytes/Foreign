@@ -16,6 +16,10 @@ interface ModerationActionsProps {
   // Se llama tras bloquear al autor (para ocultar su contenido).
   onBlocked?: (blockedId: string) => void;
   size?: number;
+  /** Sobre un fondo claro o morado usa `colors.onLight`. */
+  color?: string;
+  /** Para renglones angostos: el botón mide lo que el icono y el resto del área se toca alrededor. */
+  compact?: boolean;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -29,10 +33,17 @@ export default function ModerationActions({
   reportTitle,
   onBlocked,
   size = 22,
+  color = colors.textMuted,
+  compact = false,
   style,
 }: ModerationActionsProps) {
   const { openReportMenu, confirmBlock } = useModeration(currentUserId);
   if (!currentUserId || !authorId || authorId === currentUserId) return null;
+
+  const box = compact ? size : touchTarget;
+  const slop = (touchTarget - box) / 2;
+  // Los dos botones van juntos: hacia adentro el área no se encima.
+  const inner = Math.min(slop, 5);
 
   return (
     <View style={[styles.row, style]}>
@@ -40,17 +51,19 @@ export default function ModerationActions({
         accessibilityRole="button"
         accessibilityLabel={reportTitle}
         onPress={() => openReportMenu(targetType, targetId, reportTitle)}
-        style={({ pressed }) => [styles.action, pressed && styles.pressed]}
+        hitSlop={{ top: slop, bottom: slop, left: slop, right: inner }}
+        style={({ pressed }) => [styles.action, { width: box, height: box }, pressed && styles.pressed]}
       >
-        <Ionicons name="flag-outline" size={size} color={colors.textMuted} />
+        <Ionicons name="flag-outline" size={size} color={color} />
       </Pressable>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Bloquear usuario"
         onPress={() => confirmBlock(authorId, authorName, onBlocked)}
-        style={({ pressed }) => [styles.action, pressed && styles.pressed]}
+        hitSlop={{ top: slop, bottom: slop, left: inner, right: slop }}
+        style={({ pressed }) => [styles.action, { width: box, height: box }, pressed && styles.pressed]}
       >
-        <Ionicons name="ban-outline" size={size} color={colors.textMuted} />
+        <Ionicons name="ban-outline" size={size} color={color} />
       </Pressable>
     </View>
   );
@@ -58,6 +71,6 @@ export default function ModerationActions({
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center' },
-  action: { width: touchTarget, height: touchTarget, alignItems: 'center', justifyContent: 'center' },
+  action: { alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.6 },
 });

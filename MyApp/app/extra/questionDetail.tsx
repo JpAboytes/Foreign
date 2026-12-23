@@ -204,7 +204,12 @@ export default function QuestionDetailScreen() {
   };
 
   return (
-    <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+    <KeyboardAvoidingView
+      style={styles.container}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      // Con el teclado abierto no hace falta el margen de la barra de gestos.
+      keyboardVerticalOffset={-bottom}
+    >
       <ScreenHeader title="Pregunta" onBack={router.back} />
       <MaxWidthContainer>{renderContent()}</MaxWidthContainer>
     </KeyboardAvoidingView>
