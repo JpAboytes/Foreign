@@ -133,6 +133,10 @@ export default {
           microphonePermission: false,
         },
       ],
+      // Sin opciones: los exige `npx expo install --fix`, que falla si faltan porque no puede editar este
+      // archivo. El splash se sigue tomando de la clave `splash`.
+      "expo-splash-screen",
+      "expo-sqlite",
       ...sentryPlugin,
     ],
     experiments: {
