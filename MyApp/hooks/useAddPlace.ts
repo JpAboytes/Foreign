@@ -1,121 +1,119 @@
 import { useState } from 'react';
 import { Alert } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
-import type { LatLng } from 'react-native-maps';
-import { createLocation } from '../services/mapService';
+import { createLocation, PlaceVisibility } from '../services/mapService';
 import { ObjectionableContentError } from '../utils/contentFilter';
+import type { Coords } from '../utils/geo';
+import type { PlaceCategory } from '../utils/places';
 
 import { logError } from '../services/monitoring';
-/** Estado y acciones del flujo "Agregar Lugar" (long press + modal). */
+
+export interface PlaceDraft {
+  name: string;
+  description: string;
+  category: PlaceCategory | null;
+  visibility: PlaceVisibility;
+  images: string[];
+  /** 0 = sin elegir. */
+  stars: number;
+}
+
+const EMPTY_DRAFT: PlaceDraft = {
+  name: '',
+  description: '',
+  category: null,
+  visibility: 'community',
+  images: [],
+  stars: 0,
+};
+
+const MAX_IMAGES = 5;
+
+/** Flujo «Agregar lugar»: se activa, se mantiene presionado el mapa y se llena el formulario. */
 export function useAddPlace(currentUserId: string | null, onSaved: () => void) {
   const [isAddingPlace, setIsAddingPlace] = useState(false);
-  const [modalVisible, setModalVisible] = useState(false);
-  const [manualMarkerCoords, setManualMarkerCoords] = useState<LatLng | null>(null);
-  const [manualMarkerName, setManualMarkerName] = useState('');
-  const [selectedImages, setSelectedImages] = useState<string[]>([]);
-  const [review, setReview] = useState('');
-  const [stars, setStars] = useState(5);
-  const [manualMarkerDescription, setManualMarkerDescription] = useState('');
-  const [, setManualMarkerImageUri] = useState<string | null>(null);
-  const [, setManualMarkerRating] = useState(0);
+  const [coords, setCoords] = useState<Coords | null>(null);
+  const [draft, setDraft] = useState<PlaceDraft>(EMPTY_DRAFT);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
 
-  //nuevo lugar
-  const handleLongPress = (e: any) => {
-    if (!isAddingPlace) return; // SOLO si activamos agregar lugar
-    setManualMarkerCoords(e.nativeEvent.coordinate);
-    setModalVisible(true);
+  const updateDraft = (changes: Partial<PlaceDraft>) => {
+    setDraft((prev) => ({ ...prev, ...changes }));
+    setError('');
   };
 
-  //crear el pin (ubicacion)
-  const handleAddManualMarker = async () => {
-    if (!manualMarkerCoords || !manualMarkerName.trim() || !currentUserId) {
-      Alert.alert('Error', 'Completa todos los datos.');
-      return;
-    }
+  const reset = () => {
+    setIsAddingPlace(false);
+    setCoords(null);
+    setDraft(EMPTY_DRAFT);
+    setError('');
+  };
 
+  const toggleAddingPlace = () => (isAddingPlace ? reset() : setIsAddingPlace(true));
+
+  const handleLongPress = (event: { nativeEvent: { coordinate: Coords } }) => {
+    if (isAddingPlace) setCoords(event.nativeEvent.coordinate);
+  };
+
+  const save = async () => {
+    if (!coords || !currentUserId || saving) return;
+    if (!draft.name.trim()) return setError('Escribe el nombre del lugar.');
+    if (!draft.category) return setError('Elige una categoría.');
+    if (!draft.stars) return setError('Elige tu calificación.');
+
+    setSaving(true);
+    setError('');
     try {
       await createLocation(currentUserId, {
-        title: manualMarkerName,
-        description: review,
-        coords: manualMarkerCoords,
-        types: ['favoritos'],
-        rating: stars,
-        images: selectedImages,
+        title: draft.name,
+        description: draft.description,
+        coords,
+        types: [draft.category],
+        visibility: draft.visibility,
+        rating: draft.stars,
+        images: draft.images,
       });
-      Alert.alert('✅ Lugar guardado correctamente');
-      // limpiar estados
-      setManualMarkerName('');
-      setManualMarkerCoords(null);
-      setReview('');
-      setStars(5);
-      setSelectedImages([]);
-      setModalVisible(false);
-      setIsAddingPlace(false);
-      // Refrescar lugares
+      reset();
       onSaved();
-    } catch (error) {
-      if (error instanceof ObjectionableContentError) {
-        Alert.alert('Contenido no permitido', error.message);
-        return;
-      }
-      logError('Error guardando lugar', error);
+    } catch (e) {
+      if (!(e instanceof ObjectionableContentError)) logError('Error guardando lugar', e);
+      setError(
+        e instanceof ObjectionableContentError ? e.message : 'No pudimos guardar el lugar. Intenta de nuevo.'
+      );
+    } finally {
+      setSaving(false);
     }
   };
 
-  //para lograr el long press
-  const toggleAddingPlace = () => {
-    setIsAddingPlace((prev) => !prev);
-    if (isAddingPlace) {
-      setManualMarkerCoords(null);
-      setManualMarkerName('');
-      setSelectedImages([]);
-      setReview('');
-      setStars(5);
-    }
-  };
-
-  const cancelAddPlace = () => {
-    setModalVisible(false);
-    setIsAddingPlace(false);
-    setManualMarkerCoords(null);
-    setManualMarkerName('');
-    setManualMarkerDescription('');
-    setManualMarkerImageUri(null);
-    setManualMarkerRating(0);
-  };
-
-  const pickImagesFromLibrary = async () => {
+  const pickImages = async () => {
     try {
       const result = await ImagePicker.launchImageLibraryAsync({
         allowsMultipleSelection: true,
         mediaTypes: ImagePicker.MediaTypeOptions.Images,
         quality: 1,
-        selectionLimit: 5, // máximo 5 imágenes
+        selectionLimit: MAX_IMAGES,
       });
-
-      if (!result.canceled) {
-        const selected = result.assets.map((asset) => asset.uri);
-        setSelectedImages(selected);
-      }
-    } catch (error) {
-      logError('Error seleccionando imágenes', error);
+      if (!result.canceled) updateDraft({ images: result.assets.slice(0, MAX_IMAGES).map((asset) => asset.uri) });
+    } catch (e) {
+      logError('Error seleccionando imágenes', e);
+      Alert.alert('Error', 'No pudimos abrir tus fotos.');
     }
   };
 
   return {
     isAddingPlace,
-    modalVisible,
-    manualMarkerName,
-    setManualMarkerName,
-    manualMarkerDescription,
-    setManualMarkerDescription,
-    selectedImages,
-    stars,
-    setStars,
+    formVisible: !!coords,
+    draft,
+    updateDraft,
+    saving,
+    error,
     handleLongPress,
-    handleAddManualMarker,
     toggleAddingPlace,
-    cancelAddPlace,
-    pickImagesFromLibrary,
+    // Mientras guarda no se cierra: el lugar ya va en camino y se perdería el aviso si falla.
+    cancel: () => {
+      if (!saving) reset();
+    },
+    save,
+    pickImages,
   };
 }
