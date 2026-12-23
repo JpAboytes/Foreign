@@ -34,14 +34,16 @@ La tabla `raites` ya existe, con origen, destino, salida, lugares y notas, pero 
 - Seguimiento en vivo, rutas en el mapa y paradas intermedias.
 - Viajes recurrentes, chat grupal, calificaciones y publicaciones de «busco raite».
 - Revisar licencia, placas o seguro, y filtrar por género.
-- Cambios a «Pedir Raite», que sigue igual y solo entre amigos.
+- Cambios a cómo funciona «Pedir raite»: sigue solo entre amigos y en su propia tabla. Solo cambia de lugar, del mapa a la pantalla Raites.
 
 ## Pantallas
 | Pantalla | Qué cambia | Estados especiales |
 |---|---|---|
 | Menú lateral | Nueva opción «Raites». | Oculta para invitados. |
+| Mapa | Se quita el botón «Pedir raite» en la misma versión en que aparece en Raites. | |
+| Inicio | Parada «Hay raite a tu tierra», del rediseño. | Solo para quien verificó su correo; sin raites, no aparece. |
 | Verifica tu correo (nueva) | Pide el correo de la universidad y el código de 6 dígitos. | Dominio no reconocido, código incorrecto o vencido, reenviar. |
-| Raites (nueva) | Pestañas «Disponibles» y «Mis raites». Busca por ciudad y fecha; ordena por salida. | Sin verificar: invita a hacerlo. Vacío: invita a publicar. |
+| Raites (nueva) | Pestañas «Disponibles» y «Mis raites». Busca por ciudad y fecha; ordena por salida. Incluye «Pedir raite» entre amigos, que abre el mapa para marcar el destino, como hoy. | Sin verificar: invita a hacerlo, y «Pedir raite» entre amigos sigue disponible. Vacío: invita a publicar. |
 | Publicar raite (nueva) | Origen, destino, día, hora, lugares (1 a 8) y notas. Salida dentro de los próximos 30 días. | Datos inválidos, contenido no permitido, límite de raites activos. |
 | Detalle del raite (nueva) | Pasajero: datos, conductor, lugares libres y «Pedir lugar». Conductor: solicitudes y «Cancelar raite». | Lleno, cancelado, ya salió, solicitud pendiente. |
 | Chat | Se abre el chat que ya existe, desde un lugar aceptado. | Los actuales. |
@@ -89,7 +91,7 @@ Cancelar un raite y pedir, responder o cancelar un lugar pasan por funciones del
 13. El conductor solo ve «Abrir chat» con pasajeros aceptados, y el pasajero solo si fue aceptado.
 14. Sin la declaración de 18+ no se puede publicar ni pedir lugar.
 15. Un raite reportado muestra su contenido en la cola de admin.
-16. «Pedir Raite» entre amigos funciona igual que antes.
+16. «Pedir raite» entre amigos funciona igual que antes, ahora desde Raites, también para quien no ha verificado su correo. En ninguna versión falta el botón.
 17. Privacidad, términos y fichas de tienda describen los datos nuevos antes de activar la función.
 18. Pasan `tsc`, `expo-doctor`, Jest y pgTAP.
 19. El recorrido completo, de verificar el correo a cancelar, funciona en un Android y en un iPhone.
@@ -100,6 +102,7 @@ Cancelar un raite y pedir, responder o cancelar un lugar pasan por funciones del
 | [Comunidad desde el día uno](https://claude.ai/artifact/KF93KCGESbbUMDnEyvfvpS) (aprobado) | Su tabla `campuses` trae la universidad que cada quien declara; aquí cuenta la verificada. Los dos cambian permisos, tipos de Supabase, Configuración y textos de privacidad. | El backend de raites parte de `main` ya con el de comunidad. Los nombres de universidad salen de `campuses`. No se toca el mapa ni el feed. |
 | [Roomies y vivienda](https://claude.ai/artifact/4m5igM4zgizHJsPageLJzV) (en borrador) | Los dos piden declarar 18+. Su primera versión no exige verificar el correo; después podría usarlo como insignia. | La declaración 18+ se guarda una sola vez por usuario; la crea el backend que entre primero. La verificación se construye solo aquí. |
 | Eventos y planes (en borrador) | Un evento podría querer raites, y ahí se define el chat grupal. | Esta versión usa chat de dos personas y no enlaza eventos. |
+| [Rediseño](https://claude.ai/artifact/QjXsDYsRabY4knNddKSy65) (aprobado el 2026-12-23) | Muda «Pedir raite» del mapa a Raites, agrega la parada de raites al inicio y trae las piezas compartidas. | La entrega 4 espera a la entrega 2 del rediseño y usa sus piezas; las maquetas de raites se ajustan antes a ese estilo. |
 | Foro con búsqueda (en borrador) | [Su borrador](https://claude.ai/artifact/4e6QZUCZ37zYRieqMhMeYm) propone una categoría Transporte, donde alguien podría publicar viajes. | Transporte es para dudas de camiones y rutas; los viajes con lugares van en Raites. Mandar de «Nueva pregunta» a Raites queda para después, fuera de este spec. |
 
 Los cuatro pueden querer entrada en el menú, tipos nuevos de notificación y cambios en los tipos de Supabase. Esos archivos los cambia un solo PR a la vez.
@@ -110,7 +113,7 @@ Los cuatro pueden querer entrada en el menú, tipos nuevos de notificación y ca
 | 1. Diseño | `ui-ux-designer` | Spec aprobado | `feature/raites-diseno` | |
 | 2. Verificación, backend | `supabase-architect` | Backend de comunidad en `main` | `feature/raites-verificacion` | 1, 2, 18 |
 | 3. Raites, backend | `supabase-architect` | 2 | `feature/raites-backend` | 3, 5, 7, 8, 10 a 12, 14, 18 |
-| 4. Código compartido | `app-developer` | 1 y 3 | `feature/raites-app` | 1, 4 a 16, 18 |
+| 4. Código compartido | `app-developer` | 1, 3 y la entrega 2 del rediseño | `feature/raites-app` | 1, 4 a 16, 18 |
 | 5. Privacidad y términos | `security-compliance` | 3 | `feature/raites-privacidad` | 17 |
 | 6. Android | `android-developer` | 4 | `feature/raites-android` | 19 |
 | 7. iOS | `ios-developer` | 4 | `feature/raites-ios` | 19 |
