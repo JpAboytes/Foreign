@@ -1,0 +1,23 @@
+# Publica el código de la rama en el canal `development` para abrirlo desde un development build
+# sin tener Metro corriendo en una computadora. Solo se lanza a mano.
+name: Update de desarrollo
+
+on:
+  workflow_dispatch: {}
+
+jobs:
+  publicar:
+    name: Publicar en el canal development
+    type: update
+    environment: development
+    env:
+      # Valores públicos (los mismos de .env.example).
+      EXPO_PUBLIC_SUPABASE_URL: https://zoidnphuqxuvocoelrfj.supabase.co
+      EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_a8U0UY8TqbgHtQsSo1Cqvw_jIyyphzc
+      EXPO_PUBLIC_APP_ENV: development
+      # Un update se empaqueta como producción: sin esto las pruebas contarían en la analítica.
+      EXPO_PUBLIC_ANALYTICS_ENABLED: 'false'
+    params:
+      channel: development
+      platform: android
+      upload_sentry_sourcemaps: false
