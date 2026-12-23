@@ -99,6 +99,10 @@ Las funciones nuevas siguen el flujo de `docs/FABRICA.md` (spec y merge aprobado
 - [~] Raites programados (spec y maquetas en el PR #110) — verificación del correo universitario en la rama `feature/raites-verificacion`: migración `20261223000029` y Edge Function `send-university-code`, con 54 aserciones pgTAP. **Sin aplicar ni desplegar** en `zoidnphuqxuvocoelrfj`: espera el visto bueno del dueño, una cuenta de Resend con dominio propio y los secretos `RESEND_API_KEY` y `UNIVERSITY_EMAIL_FROM`. Publicar, pedir y aceptar en la rama `feature/raites-backend`: migración `20261223000031` (`raite_seats`, permisos de `raites`, funciones y avisos) con 75 aserciones pgTAP, también **sin aplicar**; va después de la `20261223000030` de roomies, que trae la declaración de 18+
 
 ### Fase 5 — Lanzamiento (`release-manager`)
+- [ ] ⚠️ **BLOQUEANTE antes de publicar o repartir el APK fuera del equipo: restringir la clave de Google Maps** (dueño, 2026-12-23). La clave (`GOOGLE_MAPS_ANDROID_API_KEY` en EAS) se deja sin restringir solo para las pruebas; viaja dentro del APK, así que cualquiera puede extraerla y gastar la cuota o generar cobros. En https://console.cloud.google.com/apis/credentials:
+  - Application restrictions → Android apps: `mx.foreign.app` con el SHA-1 de EAS (Expo → Credentials → Android) y, al publicar, también el SHA-1 de Play App Signing.
+  - API restrictions → solo Maps SDK for Android.
+  - Después, comprobar que el mapa sigue cargando en el APK y en la versión de Play.
 - [~] Perfiles de `eas.json` con entorno y canal por perfil (development/preview/production; variables con `eas env:create --environment <env>`) — hecho 2026-11-04. Pendiente: proyecto Supabase de staging (el plan puede generar gasto; decisión del dueño) y crear las variables en EAS
 - [ ] Credenciales gestionadas por EAS; App Store Connect API key; service account de Play
 - [ ] TestFlight + Play Internal Testing → cerrado → producción
