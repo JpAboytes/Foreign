@@ -1,11 +1,11 @@
-// Borra a un usuario desde el panel admin: objetos de Storage (avatars y post-images,
+// Borra a un usuario desde el panel admin: objetos de Storage (avatars, post-images y housing-photos,
 // carpeta <uid>/) y después auth.users (el resto de los datos cae en cascada).
 // verify_jwt activo (valor por defecto al desplegar; no usar --no-verify-jwt).
 // La identidad del llamador sale SIEMPRE del JWT; del cuerpo solo se toma `user_id` (el objetivo).
 // Reglas iguales a las de la antigua RPC admin_delete_user: solo admins, no a sí mismo, no a otros admins.
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
 
-const BUCKETS = ['avatars', 'post-images'];
+const BUCKETS = ['avatars', 'post-images', 'housing-photos'];
 const PAGE = 100;
 const REMOVE_BATCH = 100;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
