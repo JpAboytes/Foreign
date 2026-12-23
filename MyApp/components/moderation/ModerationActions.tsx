@@ -1,8 +1,9 @@
 import React from 'react';
-import { View, TouchableOpacity, StyleSheet } from 'react-native';
+import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useModeration } from '../../hooks/useModeration';
 import { ReportTarget } from '../../services/moderationService';
+import { colors, touchTarget } from '../../theme';
 
 interface ModerationActionsProps {
   currentUserId: string | null | undefined;
@@ -15,7 +16,7 @@ interface ModerationActionsProps {
   // Se llama tras bloquear al autor (para ocultar su contenido).
   onBlocked?: (blockedId: string) => void;
   size?: number;
-  style?: object;
+  style?: StyleProp<ViewStyle>;
 }
 
 // Iconos de reportar y bloquear, reutilizados en publicaciones, comentarios, foro y perfiles.
@@ -35,24 +36,28 @@ export default function ModerationActions({
 
   return (
     <View style={[styles.row, style]}>
-      <TouchableOpacity accessibilityRole="button"
-        onPress={() => openReportMenu(targetType, targetId, reportTitle)}
+      <Pressable
+        accessibilityRole="button"
         accessibilityLabel={reportTitle}
-        hitSlop={8}
+        onPress={() => openReportMenu(targetType, targetId, reportTitle)}
+        style={({ pressed }) => [styles.action, pressed && styles.pressed]}
       >
-        <Ionicons name="flag-outline" size={size} color="#ffb74d" />
-      </TouchableOpacity>
-      <TouchableOpacity accessibilityRole="button"
-        onPress={() => confirmBlock(authorId, authorName, onBlocked)}
+        <Ionicons name="flag-outline" size={size} color={colors.textMuted} />
+      </Pressable>
+      <Pressable
+        accessibilityRole="button"
         accessibilityLabel="Bloquear usuario"
-        hitSlop={8}
+        onPress={() => confirmBlock(authorId, authorName, onBlocked)}
+        style={({ pressed }) => [styles.action, pressed && styles.pressed]}
       >
-        <Ionicons name="ban-outline" size={size} color="red" />
-      </TouchableOpacity>
+        <Ionicons name="ban-outline" size={size} color={colors.textMuted} />
+      </Pressable>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  row: { flexDirection: 'row', alignItems: 'center' },
+  action: { width: touchTarget, height: touchTarget, alignItems: 'center', justifyContent: 'center' },
+  pressed: { opacity: 0.6 },
 });

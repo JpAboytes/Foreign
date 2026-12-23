@@ -1,16 +1,5 @@
 import React, { useState } from 'react';
-import { 
-  View, 
-  FlatList, 
-  TextInput, 
-  StyleSheet, 
-  ActivityIndicator, 
-  Text,
-  RefreshControl,
-  TouchableOpacity,
-  Modal
-} from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useUser } from '../../context/UserContext';
 import { useMentors } from '../../hooks/useMentors';
@@ -19,6 +8,10 @@ import { Mentor } from '../../services/mentorService';
 import ErrorState from '../../components/common/ErrorState';
 import EmptyState from '../../components/common/EmptyState';
 import MentorDetailModal from '../../components/mentor/MentorDetailModal';
+import CardListSkeleton from '../../components/ui/CardListSkeleton';
+import FilterPill from '../../components/ui/FilterPill';
+import SearchField from '../../components/ui/SearchField';
+import { colors, spacing } from '../../theme';
 
 export default function MentorListScreen() {
   const router = useRouter();
@@ -54,13 +47,12 @@ export default function MentorListScreen() {
   
   if (loading && !refreshing) {
     return (
-      <View style={[styles.container, styles.centerContent]} testID="mentorList-loading">
-        <ActivityIndicator size="large" color="#bb86fc" />
-        <Text style={styles.loadingText}>Cargando mentores...</Text>
+      <View style={styles.container}>
+        <CardListSkeleton testID="mentorList-loading" label="Cargando mentores" height={168} />
       </View>
     );
   }
-  
+
   if (error && mentors.length === 0) {
     return (
       <View style={styles.container} testID="mentorList-error">
@@ -71,50 +63,35 @@ export default function MentorListScreen() {
 
   return (
     <View style={styles.container}>
-      <View style={styles.searchContainer}>
-        <Ionicons name="search" size={20} color="#888" style={styles.searchIcon} />
-        <TextInput
-          style={styles.searchInput}
-          placeholder="Buscar mentores..."
-          placeholderTextColor="#888"
+      <View style={styles.filters}>
+        <SearchField
+          label="Buscar mentores"
+          placeholder="Nombre, universidad o tema"
           value={filter.searchTerm}
           onChangeText={(text) => updateFilter({ searchTerm: text })}
         />
+        <View style={styles.pills}>
+          <FilterPill
+            label="Todos"
+            selected={filter.university === null}
+            onPress={() => updateFilter({ university: null })}
+          />
+          <FilterPill
+            label="Mi universidad"
+            selected={filter.university === userUniversity}
+            onPress={() => updateFilter({ university: userUniversity })}
+          />
+        </View>
       </View>
-      
-      <View style={styles.filterOptions}>
-        <TouchableOpacity accessibilityRole="button"
-          style={[
-            styles.filterButton,
-            filter.university === null && styles.activeFilter
-          ]}
-          onPress={() => updateFilter({ university: null })}
-        >
-          <Text style={styles.filterText}>Todos</Text>
-        </TouchableOpacity>
-        
-        <TouchableOpacity accessibilityRole="button"
-          style={[
-            styles.filterButton,
-            filter.university === userUniversity && styles.activeFilter
-          ]}
-          onPress={() => updateFilter({ university: userUniversity })}
-        >
-          <Text style={styles.filterText}>Mi universidad</Text>
-        </TouchableOpacity>
-      </View>
-      
+
       <FlatList
         data={mentors}
         keyExtractor={(item) => item.uid}
-        renderItem={({ item }) => (
-          <MentorCard 
-            mentor={item} 
-            onPress={handleSelectMentor} 
-          />
-        )}
+        renderItem={({ item }) => <MentorCard mentor={item} onPress={handleSelectMentor} />}
+        contentContainerStyle={styles.list}
+        keyboardShouldPersistTaps="handled"
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={refreshMentors} />
+          <RefreshControl refreshing={refreshing} onRefresh={refreshMentors} tintColor={colors.primary} />
         }
         ListEmptyComponent={
           <EmptyState
@@ -124,7 +101,7 @@ export default function MentorListScreen() {
           />
         }
       />
-      
+
       <MentorDetailModal
         isVisible={modalVisible}
         mentor={selectedMentor}
@@ -137,52 +114,8 @@ export default function MentorListScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#121212',
-  },
-  centerContent: {
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  loadingText: {
-    color: '#fff',
-    marginTop: 12,
-    fontSize: 16,
-  },
-  searchContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#1e1e1e',
-    borderRadius: 12,
-    marginVertical: 12,
-    paddingHorizontal: 12,
-  },
-  searchIcon: {
-    marginRight: 8,
-  },
-  searchInput: {
-    flex: 1,
-    height: 50,
-    color: '#fff',
-    fontSize: 16,
-  },
-  filterOptions: {
-    flexDirection: 'row',
-    marginBottom: 12,
-  },
-  filterButton: {
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-    marginRight: 8,
-    borderRadius: 20,
-    backgroundColor: '#2c2c2c',
-  },
-  activeFilter: {
-    backgroundColor: '#bb86fc',
-  },
-  filterText: {
-    color: '#fff',
-    fontSize: 14,
-  },
+  container: { flex: 1, backgroundColor: colors.background },
+  filters: { gap: spacing.md, paddingHorizontal: spacing.lg, paddingBottom: spacing.md },
+  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  list: { gap: spacing.md, paddingHorizontal: spacing.lg, paddingBottom: spacing.xl },
 });

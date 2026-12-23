@@ -1,12 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import {
-  View, Text, TextInput, TouchableOpacity,
-  FlatList, StyleSheet, Platform, Alert, ActivityIndicator,
-  KeyboardAvoidingView, useWindowDimensions
-} from 'react-native';
-import { Image } from 'expo-image';
-import { useSafeAreaInsets } from 'react-native-safe-area-context'; // <-- importar
-import { useLocalSearchParams, useNavigation } from 'expo-router';
+import { Alert, FlatList, KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useAuth } from '../../hooks/useAuth';
 import { getUserProfile } from '../../services/userService';
 import {
@@ -24,14 +19,18 @@ import MaxWidthContainer from '../../components/MaxWidthContainer';
 import ErrorState from '../../components/common/ErrorState';
 import EmptyState from '../../components/common/EmptyState';
 import { useDirectChat } from '../../hooks/useDirectChat';
-
 import { logError } from '../../services/monitoring';
-const defaultUserImage = require('../../assets/images/img7.jpg');
+import ScreenHeader from '../../components/navigation/ScreenHeader';
+import MessageBubble from '../../components/chat/MessageBubble';
+import CardListSkeleton from '../../components/ui/CardListSkeleton';
+import MessageBar from '../../components/ui/MessageBar';
+import Person from '../../components/ui/Person';
+import { clockTime, dayLabel, endsGroup, startsDay } from '../../utils/chatTime';
+import { colors, spacing } from '../../theme';
 
 export default function ChatScreen() {
-  const { width } = useWindowDimensions();
-  const insets = useSafeAreaInsets();                                // <-- hook
-  const navigation = useNavigation();
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { friendId, friendName } = useLocalSearchParams<{ friendId: string; friendName: string }>();
   const [{ user: currentUser, isLoading: authLoading }] = useAuth();
   const [input, setInput] = useState('');
@@ -79,39 +78,13 @@ export default function ChatScreen() {
     }
   };
 
-  const renderItem = ({ item }: { item: RealtimeChatMessage }) => {
-    const isUser = item.from === currentUser?.id;
-    // Mantener presionado un mensaje ajeno: reportar o bloquear al autor (nunca en mensajes propios)
-    const onLongPress = isUser
-      ? undefined
-      : () =>
-          Alert.alert('Mensaje', '¿Qué quieres hacer?', [
-            { text: 'Reportar mensaje', onPress: () => openReportMenu('message', item.id, 'Reportar mensaje') },
-            { text: 'Bloquear usuario', style: 'destructive', onPress: () => confirmBlock(item.from, friendName, addBlocked) },
-            { text: 'Cancelar', style: 'cancel' },
-          ]);
-    return (
-      <TouchableOpacity
-        activeOpacity={0.8}
-        onLongPress={onLongPress}
-        disabled={isUser}
-        accessibilityHint={isUser ? undefined : 'Mantén presionado para reportar o bloquear'}
-        style={[
-          styles.bubble,
-          {
-            maxWidth: width * 0.75,
-            alignSelf: isUser ? 'flex-end' : 'flex-start',
-            // Envíos en morado, recibidos en gris
-            backgroundColor: isUser ? '#8B5CF6' : '#424242',
-          },
-        ]}
-      >
-        <Text style={[styles.text, { color: '#fff' }]}>
-          {item.text}
-        </Text>
-      </TouchableOpacity>
-    );
-  };
+  // Mantener presionado un mensaje ajeno: reportar o bloquear al autor (nunca en mensajes propios)
+  const openMessageMenu = (message: RealtimeChatMessage) =>
+    Alert.alert('Mensaje', '¿Qué quieres hacer?', [
+      { text: 'Reportar mensaje', onPress: () => openReportMenu('message', message.id, 'Reportar mensaje') },
+      { text: 'Bloquear usuario', style: 'destructive', onPress: () => confirmBlock(message.from, friendName, addBlocked) },
+      { text: 'Cancelar', style: 'cancel' },
+    ]);
 
   // Mensajes únicos (el servicio ya los entrega en orden cronológico)
   const uniqueMessages = useMemo(() => {
@@ -131,139 +104,79 @@ export default function ChatScreen() {
     markChatNotificationsRead(currentUser.id, sessionId).catch(() => {});
   }, [sessionId, currentUser?.id, lastIncomingId]);
 
-  return (
-    <KeyboardAvoidingView 
-      style={styles.container} 
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-    >
-      <MaxWidthContainer style={{maxWidth: 768}}>
-        {/* header y FlatList… */}
-        <View style={styles.profileHeader}>
-          <Image cachePolicy="memory-disk" transition={200}
-            source={photoUri ? { uri: photoUri } : defaultUserImage}
-            style={styles.profileImage}
-          />
-          <Text style={styles.profileName}>{friendName || 'Chat'}</Text>
-        </View>
+  // La lista va invertida para abrir en lo más nuevo: el índice 0 es el último mensaje.
+  const newestFirst = useMemo(() => [...uniqueMessages].reverse(), [uniqueMessages]);
+
+  const renderItem = ({ item, index }: { item: RealtimeChatMessage; index: number }) => {
+    const own = item.from === currentUser?.id;
+    return (
+      <MessageBubble
+        text={item.text}
+        own={own}
+        day={startsDay(newestFirst[index + 1], item) ? dayLabel(item.timestamp) : undefined}
+        time={endsGroup(item, newestFirst[index - 1]) ? clockTime(item.timestamp) : undefined}
+        onLongPress={own ? undefined : () => openMessageMenu(item)}
+      />
+    );
+  };
+
+  const renderMessages = () => {
+    if (newestFirst.length > 0) {
+      return (
         <FlatList
-          data={uniqueMessages}                // usa la lista deduplicada
+          inverted
+          data={newestFirst}
           renderItem={renderItem}
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.list}
-          ListEmptyComponent={
-            loading ? (
-              <View style={styles.stateContainer} testID="chat-loading">
-                <ActivityIndicator size="large" color="#bb86fc" />
-              </View>
-            ) : error ? (
-              <View style={styles.stateContainer} testID="chat-error">
-                <ErrorState message={error} onRetry={reload} />
-              </View>
-            ) : (
-              <View style={styles.stateContainer}>
-                <EmptyState testID="chat-empty" icon="chatbubbles-outline" message="Aún no hay mensajes" />
-              </View>
-            )
-          }
+          keyboardShouldPersistTaps="handled"
         />
-
-        {/* Footer: elevamos 2px la línea de separación */}
-        <View
-          style={[
-            styles.inputRow,
-            {
-              paddingBottom: (insets.bottom || 0) + 2, // mantén algo de espacio al fondo
-            
-            }
-          ]}
-        >
-          <TextInput
-            testID="chat-input"
-            style={styles.input}
-            value={input}
-            onChangeText={setInput}
-            placeholder="Escribe un mensaje..."
-            placeholderTextColor="#888"
-          />
-          <TouchableOpacity accessibilityRole="button" testID="chat-send" style={styles.sendBtn} onPress={handleSend}>
-            <Text style={styles.sendText}>Enviar</Text>
-          </TouchableOpacity>
+      );
+    }
+    if (loading) {
+      return (
+        <View style={styles.state}>
+          <CardListSkeleton testID="chat-loading" label="Cargando mensajes" height={48} count={3} rounded="photo" />
         </View>
+      );
+    }
+    return error ? (
+      <View style={styles.state} testID="chat-error">
+        <ErrorState message={error} onRetry={reload} />
+      </View>
+    ) : (
+      <View style={[styles.state, styles.centered]}>
+        <EmptyState testID="chat-empty" icon="chatbubbles-outline" message="Aún no hay mensajes" />
+      </View>
+    );
+  };
+
+  return (
+    <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+      <ScreenHeader title={friendName || 'Chat'} onBack={router.back}>
+        <Person name={friendName || 'Chat'} photo={photoUri} />
+      </ScreenHeader>
+      <MaxWidthContainer style={{ maxWidth: 768 }}>
+        {renderMessages()}
+        <MessageBar
+          label="Mensaje"
+          placeholder="Escribe un mensaje"
+          value={input}
+          onChangeText={setInput}
+          onSend={handleSend}
+          sendLabel="Enviar"
+          inputTestID="chat-input"
+          sendTestID="chat-send"
+          style={{ paddingBottom: insets.bottom + spacing.sm }}
+        />
       </MaxWidthContainer>
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#121212', // mismo negro que Feed
-  },
-  profileHeader: {
-    alignItems: 'center',
-    paddingVertical: 16,
-    backgroundColor: '#121212',
-  },
-  profileImage: {
-    width: 80, height: 80,
-    borderRadius: 40,
-    borderWidth: 2,
-    borderColor: '#bb86fc',
-  },
-  profileName: {
-    marginTop: 8,
-    color: '#fff',
-    fontSize: 18,
-    fontWeight: 'bold',
-  },
-  list: {
-    flexGrow: 1,
-    paddingHorizontal: 12,
-    paddingBottom: 6,
-  },
-  stateContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  bubble: {
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: 16,
-    marginVertical: 4,
-    flexShrink: 1,
-  },
-  text: {
-    fontSize: 16,
-    lineHeight: 20,
-  },
-  inputRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 8,
-    borderTopWidth: 1,
-    borderColor: '#333',
-    backgroundColor: '#121212',
-  },
-  input: {
-    flex: 1,
-    backgroundColor: '#333',
-    height: 44,
-    borderRadius: 20,
-    paddingHorizontal: 16,
-    color: '#fff',
-    marginRight: 8,
-  },
-  sendBtn: {
-    backgroundColor: '#8B5CF6',
-    height: 44,
-    paddingHorizontal: 16,
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderRadius: 20,
-  },
-  sendText: {
-    color: '#fff',
-    fontWeight: 'bold',
-  },
+  container: { flex: 1, backgroundColor: colors.background },
+  list: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
+  state: { flex: 1 },
+  centered: { justifyContent: 'center' },
 });

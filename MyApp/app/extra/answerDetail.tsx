@@ -1,20 +1,31 @@
 import React, { useState } from 'react';
-import { View, Text, FlatList, TouchableOpacity, StyleSheet, TextInput, ActivityIndicator, RefreshControl, Alert } from 'react-native';
-import { Image } from 'expo-image';
-import { useRouter, useLocalSearchParams } from 'expo-router';
+import { Alert, FlatList, KeyboardAvoidingView, Platform, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useUser } from '../../context/UserContext';
 import ModerationActions from '../../components/moderation/ModerationActions';
 import { ForumComment, addAnswerComment, toggleAnswerLike } from '../../services/forumService';
 import { useAnswerDetail } from '../../hooks/useAnswerDetail';
+import EmptyState from '../../components/common/EmptyState';
 import ErrorState from '../../components/common/ErrorState';
+import AuthorRow from '../../components/forum/AuthorRow';
+import Stat from '../../components/forum/Stat';
+import MaxWidthContainer from '../../components/MaxWidthContainer';
+import ScreenHeader from '../../components/navigation/ScreenHeader';
+import AppText from '../../components/ui/AppText';
+import Card from '../../components/ui/Card';
+import CardListSkeleton from '../../components/ui/CardListSkeleton';
+import MessageBar from '../../components/ui/MessageBar';
 import { formatTimeAgo } from '../../utils/formatters';
 import { ObjectionableContentError } from '../../utils/contentFilter';
-
 import { logError } from '../../services/monitoring';
+import { colors, radius, spacing, touchTarget } from '../../theme';
+
 export default function AnswerDetailScreen() {
   const router = useRouter();
-  const { questionId, answerId } = useLocalSearchParams();
+  const { bottom } = useSafeAreaInsets();
+  const { answerId } = useLocalSearchParams();
   const [newComment, setNewComment] = useState('');
   const { user } = useUser();
   const {
@@ -63,25 +74,9 @@ export default function AnswerDetailScreen() {
     }
   };
 
-  const renderAvatar = (source: string) => {
-    if (source && (source.startsWith('http') || source.startsWith('data:'))) {
-      return { uri: source };
-    }
-    return require('../../assets/images/img7.jpg');
-  };
-
   const renderComment = ({ item }: { item: ForumComment }) => (
-    <View style={styles.commentCard}>
-      <View style={styles.commentHeader}>
-        <View style={styles.userInfo}>
-          <Image cachePolicy="memory-disk" transition={200} source={renderAvatar(item.user.photo)} style={styles.avatar} />
-          <View>
-            <Text style={styles.userName}>{item.user.name}</Text>
-            <Text style={styles.timestamp}>
-              {formatTimeAgo(item.timestamp)}
-            </Text>
-          </View>
-        </View>
+    <Card style={styles.card}>
+      <AuthorRow author={item.user} time={formatTimeAgo(item.timestamp)}>
         <ModerationActions
           currentUserId={user?.id}
           authorId={item.user.id}
@@ -93,327 +88,134 @@ export default function AnswerDetailScreen() {
           onBlocked={loadComments}
           size={20}
         />
-      </View>
-      <Text style={styles.commentContent}>{item.content}</Text>
-      <View style={styles.commentFooter}>
-        <TouchableOpacity style={styles.statButton}>
-          <Ionicons name="heart-outline" size={18} color="#888" />
-          <Text style={styles.statText}>{item.likes || 0}</Text>
-        </TouchableOpacity>
-      </View>
-    </View>
+      </AuthorRow>
+      <AppText>{item.content}</AppText>
+      <Stat icon="heart-outline" text={String(item.likes || 0)} accessibilityLabel={`${item.likes || 0} me gusta`} />
+    </Card>
   );
 
-  if (answerLoading) {
-    return (
-      <View style={[styles.container, styles.centered]} testID="answerDetail-loading">
-        <ActivityIndicator size="large" color="#bb86fc" />
-        <Text style={styles.loadingText}>Cargando respuesta...</Text>
-      </View>
-    );
-  }
-
-  if (error) {
-    return (
-      <View style={styles.container} testID="answerDetail-error">
-        <ErrorState message={error} onRetry={reload} />
-      </View>
-    );
-  }
-
-  if (!answer) {
-    return (
-      <View style={[styles.container, styles.centered]} testID="answerDetail-empty">
-        <Ionicons name="alert-circle-outline" size={64} color="#e91e63" />
-        <Text style={styles.errorText}>No se encontró la respuesta</Text>
-        <TouchableOpacity accessibilityRole="button" style={styles.backButton} onPress={() => router.back()}>
-          <Text style={styles.backButtonText}>Volver a la pregunta</Text>
-        </TouchableOpacity>
-      </View>
-    );
-  }
-
-  return (
-    <View style={styles.container}>
-      <View style={styles.answerHeader}>
-        <View style={styles.userInfo}>
-          <Image cachePolicy="memory-disk" transition={200} source={renderAvatar(answer.user.photo)} style={styles.avatar} />
-          <View>
-            <Text style={styles.userName}>{answer.user.name}</Text>
-            <Text style={styles.timestamp}>
-              {formatTimeAgo(answer.timestamp)}
-            </Text>
-          </View>
+  const renderNoComments = () => {
+    if (loading) return <CardListSkeleton label="Cargando comentarios" height={120} count={2} />;
+    if (commentsError) {
+      return (
+        <View style={styles.commentsError} testID="answerDetail-error">
+          <ErrorState message={commentsError} onRetry={reloadComments} />
         </View>
-        <ModerationActions
-          currentUserId={user?.id}
-          authorId={answer.userId}
-          authorName={answer.user.name}
-          targetType="forum_answer"
-          targetId={answer.id}
-          reportTitle="Reportar respuesta"
-          onBlocked={() => router.back()}
-          style={{ marginLeft: 'auto' }}
-        />
-      </View>
-      
-      <Text style={styles.answerContent}>{answer.content}</Text>
-      
-      <View style={styles.answerFooter}>
-        <TouchableOpacity accessibilityRole="button" 
-          accessibilityLabel={isLiked ? 'Quitar me gusta' : 'Dar me gusta'}
-          accessibilityState={{ selected: isLiked }}
-          style={[styles.likeButton, isLiked && styles.likeButtonActive]} 
-          onPress={toggleLike}
-        >
-          <Ionicons 
-            name={isLiked ? "heart" : "heart-outline"} 
-            size={20} 
-            color={isLiked ? "#bb86fc" : "#888"} 
-          />
-          <Text style={[styles.likeText, isLiked && styles.likeTextActive]}>
-            {answer.likes || 0}
-          </Text>
-        </TouchableOpacity>
-      </View>
-
-      <View style={styles.commentsHeader}>
-        <Text style={styles.commentsTitle}>Comentarios ({comments.length})</Text>
-      </View>
-
-      <FlatList
-        data={comments}
-        keyExtractor={(item) => item.id}
-        renderItem={renderComment}
-        contentContainerStyle={styles.listContent}
-        refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
-        }
-        ListEmptyComponent={
-          loading ? (
-            <ActivityIndicator style={styles.loader} color="#bb86fc" size="small" />
-          ) : commentsError ? (
-            <View style={styles.commentsError} testID="answerDetail-error">
-              <ErrorState message={commentsError} onRetry={reloadComments} />
-            </View>
-          ) : (
-            <View style={styles.emptyComments} testID="answerDetail-empty">
-              <Text style={styles.emptyText}>Aún no hay comentarios</Text>
-              <Text style={styles.emptySuggestion}>¡Sé el primero en comentar!</Text>
-            </View>
-          )
-        }
+      );
+    }
+    return (
+      <EmptyState
+        testID="answerDetail-empty"
+        icon="chatbubble-outline"
+        message="Aún no hay comentarios. ¡Escribe el primero!"
       />
+    );
+  };
 
-      <View style={styles.inputContainer}>
-        <TextInput
-          style={styles.input}
-          placeholder="Escribe un comentario..."
-          placeholderTextColor="#888"
+  const renderContent = () => {
+    if (answerLoading) {
+      return <CardListSkeleton testID="answerDetail-loading" label="Cargando respuesta" height={140} />;
+    }
+    if (error) {
+      return (
+        <View style={styles.container} testID="answerDetail-error">
+          <ErrorState message={error} onRetry={reload} />
+        </View>
+      );
+    }
+    if (!answer) {
+      return (
+        <View style={styles.centered}>
+          <EmptyState
+            testID="answerDetail-empty"
+            icon="alert-circle-outline"
+            message="No se encontró la respuesta"
+            action={{ label: 'Volver a la pregunta', onPress: router.back }}
+          />
+        </View>
+      );
+    }
+    return (
+      <>
+        <FlatList
+          data={comments}
+          keyExtractor={(item) => item.id}
+          renderItem={renderComment}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={styles.list}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
+          ListHeaderComponent={
+            <View style={styles.header}>
+              <AuthorRow author={answer.user} time={formatTimeAgo(answer.timestamp)}>
+                <ModerationActions
+                  currentUserId={user?.id}
+                  authorId={answer.userId}
+                  authorName={answer.user.name}
+                  targetType="forum_answer"
+                  targetId={answer.id}
+                  reportTitle="Reportar respuesta"
+                  onBlocked={() => router.back()}
+                />
+              </AuthorRow>
+              <AppText>{answer.content}</AppText>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={isLiked ? 'Quitar me gusta' : 'Dar me gusta'}
+                accessibilityState={{ selected: isLiked }}
+                onPress={toggleLike}
+                style={({ pressed }) => [styles.like, pressed && styles.pressed]}
+              >
+                <Ionicons
+                  name={isLiked ? 'heart' : 'heart-outline'}
+                  size={20}
+                  color={isLiked ? colors.primary : colors.text}
+                />
+                <AppText variant="label">{answer.likes || 0}</AppText>
+              </Pressable>
+              <AppText variant="headline" accessibilityRole="header">
+                Comentarios ({comments.length})
+              </AppText>
+            </View>
+          }
+          ListEmptyComponent={renderNoComments()}
+        />
+        <MessageBar
+          label="Tu comentario"
+          placeholder="Escribe un comentario"
           value={newComment}
           onChangeText={setNewComment}
-          multiline
+          onSend={addComment}
+          sendLabel="Enviar comentario"
+          style={{ paddingBottom: bottom + spacing.sm }}
         />
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Enviar comentario" accessibilityState={{ disabled: !newComment.trim() }} 
-          style={[styles.sendButton, !newComment.trim() && styles.sendButtonDisabled]} 
-          onPress={addComment}
-          disabled={!newComment.trim()}
-        >
-          <Ionicons name="send" size={20} color={newComment.trim() ? '#fff' : '#888'} />
-        </TouchableOpacity>
-      </View>
-    </View>
+      </>
+    );
+  };
+
+  return (
+    <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+      <ScreenHeader title="Respuesta" onBack={router.back} />
+      <MaxWidthContainer>{renderContent()}</MaxWidthContainer>
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { 
-    flex: 1, 
-    backgroundColor: '#121212' 
-  },
-  centered: {
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 20,
-  },
-  loadingText: {
-    color: '#fff',
-    marginTop: 16,
-    fontSize: 16,
-  },
-  errorText: {
-    color: '#e91e63',
-    fontSize: 18,
-    marginTop: 16,
-    marginBottom: 24,
-    textAlign: 'center',
-  },
-  backButton: {
-    backgroundColor: '#333',
-    paddingVertical: 12,
-    paddingHorizontal: 24,
-    borderRadius: 8,
-  },
-  backButtonText: {
-    color: '#fff',
-    fontWeight: 'bold',
-  },
-  answerHeader: {
+  container: { flex: 1, backgroundColor: colors.background },
+  centered: { flex: 1, justifyContent: 'center' },
+  list: { gap: spacing.md, paddingHorizontal: spacing.lg, paddingBottom: spacing.xl },
+  header: { gap: spacing.lg, paddingTop: spacing.sm },
+  card: { gap: spacing.md, padding: spacing.lg },
+  pressed: { opacity: 0.75 },
+  like: {
+    minHeight: touchTarget,
     flexDirection: 'row',
     alignItems: 'center',
-    padding: 16,
-    borderBottomWidth: 1,
-    borderColor: '#333',
-    backgroundColor: '#1e1e1e'
+    alignSelf: 'flex-start',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.lg,
+    borderRadius: radius.full,
+    backgroundColor: colors.surface,
   },
-  userInfo: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  avatar: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    marginRight: 12,
-    borderWidth: 2,
-    borderColor: '#bb86fc'
-  },
-  userName: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: '#fff'
-  },
-  timestamp: {
-    fontSize: 12,
-    color: '#888',
-    marginTop: 2
-  },
-  answerContent: {
-    fontSize: 16,
-    color: '#fff',
-    lineHeight: 24,
-    padding: 16,
-    backgroundColor: '#1e1e1e'
-  },
-  answerFooter: {
-    flexDirection: 'row',
-    padding: 12,
-    borderBottomWidth: 1,
-    borderColor: '#333',
-    backgroundColor: '#1e1e1e'
-  },
-  likeButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: 8,
-    borderRadius: 20,
-    backgroundColor: '#333'
-  },
-  likeButtonActive: {
-    backgroundColor: '#bb86fc20'
-  },
-  likeText: {
-    color: '#888',
-    marginLeft: 6,
-    fontSize: 14
-  },
-  likeTextActive: {
-    color: '#bb86fc'
-  },
-  commentsHeader: {
-    padding: 16,
-    backgroundColor: '#1e1e1e',
-    borderBottomWidth: 1,
-    borderBottomColor: '#333',
-  },
-  commentsTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: '#fff'
-  },
-  loader: {
-    marginVertical: 20,
-  },
-  listContent: {
-    padding: 16
-  },
-  commentCard: {
-    backgroundColor: '#1e1e1e',
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 12,
-    elevation: 1,
-  },
-  commentHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 8
-  },
-  commentContent: {
-    fontSize: 16,
-    color: '#fff',
-    lineHeight: 22,
-    marginBottom: 8
-  },
-  commentFooter: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: 8,
-  },
-  statButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginRight: 16
-  },
-  statText: {
-    color: '#888',
-    marginLeft: 4,
-    fontSize: 14
-  },
-  inputContainer: {
-    flexDirection: 'row',
-    padding: 12,
-    borderTopWidth: 1,
-    borderColor: '#333',
-    backgroundColor: '#1a1a1a'
-  },
-  input: {
-    flex: 1,
-    backgroundColor: '#2a2a2a',
-    borderRadius: 20,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    color: '#fff',
-    marginRight: 8,
-    maxHeight: 100,
-    fontSize: 16,
-  },
-  sendButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: '#bb86fc',
-    justifyContent: 'center',
-    alignItems: 'center'
-  },
-  sendButtonDisabled: {
-    backgroundColor: '#333'
-  },
-  commentsError: {
-    height: 260,
-  },
-  emptyComments: {
-    padding: 40,
-    alignItems: 'center',
-  },
-  emptyText: {
-    color: '#fff',
-    fontSize: 16,
-    marginBottom: 8,
-  },
-  emptySuggestion: {
-    color: '#888',
-    fontSize: 14,
-  },
+  commentsError: { minHeight: 260 },
 });

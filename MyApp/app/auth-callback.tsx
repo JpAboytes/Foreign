@@ -1,12 +1,14 @@
 // app/auth-callback.tsx
 // Destino del enlace de confirmación de correo: establece la sesión y entra a la app.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import * as Linking from 'expo-linking';
 import { useRouter } from 'expo-router';
 import ErrorState from '../components/common/ErrorState';
 import { createSessionFromUrl } from '../services/auth';
 import { logError } from '../services/monitoring';
+import AppText from '../components/ui/AppText';
+import { colors, spacing } from '../theme';
 
 // Espera al URL entrante antes de decidir que el enlace no llegó.
 const URL_WAIT_MS = 2500;
@@ -55,14 +57,14 @@ export default function AuthCallbackScreen() {
   }
 
   return (
-    <View style={styles.container} testID="auth-callback-loading">
-      <ActivityIndicator size="large" color="#b388ff" />
-      <Text style={styles.text}>Confirmando tu correo...</Text>
+    <View style={[styles.container, styles.loading]} testID="auth-callback-loading">
+      <ActivityIndicator size="large" color={colors.primary} />
+      <AppText>Confirmando tu correo...</AppText>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#121212', justifyContent: 'center', alignItems: 'center' },
-  text: { color: '#fff', fontSize: 16, marginTop: 16 },
+  container: { flex: 1, backgroundColor: colors.background },
+  loading: { alignItems: 'center', justifyContent: 'center', gap: spacing.lg },
 });
