@@ -6,6 +6,10 @@ name: Update de desarrollo
 on:
   workflow_dispatch: {}
 
+defaults:
+  tools:
+    node: 22.23.5
+
 jobs:
   publicar:
     name: Publicar en el canal development
