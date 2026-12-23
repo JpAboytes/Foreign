@@ -929,36 +929,87 @@ export type Database = {
           },
         ]
       }
+      raite_seats: {
+        Row: {
+          created_at: string
+          passenger_id: string
+          raite_id: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          passenger_id: string
+          raite_id: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          passenger_id?: string
+          raite_id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "raite_seats_passenger_id_fkey"
+            columns: ["passenger_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "raite_seats_raite_id_fkey"
+            columns: ["raite_id"]
+            isOneToOne: false
+            referencedRelation: "raites"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       raites: {
         Row: {
           created_at: string
           departs_at: string
+          departure_tz: string
           destination: string
           driver_id: string
           id: string
           notes: string
           origin: string
           seats: number
+          seats_taken: number
+          status: string
+          university: string
         }
         Insert: {
           created_at?: string
           departs_at: string
+          departure_tz: string
           destination: string
           driver_id: string
           id?: string
           notes?: string
           origin: string
           seats?: number
+          seats_taken?: number
+          status?: string
+          university: string
         }
         Update: {
           created_at?: string
           departs_at?: string
+          departure_tz?: string
           destination?: string
           driver_id?: string
           id?: string
           notes?: string
           origin?: string
           seats?: number
+          seats_taken?: number
+          status?: string
+          university?: string
         }
         Relationships: [
           {
@@ -1148,10 +1199,28 @@ export type Database = {
         Args: { p_hidden: boolean; p_listing_id: string }
         Returns: undefined
       }
+      cancel_raite: { Args: { p_raite_id: string }; Returns: Json }
+      cancel_raite_seat: { Args: { p_raite_id: string }; Returns: Json }
       confirm_university_verification: { Args: { p_code: string }; Returns: Json }
       delete_my_account: { Args: never; Returns: undefined }
       is_admin: { Args: never; Returns: boolean }
+      publish_raite: {
+        Args: {
+          p_departs_at: string
+          p_departure_tz: string
+          p_destination: string
+          p_notes?: string
+          p_origin: string
+          p_seats: number
+        }
+        Returns: Json
+      }
       renew_housing_listing: { Args: { p_listing_id: string }; Returns: string }
+      request_raite_seat: { Args: { p_raite_id: string }; Returns: Json }
+      respond_raite_seat: {
+        Args: { p_accept: boolean; p_passenger_id: string; p_raite_id: string }
+        Returns: Json
+      }
       roommate_match: {
         Args: { p_listing_ids: string[] }
         Returns: {
