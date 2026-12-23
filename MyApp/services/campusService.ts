@@ -29,11 +29,23 @@ const campusFromRow = (row: CampusRow): Campus => ({
 
 export const campusLabel = (campus: Campus): string => `${campus.shortName}, ${campus.campus}`;
 
+const CAMPUS_SELECT = 'id, university, short_name, campus, city, state, latitude, longitude';
+
+// null si el campus ya no está activo.
+export const getCampus = async (id: string): Promise<Campus | null> => {
+  const { data, error } = await supabase.from('campuses').select(CAMPUS_SELECT).eq('id', id).maybeSingle();
+  if (error) {
+    logError('Error obteniendo el campus', error);
+    throw error;
+  }
+  return data ? campusFromRow(data) : null;
+};
+
 // Campus activos. Se leen de la base en cada uso: agregar uno no requiere publicar otra versión.
 export const getActiveCampuses = async (): Promise<Campus[]> => {
   const { data, error } = await supabase
     .from('campuses')
-    .select('id, university, short_name, campus, city, state, latitude, longitude')
+    .select(CAMPUS_SELECT)
     .eq('is_active', true)
     .order('short_name')
     .order('campus');
