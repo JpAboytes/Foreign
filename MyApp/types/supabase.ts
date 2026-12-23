@@ -79,6 +79,45 @@ export type Database = {
           },
         ]
       }
+      campuses: {
+        Row: {
+          campus: string
+          city: string
+          created_at: string
+          id: string
+          is_active: boolean
+          latitude: number
+          longitude: number
+          short_name: string
+          state: string
+          university: string
+        }
+        Insert: {
+          campus: string
+          city: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          latitude: number
+          longitude: number
+          short_name: string
+          state: string
+          university: string
+        }
+        Update: {
+          campus?: string
+          city?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          latitude?: number
+          longitude?: number
+          short_name?: string
+          state?: string
+          university?: string
+        }
+        Relationships: []
+      }
       chat_sessions: {
         Row: {
           created_at: string
@@ -383,6 +422,7 @@ export type Database = {
           longitude: number
           title: string
           types: string[]
+          visibility: string
         }
         Insert: {
           created_at?: string
@@ -394,6 +434,7 @@ export type Database = {
           longitude: number
           title: string
           types?: string[]
+          visibility?: string
         }
         Update: {
           created_at?: string
@@ -405,6 +446,7 @@ export type Database = {
           longitude?: number
           title?: string
           types?: string[]
+          visibility?: string
         }
         Relationships: [
           {
@@ -611,42 +653,59 @@ export type Database = {
       }
       profiles: {
         Row: {
+          campus_id: string | null
           created_at: string
+          discoverable: boolean
           id: string
           interests: string[]
           name: string
           notifications_enabled: boolean
           origin: string | null
+          origin_state: string | null
           photo_url: string | null
           terms_accepted_at: string | null
           terms_version: string | null
           university: string | null
         }
         Insert: {
+          campus_id?: string | null
           created_at?: string
+          discoverable?: boolean
           id: string
           interests?: string[]
           name?: string
           notifications_enabled?: boolean
           origin?: string | null
+          origin_state?: string | null
           photo_url?: string | null
           terms_accepted_at?: string | null
           terms_version?: string | null
           university?: string | null
         }
         Update: {
+          campus_id?: string | null
           created_at?: string
+          discoverable?: boolean
           id?: string
           interests?: string[]
           name?: string
           notifications_enabled?: boolean
           origin?: string | null
+          origin_state?: string | null
           photo_url?: string | null
           terms_accepted_at?: string | null
           terms_version?: string | null
           university?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "profiles_campus_id_fkey"
+            columns: ["campus_id"]
+            isOneToOne: false
+            referencedRelation: "campuses"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       push_queue: {
         Row: {
@@ -904,6 +963,20 @@ export type Database = {
       }
       delete_my_account: { Args: never; Returns: undefined }
       is_admin: { Args: never; Returns: boolean }
+      suggest_people: {
+        Args: { p_limit?: number }
+        Returns: {
+          id: string
+          name: string
+          origin_state: string
+          photo_url: string
+          same_campus: boolean
+          same_state: boolean
+          score: number
+          shared_interests: string[]
+          university: string
+        }[]
+      }
     }
     Enums: {
       [_ in never]: never
