@@ -1,13 +1,13 @@
 import React from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Image, type ImageSource } from 'expo-image';
-import { colors, radius } from '../../theme';
+import { colors, gradients, radius } from '../../theme';
 
 type Props = {
   source: ImageSource | string | number;
   /** Qué se ve en la foto. Sin él, la foto es decorativa. */
   alt?: string;
-  /** Oscurece la parte de abajo para leer texto encima. */
+  /** Oscurece la foto para leer texto encima; el texto va en la mitad de abajo. */
   shade?: boolean;
   rounded?: keyof typeof radius | 'none';
   style?: StyleProp<ViewStyle>;
@@ -36,5 +36,5 @@ export default function Photo({ source, alt, shade = false, rounded = 'photo', s
 
 const styles = StyleSheet.create({
   frame: { overflow: 'hidden', backgroundColor: colors.surfaceRaised },
-  shade: { backgroundImage: 'linear-gradient(to bottom, rgba(18,18,18,0) 40%, rgba(18,18,18,0.92) 100%)' },
+  shade: { backgroundImage: gradients.photoShade },
 });

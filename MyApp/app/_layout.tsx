@@ -2,6 +2,7 @@
 import { useEffect } from 'react';
 import { Stack, usePathname } from 'expo-router';
 import { useFonts } from 'expo-font';
+import * as SplashScreen from 'expo-splash-screen';
 import { PlusJakartaSans_400Regular } from '@expo-google-fonts/plus-jakarta-sans/400Regular';
 import { PlusJakartaSans_600SemiBold } from '@expo-google-fonts/plus-jakarta-sans/600SemiBold';
 import { UserProvider } from '../context/UserContext';
@@ -13,6 +14,8 @@ import { trackScreen } from '../services/analyticsService';
 import { initMonitoring, captureError, wrapRoot } from '../services/monitoring';
 
 initMonitoring();
+// La pantalla de inicio se queda hasta que cargue la letra, para que no haya un destello vacío.
+void SplashScreen.preventAutoHideAsync().catch(() => {});
 
 /** Error boundary de expo-router: reporta el error y ofrece reintentar. */
 export function ErrorBoundary({ error, retry }: { error: Error; retry: () => Promise<void> }) {
@@ -35,7 +38,11 @@ function RootLayout() {
   useUpdatesOnForeground();
   const [fontsLoaded, fontsError] = useFonts({ PlusJakartaSans_400Regular, PlusJakartaSans_600SemiBold });
   // Si la letra falla, la app abre con la del sistema en vez de quedarse en blanco.
-  if (!fontsLoaded && !fontsError) return null;
+  const ready = fontsLoaded || !!fontsError;
+  useEffect(() => {
+    if (ready) void SplashScreen.hideAsync().catch(() => {});
+  }, [ready]);
+  if (!ready) return null;
 
   return (
     <NotificationProvider>

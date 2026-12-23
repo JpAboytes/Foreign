@@ -2,11 +2,17 @@ import React, { useEffect, useState } from 'react';
 import { Keyboard, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Tabs } from 'expo-router';
-import { colors, radius, spacing } from '../../theme';
+import { colors, radius, shadows, spacing } from '../../theme';
 
 type TabBarProps = Parameters<NonNullable<React.ComponentProps<typeof Tabs>['tabBar']>>[0];
 
 const PILL_HEIGHT = 64;
+
+/** Alto total de la barra, con el área segura: margen de abajo para las pantallas que pasan detrás de ella. */
+export function usePillTabBarHeight(): number {
+  const { bottom } = useSafeAreaInsets();
+  return spacing.sm + PILL_HEIGHT + Math.max(bottom, spacing.md);
+}
 
 function useKeyboardVisible(): boolean {
   const [visible, setVisible] = useState(false);
@@ -24,7 +30,7 @@ function useKeyboardVisible(): boolean {
 
 /**
  * Barra de abajo en píldora. Ocupa su propio espacio, así que no tapa el final de las pantallas.
- * Las que quieran contenido detrás ponen `tabBarStyle: { position: 'absolute' }` y dejan su propio margen.
+ * Las que quieran contenido detrás ponen `tabBarStyle: { position: 'absolute' }` y dejan abajo el espacio de `usePillTabBarHeight`.
  */
 export default function PillTabBar({ state, descriptors, emitter, navigateToTab }: TabBarProps) {
   const { bottom } = useSafeAreaInsets();
@@ -92,7 +98,7 @@ const styles = StyleSheet.create({
     padding: 6,
     borderRadius: radius.full,
     backgroundColor: colors.surface,
-    boxShadow: '0 8px 24px rgba(0,0,0,0.45)',
+    boxShadow: shadows.floating,
   },
   tab: { flex: 1, height: '100%', alignItems: 'center', justifyContent: 'center', borderRadius: radius.full },
   tabActive: { backgroundColor: colors.primary },

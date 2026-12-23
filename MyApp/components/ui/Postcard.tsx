@@ -42,11 +42,11 @@ export default function Postcard({
         <View style={styles.sender}>
           <Avatar name={author.name} photo={author.photo} size={40} />
           <View style={styles.names}>
-            <AppText variant="label" color={colors.onLight} numberOfLines={1}>
+            <AppText variant="label" color={colors.onLight} numberOfLines={2}>
               {author.name}
             </AppText>
             {!!author.detail && (
-              <AppText variant="caption" color={colors.paperMuted} numberOfLines={1}>
+              <AppText variant="caption" color={colors.paperMuted} numberOfLines={2}>
                 {author.detail}
               </AppText>
             )}

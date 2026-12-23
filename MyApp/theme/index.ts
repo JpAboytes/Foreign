@@ -27,6 +27,20 @@ export const colors = {
   scrim: 'rgba(0,0,0,0.6)',
 } as const;
 
+/** Oscurecido de las fotos con texto: [altura desde arriba en %, opacidad]. El texto va de `textFrom` hacia abajo. */
+export const photoShade = {
+  stops: [[25, 0], [50, 0.62], [100, 0.94]],
+  textFrom: 50,
+} as const;
+
+export const gradients = {
+  photoShade: `linear-gradient(to bottom, ${photoShade.stops.map(([at, alpha]) => `rgba(18,18,18,${alpha}) ${at}%`).join(', ')})`,
+} as const;
+
+export const shadows = {
+  floating: '0 8px 24px rgba(0,0,0,0.45)',
+} as const;
+
 /** Con fuentes estáticas el peso va en el nombre: no uses `fontWeight`. */
 export const fonts = {
   regular: 'PlusJakartaSans_400Regular',
