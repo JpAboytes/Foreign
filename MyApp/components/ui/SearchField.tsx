@@ -25,6 +25,8 @@ export default function SearchField({ label, value, onChangeText, ...props }: Pr
         value={value}
         onChangeText={onChangeText}
         returnKeyType="search"
+        // Buscan nombres y siglas: el corrector los cambia.
+        autoCorrect={false}
         style={styles.input}
       />
       <Ionicons name="search" size={20} color={colors.textMuted} style={styles.icon} />

@@ -72,7 +72,11 @@ export default function SearchSelect({
   const footer = renderFooter?.(search, close);
 
   const renderEmpty = () => {
-    if (loading) return <CardListSkeleton label="Cargando opciones" height={56} rounded="small" count={6} />;
+    if (loading) return (
+      <View style={styles.skeleton}>
+        <CardListSkeleton label="Cargando opciones" height={56} rounded="small" count={6} />
+      </View>
+    );
     if (error) return <ErrorState message={error} onRetry={() => onRetry?.()} />;
     return <EmptyState icon="search-outline" message="No encontramos resultados." />;
   };
@@ -87,7 +91,7 @@ export default function SearchSelect({
         style={({ pressed }) => [styles.button, pressed && styles.pressed]}
         onPress={() => setOpen(true)}
       >
-        <AppText color={value ? colors.text : colors.textMuted} numberOfLines={1} style={styles.value}>
+        <AppText color={value ? colors.text : colors.textMuted} style={styles.value}>
           {value || placeholder}
         </AppText>
         <Ionicons name="chevron-down" size={20} color={colors.textMuted} />
@@ -151,12 +155,14 @@ const styles = StyleSheet.create({
     minHeight: 52,
     paddingVertical: spacing.sm,
     paddingHorizontal: spacing.xl - spacing.xs,
-    borderRadius: radius.full,
+    borderRadius: radius.card,
     backgroundColor: colors.surface,
   },
   pressed: { opacity: 0.75 },
   value: { flex: 1 },
   search: { paddingHorizontal: spacing.lg, paddingVertical: spacing.sm },
+  /** `CardListSkeleton` ya trae el margen de la pantalla. */
+  skeleton: { marginHorizontal: -spacing.lg },
   list: { gap: spacing.xs, paddingHorizontal: spacing.lg },
   option: {
     flexDirection: 'row',

@@ -3,6 +3,7 @@ import { describe, it, expect, jest, beforeEach } from '@jest/globals';
 import TestRenderer, { act } from 'react-test-renderer';
 
 const mockDiscoverable: any = jest.fn();
+const mockUser: any = jest.fn();
 const mockSaveDiscoverable: any = jest.fn();
 const mockDelete: any = jest.fn();
 const mockReplace = jest.fn();
@@ -18,7 +19,7 @@ jest.mock('react-native-safe-area-context', () => ({
 }));
 jest.mock('../ui/Skeleton', () => ({ __esModule: true, default: () => null, SkeletonGroup: () => null }));
 jest.mock('../../services/monitoring', () => ({ logError: jest.fn() }));
-jest.mock('../../services/auth', () => ({ getCurrentUser: async () => ({ id: 'u1' }) }));
+jest.mock('../../services/auth', () => ({ getCurrentUser: () => mockUser() }));
 jest.mock('../../services/settingsService', () => ({
   getNotificationsEnabled: async () => true,
   setNotificationsEnabled: jest.fn(),
@@ -38,6 +39,7 @@ const mount = () => act(async () => { tree = TestRenderer.create(<SettingsScreen
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockUser.mockReset().mockResolvedValue({ id: 'u1' });
   mockDiscoverable.mockReset().mockResolvedValue(false);
   mockSaveDiscoverable.mockReset().mockResolvedValue(undefined);
   mockDelete.mockReset().mockResolvedValue(undefined);
@@ -50,6 +52,13 @@ describe('Configuración', () => {
     expect(all('settings-discoverable')).toHaveLength(0);
     await act(async () => { tree.root.findByType(ErrorState).props.onRetry(); });
     expect(all('settings-discoverable')[0].props.value).toBe(false);
+  });
+
+  it('sin sesión tampoco enseña ajustes', async () => {
+    mockUser.mockResolvedValue(null);
+    await mount();
+    expect(tree.root.findAllByType(ErrorState)).toHaveLength(1);
+    expect(all('settings-discoverable')).toHaveLength(0);
   });
 
   it('regresa «Aparecer en sugerencias» a su lugar y avisa si no se guardó', async () => {

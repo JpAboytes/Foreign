@@ -152,6 +152,7 @@ export default function SignupForm({
             variant="label"
             color={colors.primary}
             accessibilityRole="link"
+            style={styles.legalLink}
             onPress={() => Linking.openURL(TERMS_URL)}
           >
             Términos y Condiciones
@@ -161,6 +162,7 @@ export default function SignupForm({
             variant="label"
             color={colors.primary}
             accessibilityRole="link"
+            style={styles.legalLink}
             onPress={() => Linking.openURL(PRIVACY_URL)}
           >
             Política de Privacidad
@@ -206,6 +208,7 @@ const styles = StyleSheet.create({
   terms: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   checkbox: { width: touchTarget, height: touchTarget, alignItems: 'center', justifyContent: 'center' },
   termsText: { flex: 1 },
+  legalLink: { textDecorationLine: 'underline' },
   loader: { marginVertical: spacing.lg },
   apple: { alignSelf: 'stretch', height: BUTTON_HEIGHT },
 });

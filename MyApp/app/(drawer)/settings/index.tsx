@@ -90,7 +90,11 @@ export default function SettingsScreen() {
     setLoadFailed(false);
     try {
       const user = await getCurrentUser();
-      if (!user) return;
+      // Sin red y con la sesión vencida llega vacío: enseñar los ajustes sería mentir.
+      if (!user) {
+        setLoadFailed(true);
+        return;
+      }
       setUserId(user.id);
       const [enabled, visible, access] = await Promise.all([
         getNotificationsEnabled(user.id),
@@ -182,7 +186,13 @@ export default function SettingsScreen() {
   const canConfirmDelete = !hasPassword || !!password;
 
   const renderContent = () => {
-    if (loading) return <CardListSkeleton label="Cargando configuración" height={96} count={3} />;
+    if (loading) {
+      return (
+        <View style={styles.skeleton}>
+          <CardListSkeleton label="Cargando configuración" height={96} count={3} />
+        </View>
+      );
+    }
     if (loadFailed) {
       return <ErrorState message="No pudimos cargar tu configuración." onRetry={loadUserPreferences} />;
     }
@@ -314,6 +324,8 @@ export default function SettingsScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { gap: spacing.xl, padding: spacing.lg },
+  /** `CardListSkeleton` ya trae el margen de la pantalla. */
+  skeleton: { marginHorizontal: -spacing.lg },
   section: { gap: spacing.md },
   card: { paddingVertical: spacing.sm },
   row: {
