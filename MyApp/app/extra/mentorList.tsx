@@ -22,7 +22,7 @@ import MentorDetailModal from '../../components/mentor/MentorDetailModal';
 
 export default function MentorListScreen() {
   const router = useRouter();
-  const { userProfile } = useUser();
+  const { user, userProfile } = useUser();
   const userUniversity = userProfile?.university;
   
   const { 
@@ -47,8 +47,8 @@ export default function MentorListScreen() {
   const handleStartChat = (mentorId: string) => {
     setModalVisible(false);
     router.push({
-      pathname: '/extra/mentorChat',
-      params: { mentorId }
+      pathname: '/extra/chat',
+      params: { friendId: mentorId, friendName: selectedMentor?.name }
     });
   };
   
@@ -129,7 +129,8 @@ export default function MentorListScreen() {
         isVisible={modalVisible}
         mentor={selectedMentor}
         onClose={() => setModalVisible(false)}
-        onStartChat={(mentorId: string) => handleStartChat(mentorId)}
+        // La BD no permite un chat con uno mismo (mentor_id = student_id)
+        onStartChat={selectedMentor?.uid === user?.id ? undefined : handleStartChat}
       />
     </View>
   );
