@@ -410,6 +410,15 @@ export const styles = StyleSheet.create({
     shadowRadius: 3,
     zIndex: 10,
   },
+  raiteHint: {
+    position: 'absolute',
+    top: 20,
+    alignSelf: 'center',
+    backgroundColor: 'rgba(18,18,18,0.85)',
+    borderRadius: 20,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+  },
   pillBadgeText: {
     color: '#fff',
     fontSize: 14,

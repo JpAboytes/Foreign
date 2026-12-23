@@ -166,6 +166,12 @@ export function useRaiteFlow(
     });
   };
 
+  // La pantalla Raites abre el mapa con `askRaite` para marcar el destino; cada toque trae un valor distinto.
+  const askRaite = params?.askRaite;
+  useEffect(() => {
+    if (askRaite && !isRaiteActive) toggleRaiteMode();
+  }, [askRaite]);
+
   const handleAcceptRaite = async () => {
     if (!selectedFriendRaite || !currentUserId) return;
 

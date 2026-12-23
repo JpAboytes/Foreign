@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { FlatList, View, Text, StyleSheet, TouchableOpacity, TextInput, ActivityIndicator } from 'react-native';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { useAuth } from '../../hooks/useAuth';
+import { useUser } from '../../context/UserContext';
 import { useDirectConversations } from '../../hooks/useDirectConversations';
 import ErrorState from '../../components/common/ErrorState';
 import EmptyState from '../../components/common/EmptyState';
@@ -26,7 +26,7 @@ export default function MessagesScreen() {
   const router = useRouter();
   const [filteredFriends, setFilteredFriends] = useState<FriendInfo[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
-  const [{ user: currentUser, isLoading: authLoading }] = useAuth();
+  const { user: currentUser, loading: authLoading } = useUser();
   const { blockedIds } = useBlockedIds(currentUser?.id);
 
   // Conversaciones (amigos y chats con mensajes) en tiempo real (el servicio cierra el canal en el cleanup)

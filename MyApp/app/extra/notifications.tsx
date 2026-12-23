@@ -7,6 +7,7 @@ import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useNotifications } from '../../context/NotificationContext';
+import { isRaiteSystemNotification, isRaiteTripNotification } from '../../services/notificationService';
 import * as Haptics from 'expo-haptics';
 import MaxWidthContainer from '../../components/MaxWidthContainer';
 import ErrorState from '../../components/common/ErrorState';
@@ -77,7 +78,7 @@ export default function NotificationsScreen() {
     else if (item.type.endsWith('_comment')) {
       return <Ionicons name="chatbox" size={20} color="#4dabf7" />;
     }
-    else if (item.type === 'raite_request') {
+    else if (item.type.startsWith('raite_')) {
       return <Ionicons name="car" size={20} color="#4dabf7" />;
     }
     else if (item.type === 'report_created') {
@@ -89,6 +90,16 @@ export default function NotificationsScreen() {
 
   // Cambiar la función renderNotificationTitle
   const renderNotificationTitle = (item: any) => {
+    if (isRaiteTripNotification(item.type)) {
+      const others = item.type === 'raite_seat_requested' ? (item.senders?.length ?? 1) - 1 : 0;
+      return (
+        <Text style={styles.notificationTitle}>
+          {others > 0
+            ? `${item.senders[0].name} y ${others} más pidieron lugar en tu raite`
+            : item.contentText || 'Hay novedades en un raite'}
+        </Text>
+      );
+    }
     // Si hay senders, usar esos datos
     if (item.senders && item.senders.length > 0) {
       const mainUser = item.senders[0];
@@ -303,6 +314,8 @@ export default function NotificationsScreen() {
     } else if (item.type === 'report_created') {
       // Aviso a administradores: cola de moderación
       router.push('/(drawer)/(adminTabs)/reports' as any);
+    } else if (isRaiteTripNotification(item.type)) {
+      router.push({ pathname: '/extra/raiteDetail', params: { raiteId: item.contentId } });
     } else if (item.type === 'raite_request') {
       // Navegar al mapa y mostrar la solicitud de raite
       router.push({
@@ -374,13 +387,19 @@ export default function NotificationsScreen() {
               onPress={() => handleNotificationPress(item)}
             >
               <View style={styles.avatarContainer}>
-                <Image cachePolicy="memory-disk" transition={200} 
-                    source={renderAvatar(item)} 
-                  style={styles.avatar} 
-                />
-                <View style={styles.iconOverlay}>
-                  {renderNotificationIcon(item)}
-                </View>
+                {isRaiteSystemNotification(item.type) ? (
+                  <View style={[styles.avatar, styles.systemAvatar]}>
+                    <Ionicons name="car" size={26} color="#bb86fc" />
+                  </View>
+                ) : (
+                  <Image cachePolicy="memory-disk" transition={200}
+                    source={renderAvatar(item)}
+                    style={styles.avatar}
+                  />
+                )}
+                {!isRaiteSystemNotification(item.type) && (
+                  <View style={styles.iconOverlay}>{renderNotificationIcon(item)}</View>
+                )}
               </View>
               
               <View style={styles.notificationContent}>
@@ -457,6 +476,11 @@ const styles = StyleSheet.create({
     width: 50,
     height: 50,
     borderRadius: 25,
+  },
+  systemAvatar: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#2a2a2a',
   },
   iconOverlay: {
     position: 'absolute',

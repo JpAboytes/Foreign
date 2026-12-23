@@ -12,10 +12,11 @@ const CODES: Record<string, string> = {
   Torreón: 'TRC', 'Ciudad Juárez': 'CJS',
 };
 
-const normalize = (name: string): string =>
+/** Nombre sin acentos ni mayúsculas, para comparar lugares escritos a mano. */
+export const normalizePlace = (name: string): string =>
   name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
 
-const BY_NAME = new Map(Object.entries(CODES).map(([name, code]) => [normalize(name), code]));
+const BY_NAME = new Map(Object.entries(CODES).map(([name, code]) => [normalizePlace(name), code]));
 
 /** Código de un estado o ciudad, sin importar acentos ni mayúsculas; `null` si no está en la lista. */
-export const placeCode = (name: string): string | null => BY_NAME.get(normalize(name)) ?? null;
+export const placeCode = (name: string): string | null => BY_NAME.get(normalizePlace(name)) ?? null;

@@ -34,3 +34,13 @@ describe('rutas /extra', () => {
     ).toEqual([]);
   });
 });
+
+describe('sesión', () => {
+  it('solo la pantalla de entrada usa useAuth, porque redirige al montarse', () => {
+    const users = ['app', 'components', 'hooks']
+      .flatMap((dir) => sourceFiles(path.join(root, dir)))
+      .filter((file) => /\buseAuth\(\);/.test(fs.readFileSync(file, 'utf8')))
+      .map((file) => path.relative(root, file));
+    expect(users).toEqual(['app/login.tsx']);
+  });
+});

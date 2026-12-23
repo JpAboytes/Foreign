@@ -16,6 +16,11 @@ const REDESIGNED = [
   'components/common/EmptyState.tsx',
   'components/common/ErrorState.tsx',
   'app/(drawer)/(tabs)/_layout.tsx',
+  'components/raites',
+  'app/extra/raites.tsx',
+  'app/extra/raiteDetail.tsx',
+  'app/extra/publishRaite.tsx',
+  'app/extra/verifyUniversity.tsx',
 ];
 
 const LOOSE_VALUES = [

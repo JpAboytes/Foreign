@@ -15,7 +15,20 @@ export type NotificationType =
   | 'raite_request'
   | 'raite_accepted'
   | 'raite_cancelled'
+  | 'raite_seat_requested'
+  | 'raite_seat_accepted'
+  | 'raite_seat_rejected'
+  | 'raite_seat_cancelled'
+  | 'raite_trip_cancelled'
   | 'report_created';
+
+// Avisos de raites programados. Su texto completo viene en contentText y contentId es el raite.
+export const isRaiteTripNotification = (type: string): boolean =>
+  type.startsWith('raite_seat_') || type === 'raite_trip_cancelled';
+
+// Las cancelaciones son avisos del sistema: el remitente guardado es quien las recibe, no quien canceló.
+export const isRaiteSystemNotification = (type: string): boolean =>
+  type === 'raite_seat_cancelled' || type === 'raite_trip_cancelled';
 
 export interface Notification {
   id: string;

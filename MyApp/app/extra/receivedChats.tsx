@@ -8,7 +8,7 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useChats } from '../../hooks/useChats';
-import { useAuth } from '../../hooks/useAuth';
+import { useUser } from '../../context/UserContext';
 import ChatSessionCard from '../../components/mentor/ChatSessionCard';
 import { excludeBlocked } from '../../services/moderationService';
 import { useBlockedIds } from '../../hooks/useBlockedIds';
@@ -18,7 +18,7 @@ import EmptyState from '../../components/common/EmptyState';
 
 export default function ReceivedChatsScreen() {
   const router = useRouter();
-  const [{ user }] = useAuth();
+  const { user } = useUser();
   const userId = user?.id ?? '';
   const { blockedIds } = useBlockedIds(userId);
   

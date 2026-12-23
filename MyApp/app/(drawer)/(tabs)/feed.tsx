@@ -19,6 +19,7 @@ import FriendsSlider from '../../../components/feed/FriendsSlider';
 import PostDetailModal from '../../../components/feed/PostDetailModal';
 import ErrorState from '../../../components/common/ErrorState';
 import EmptyState from '../../../components/common/EmptyState';
+import HometownRaite from '../../../components/raites/HometownRaite';
 import { usePosts } from '../../../hooks/usePosts';
 import { useComments } from '../../../hooks/useComments';
 import { Post } from '../../../services/postService';
@@ -139,10 +140,13 @@ export default function FeedScreen() {
           columnWrapperStyle={styles.postRow}
           renderItem={renderPost}
           ListHeaderComponent={
-            <FriendsSlider 
-              friendPosts={friendPosts} 
-              onPressItem={goToPostDetail} 
-            />
+            <>
+              <HometownRaite userId={user?.is_anonymous ? null : user?.id} home={currentUserData?.origin} />
+              <FriendsSlider
+                friendPosts={friendPosts}
+                onPressItem={goToPostDetail}
+              />
+            </>
           }
           ListEmptyComponent={
             <EmptyState

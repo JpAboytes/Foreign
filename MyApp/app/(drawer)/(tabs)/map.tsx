@@ -16,6 +16,7 @@ import { useUserLocation } from '../../../hooks/useUserLocation';
 import { usePlaceDetail } from '../../../hooks/usePlaceDetail';
 import { useAddPlace } from '../../../hooks/useAddPlace';
 import { useRaiteFlow } from '../../../hooks/useRaiteFlow';
+import { raitesEnabled } from '../../../utils/features';
 import { getPinColor, filterLocationsByTypes } from '../../../utils/mapPins';
 import { mapStyle, LATITUDE_DELTA, LONGITUDE_DELTA } from '../../../components/map/mapStyle';
 import { styles } from '../../../components/map/mapScreenStyles';
@@ -106,11 +107,17 @@ export default function MapScreen() {
         </MapView>
 
         {/* Pill badge for raite requests */}
-        {raite.friendRaiteRequests.length > 0 && (
+        {raite.friendRaiteRequests.length > 0 && !(raitesEnabled() && raite.isRaiteActive) && (
           <TouchableOpacity accessibilityRole="button" style={styles.pillBadge} onPress={raite.openFirstRequest}>
             <Ionicons name="car-outline" size={16} color="#fff" style={{ marginRight: 6 }} />
             <Text style={styles.pillBadgeText}>1 Solicitud de raite</Text>
           </TouchableOpacity>
+        )}
+
+        {raitesEnabled() && raite.isRaiteActive && !raite.selectedRaitePlace && (
+          <View style={styles.raiteHint} pointerEvents="none" accessibilityLiveRegion="polite">
+            <Text style={styles.pillBadgeText}>Toca en el mapa a dónde vas</Text>
+          </View>
         )}
 
         {/* Loading si está cargando */}
@@ -135,7 +142,8 @@ export default function MapScreen() {
         </Text>
       </TouchableOpacity>
 
-      {/* Botón Pedir Raite */}
+      {/* «Pedir raite» se inicia en la pantalla Raites; aquí solo queda cancelar mientras se marca el destino */}
+      {(!raitesEnabled() || raite.isRaiteActive) && (
       <TouchableOpacity accessibilityRole="button"
         style={[
           styles.raiteButton,
@@ -147,6 +155,7 @@ export default function MapScreen() {
           {raite.isRaiteActive ? 'Cancelar Raite' : 'Pedir Raite'}
         </Text>
       </TouchableOpacity>
+      )}
 
       {/* --- MODALES --- */}
       <PlaceDetailModal

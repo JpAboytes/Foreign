@@ -29,6 +29,10 @@ export interface AuthActions {
   updateProfile: (data: Partial<UserService.UserProfile>) => Promise<void>;
 }
 
+/**
+ * Solo para la pantalla de entrada: cada vez que se monta lleva a Inicio (o al panel) si hay sesión.
+ * Las demás pantallas usan `useUser`.
+ */
 export function useAuth(): [AuthState, AuthActions] {
   const [state, setState] = useState<AuthState>({
     user: null,

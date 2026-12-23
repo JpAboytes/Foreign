@@ -38,14 +38,14 @@ export default function ModerationActions({
       <TouchableOpacity accessibilityRole="button"
         onPress={() => openReportMenu(targetType, targetId, reportTitle)}
         accessibilityLabel={reportTitle}
-        hitSlop={8}
+        hitSlop={12}
       >
         <Ionicons name="flag-outline" size={size} color="#ffb74d" />
       </TouchableOpacity>
       <TouchableOpacity accessibilityRole="button"
         onPress={() => confirmBlock(authorId, authorName, onBlocked)}
         accessibilityLabel="Bloquear usuario"
-        hitSlop={8}
+        hitSlop={12}
       >
         <Ionicons name="ban-outline" size={size} color="red" />
       </TouchableOpacity>
@@ -54,5 +54,5 @@ export default function ModerationActions({
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 24 },
 });
