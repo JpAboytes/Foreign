@@ -23,6 +23,9 @@ export function useMapData(userLocation: Coords | null, locationStatus: Location
 
   const [campus, setCampus] = useState<Campus | null>(null);
   const [resolvedCampusId, setResolvedCampusId] = useState<string | null>(null);
+  const [campusFailed, setCampusFailed] = useState(false);
+  const [campusAttempt, setCampusAttempt] = useState(0);
+  const opened = useRef(false);
   const [locations, setLocations] = useState<MapLocation[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [friendIds, setFriendIds] = useState<string[]>([]);
@@ -35,21 +38,30 @@ export function useMapData(userLocation: Coords | null, locationStatus: Location
     let cancelled = false;
     if (!campusId) {
       setCampus(null);
+      setCampusFailed(false);
       return;
     }
     getCampus(campusId)
-      .catch(() => null)
-      .then((result) => {
+      .then(
+        (result) => ({ result, failed: false }),
+        () => ({ result: null, failed: true })
+      )
+      .then(({ result, failed }) => {
         if (cancelled) return;
         setCampus(result);
+        setCampusFailed(failed);
         setResolvedCampusId(campusId);
       });
     return () => {
       cancelled = true;
     };
-  }, [campusId]);
+  }, [campusId, campusAttempt]);
 
-  const ready = !loadingUser && locationStatus !== 'loading' && (!campusId || resolvedCampusId === campusId);
+  // Una vez abierto ya no se cierra: el perfil se recarga al renovar la sesión y desmontaría el mapa.
+  if (!loadingUser && locationStatus !== 'loading' && (!campusId || resolvedCampusId === campusId)) {
+    opened.current = true;
+  }
+  const ready = opened.current;
   const origin = campus ?? userLocation;
   const latitude = origin?.latitude;
   const longitude = origin?.longitude;
@@ -103,12 +115,14 @@ export function useMapData(userLocation: Coords | null, locationStatus: Location
   const reload = useCallback(() => {
     setError(null);
     setIsLoading(true);
+    if (campusFailed) setCampusAttempt((n) => n + 1);
     fetchLocations();
-  }, [fetchLocations]);
+  }, [fetchLocations, campusFailed]);
 
   return {
     ready,
     campus,
+    campusFailed,
     center: origin,
     university: userProfile?.university,
     locations,

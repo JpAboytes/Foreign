@@ -109,7 +109,10 @@ export function useAddPlace(currentUserId: string | null, onSaved: () => void) {
     error,
     handleLongPress,
     toggleAddingPlace,
-    cancel: reset,
+    // Mientras guarda no se cierra: el lugar ya va en camino y se perdería el aviso si falla.
+    cancel: () => {
+      if (!saving) reset();
+    },
     save,
     pickImages,
   };

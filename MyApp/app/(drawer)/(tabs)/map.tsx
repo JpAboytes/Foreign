@@ -170,7 +170,7 @@ export default function MapScreen() {
 
         <View style={overlay.top} pointerEvents="box-none">
           <MapFilters {...filters} />
-          {!userLocation && (
+          {!userLocation && !data.campusFailed && (
             <MapNotice
               testID="map-location-notice"
               message={locationMessage}
@@ -179,6 +179,9 @@ export default function MapScreen() {
           )}
           {add.isAddingPlace && (
             <MapNotice testID="map-add-hint" message="Mantén presionado el mapa en el punto donde está el lugar." />
+          )}
+          {data.campusFailed && !data.error && (
+            <MapNotice message="No pudimos cargar tu campus." action={{ label: 'Reintentar', onPress: data.reload }} />
           )}
           {data.error && <MapNotice message={data.error} action={{ label: 'Reintentar', onPress: data.reload }} />}
           {raite.friendRaiteRequests.length > 0 && (

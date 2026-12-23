@@ -51,6 +51,17 @@ describe('useAddPlace', () => {
     expect(mockCreate).not.toHaveBeenCalled();
   });
 
+  it('no se puede cerrar mientras guarda', async () => {
+    let finish!: () => void;
+    mockCreate.mockReturnValue(new Promise<void>((resolve) => { finish = resolve; }));
+    await run(() => ref.current.updateDraft({ name: 'Tacos', category: 'other', stars: 5 }));
+    await run(() => { ref.current.save(); });
+    await run(() => ref.current.cancel());
+    expect(ref.current).toMatchObject({ formVisible: true, saving: true });
+    await run(() => finish());
+    expect(ref.current.formVisible).toBe(false);
+  });
+
   it('si falla conserva lo escrito y avisa', async () => {
     mockCreate.mockRejectedValue(new Error('red'));
     await run(() => ref.current.updateDraft({ name: 'Tacos', category: 'other', stars: 5 }));

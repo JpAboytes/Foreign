@@ -73,12 +73,12 @@ export function useUserLocation() {
 
   /** Botón «Activar»: pide permiso o, si ya no se puede pedir, abre los ajustes. */
   const request = useCallback(async () => {
-    const permission = await Location.requestForegroundPermissionsAsync();
-    if (!permission.granted && !permission.canAskAgain) {
+    const current = await Location.getForegroundPermissionsAsync();
+    if (!current.granted && !current.canAskAgain) {
       await Linking.openSettings();
       return;
     }
-    await load(permission);
+    await load(current.granted ? current : await Location.requestForegroundPermissionsAsync());
   }, [load]);
 
   return { location, status, request };

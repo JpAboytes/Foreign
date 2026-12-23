@@ -64,6 +64,22 @@ describe('useMapData', () => {
     expect(ref.current).toMatchObject({ ready: true, center: phone });
   });
 
+  it('reintentar vuelve a pedir el campus que falló', async () => {
+    mockCampus.mockRejectedValueOnce(new Error('red'));
+    await mount(null, 'denied');
+    expect(ref.current).toMatchObject({ campusFailed: true, center: null });
+    await act(async () => { ref.current.reload(); });
+    expect(ref.current).toMatchObject({ campusFailed: false, center: campus });
+    expect(mockPlaces).toHaveBeenLastCalledWith({ latitude: 32.65, longitude: -115.41 }, 30, ['me', 'f1']);
+  });
+
+  it('renovar la sesión no cierra el mapa ya abierto', async () => {
+    const tree = await mount(null, 'denied');
+    mockUser.current = { ...mockUser.current, loading: true };
+    await act(async () => { tree.update(<Harness location={null} status="denied" />); });
+    expect(ref.current.ready).toBe(true);
+  });
+
   it('expone el error y se recupera', async () => {
     mockPlaces.mockRejectedValueOnce(new Error('red'));
     await mount(null, 'denied');

@@ -26,7 +26,7 @@ beforeEach(() => {
   mockCurrent.mockReset().mockResolvedValue({ coords: { latitude: 1, longitude: 2 } });
   mockRequest.mockReset().mockResolvedValue(granted);
   mockGet.mockReset().mockResolvedValue(granted);
-  jest.spyOn(Linking, 'openSettings').mockResolvedValue();
+  jest.spyOn(Linking, 'openSettings').mockReset().mockResolvedValue();
   jest.spyOn(AppState, 'addEventListener').mockImplementation(((_event: string, callback: any) => {
     onAppState = callback;
     return { remove: jest.fn() };
@@ -51,8 +51,18 @@ describe('useUserLocation', () => {
     expect(ref.current.status).toBe('unavailable');
   });
 
+  it('decir que no otra vez no saca de la app', async () => {
+    mockRequest.mockResolvedValue({ granted: false, canAskAgain: false });
+    mockGet.mockResolvedValue({ granted: false, canAskAgain: true });
+    await mount();
+    await act(async () => { await ref.current.request(); });
+    expect(Linking.openSettings).not.toHaveBeenCalled();
+    expect(ref.current.status).toBe('denied');
+  });
+
   it('«Activar» abre los ajustes si ya no se puede preguntar, y al volver con permiso se ubica', async () => {
     mockRequest.mockResolvedValue({ granted: false, canAskAgain: false });
+    mockGet.mockResolvedValueOnce({ granted: false, canAskAgain: false });
     await mount();
     await act(async () => { await ref.current.request(); });
     expect(Linking.openSettings).toHaveBeenCalled();
