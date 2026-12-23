@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { INTERESTS, capitalize, normalizeText } from '../../utils/profileOptions';
+import { INTERESTS, canonicalInterests, capitalize } from '../../utils/profileOptions';
 
 interface Props {
   selected: string[];
@@ -8,13 +8,9 @@ interface Props {
   testIDPrefix?: string;
 }
 
-// Hay perfiles con «Deportes» y con «deportes»: se tratan como el mismo interés.
-const canonical = (interest: string): string =>
-  INTERESTS.find((item) => normalizeText(item) === normalizeText(interest)) ?? interest;
-
 /** Intereses como botones; conserva los que el perfil ya tenga aunque no estén en la lista. */
 export default function InterestChips({ selected: value, onChange, testIDPrefix = 'interest' }: Props) {
-  const selected = [...new Set(value.map(canonical))];
+  const selected = canonicalInterests(value);
   const options = [...INTERESTS, ...selected.filter((interest) => !INTERESTS.includes(interest))];
 
   return (
