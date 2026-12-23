@@ -21,6 +21,10 @@ calificaciones) no llegue a quien no es amigo ni entre usuarios con bloqueo.
 base, quién ve cada anuncio (bloqueos, cuentas anónimas, vencidos, ocultos), privacidad de los hábitos, los niveles de
 `roommate_match`, fotos privadas y ocultar al tercer reporte.
 
+`supabase/tests/database/verificacion_universidad.test.sql` prueba `20261223000029_verificacion_universidad.sql`: qué correos
+se aceptan, el código (vencimiento, intentos y límite de envíos), que un correo sirva para una sola cuenta y que nadie
+lea la verificación ajena ni escriba la propia. No cubre la Edge Function `send-university-code`, que manda el correo.
+
 ## Seed
 
 `supabase/seed.sql` (solo local/CI) crea los usuarios de Maestro `e2e.usuario@foreign.test` y `e2e.amigo@foreign.test`
