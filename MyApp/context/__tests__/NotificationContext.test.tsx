@@ -20,7 +20,6 @@ jest.mock('../../services/pushService', () => ({
 }));
 jest.mock('../../services/notificationService', () => ({
   getNotifications: (...a: any[]) => mockGet(...a),
-  createNotification: jest.fn(),
   markAllNotificationsRead: jest.fn(),
   markNotificationRead: jest.fn(),
   subscribeToNotifications: () => () => {},
