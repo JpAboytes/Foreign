@@ -1,6 +1,7 @@
 import * as Sentry from '@sentry/react-native';
 
 import { ObjectionableContentError, isServerObjectionableContentError } from '../utils/contentFilter';
+import { scrubEvent, scrubValue } from '../utils/scrubUrls';
 
 /**
  * Monitoreo de errores (Sentry). Único módulo que importa el SDK: las pantallas y hooks usan
@@ -11,6 +12,15 @@ const getDsn = (): string | undefined => process.env.EXPO_PUBLIC_SENTRY_DSN?.tri
 
 let initialized = false;
 
+/** Si la limpieza falla, el dato se descarta: nunca se envía sin filtrar. */
+function scrubOrDrop<T extends object>(data: T, scrub: (value: T) => T): T | null {
+  try {
+    return scrub(data);
+  } catch {
+    return null;
+  }
+}
+
 export function initMonitoring(): void {
   const dsn = getDsn();
   if (!dsn || initialized) return;
@@ -19,6 +29,16 @@ export function initMonitoring(): void {
     environment: process.env.EXPO_PUBLIC_APP_ENV || (__DEV__ ? 'development' : 'production'),
     sendDefaultPii: false,
     tracesSampleRate: 0.1,
+    // Limpieza de URLs, tokens y claves en todo lo que sale desde JS. Los crashes nativos no pasan
+    // por estos hooks: por eso se apagan los breadcrumbs de red del SDK de iOS, que llevan la query
+    // (los de JS ya se sincronizan limpios con el SDK nativo).
+    enableNetworkBreadcrumbs: false,
+    beforeBreadcrumb: (breadcrumb) => scrubOrDrop(breadcrumb, scrubValue),
+    beforeSend: (event) => scrubOrDrop(event, scrubEvent),
+    beforeSendTransaction: (event) => scrubOrDrop(event, scrubEvent),
+    // Cubre los spans que se envían fuera de una transacción. Aquí el SDK no permite descartar el
+    // span, así que ante un fallo se manda sin descripción ni atributos.
+    beforeSendSpan: (span) => scrubOrDrop(span, scrubValue) ?? { ...span, description: undefined, data: {} },
     // En desarrollo solo se activa si hay DSN (ya validado arriba).
     enabled: true,
   });
@@ -55,5 +75,8 @@ export function logWarning(message: string, context?: Record<string, unknown>): 
 /** Envuelve el componente raíz con Sentry; sin DSN devuelve el componente tal cual. */
 export function wrapRoot<T extends React.ComponentType<any>>(component: T): T {
   if (!getDsn()) return component;
-  return Sentry.wrap(component) as unknown as T;
+  // Los toques dejan un breadcrumb: sin el texto de los hijos, que puede ser un mensaje o un nombre.
+  return Sentry.wrap(component, {
+    touchEventBoundaryProps: { extractTextFromChildren: false },
+  }) as unknown as T;
 }
