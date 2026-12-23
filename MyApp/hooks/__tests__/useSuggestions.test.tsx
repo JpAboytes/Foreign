@@ -53,6 +53,13 @@ describe('useSuggestions', () => {
     expect(ref.current.requests).toEqual({ p1: 'sent', p2: 'sent' });
   });
 
+  it('si la base vuelve a sugerir a alguien, se le puede agregar otra vez', async () => {
+    await mount();
+    await act(async () => { await ref.current.add('p1'); });
+    await act(async () => { await ref.current.refresh(); });
+    expect(ref.current.requests).toEqual({});
+  });
+
   it('si falla el envío avisa y permite reintentar', async () => {
     mockSend.mockRejectedValueOnce(new Error('red'));
     await mount();

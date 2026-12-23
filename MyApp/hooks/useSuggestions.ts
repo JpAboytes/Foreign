@@ -27,6 +27,13 @@ export function useSuggestions(limit?: number) {
       const result = await getSuggestions(limit);
       if (request !== lastRequest.current) return;
       setSuggestions(result);
+      // La base no sugiere a quien ya tiene solicitud: si vuelve a salir, la rechazaron o se retiró.
+      setRequests((prev) => {
+        const listed = new Set(result.map((person) => person.id));
+        return Object.fromEntries(
+          Object.entries(prev).filter(([id, status]) => status === 'sending' || !listed.has(id))
+        );
+      });
       setError(null);
     } catch {
       if (request !== lastRequest.current) return;
