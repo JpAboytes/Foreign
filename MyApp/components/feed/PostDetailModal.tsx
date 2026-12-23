@@ -18,6 +18,7 @@ import { Post } from '../../services/postService';
 import { Comment } from '../../services/commentService';
 import { useRouter } from 'expo-router';
 import ModerationActions from '../moderation/ModerationActions';
+import { colors } from '../../theme';
 
 interface PostDetailModalProps {
   post: Post | null;
@@ -177,6 +178,8 @@ export default function PostDetailModal({
                         reportTitle="Reportar comentario"
                         onBlocked={onAuthorBlocked}
                         size={18}
+                        compact
+                        color={colors.onLight}
                         style={{ gap: 10 }}
                       />
                     )}

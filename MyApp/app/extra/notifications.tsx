@@ -1,250 +1,21 @@
 import React, { useState } from 'react';
-import { 
-  View, Text, StyleSheet, TouchableOpacity, 
-  ActivityIndicator, RefreshControl, ScrollView 
-} from 'react-native';
-import { Image } from 'expo-image';
+import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
-import { useNotifications } from '../../context/NotificationContext';
 import * as Haptics from 'expo-haptics';
+import { useNotifications } from '../../context/NotificationContext';
 import MaxWidthContainer from '../../components/MaxWidthContainer';
 import ErrorState from '../../components/common/ErrorState';
 import EmptyState from '../../components/common/EmptyState';
-
-// Define los tipos de notificación para TypeScript
-interface MessageNotification {
-  chatId: string;
-  userId: string;
-  userName: string;
-  userPhoto?: string;
-  lastMessage: string;
-  unreadCount: number;
-  timestamp: number;
-  type: 'message';
-}
-
-interface SystemNotification {
-  id: string;
-  fromUserName: string;
-  fromUserPhoto?: string;
-  contentId: string;
-  contentText?: string;
-  timestamp: number;
-  read: boolean;
-  type: string;
-}
-
-// Funciones para verificar tipos
-const isMessageNotification = (item: any): item is MessageNotification => {
-  return item.type === 'message';
-};
-
-const isSystemNotification = (item: any): item is SystemNotification => {
-  return item.type !== 'message';
-};
-
-const defaultUserImage = require('../../assets/images/img7.jpg');
+import NotificationRow from '../../components/notifications/NotificationRow';
+import Button from '../../components/ui/Button';
+import CardListSkeleton from '../../components/ui/CardListSkeleton';
+import { colors, spacing } from '../../theme';
 
 export default function NotificationsScreen() {
   const router = useRouter();
   const { notifications, messageNotifications, hasUnread, loading: notificationsLoading, error, reload, markAllAsRead, fetchNotifications, markAsRead } = useNotifications();
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-
-  // Agregar esta función para renderizar los avatares
-  const renderAvatar = (item: MessageNotification | SystemNotification) => {
-    if (isMessageNotification(item)) {
-      return item.userPhoto && (item.userPhoto.startsWith('http') || item.userPhoto.startsWith('data:')) 
-        ? { uri: item.userPhoto } 
-        : defaultUserImage;
-    } 
-    else {
-      return item.fromUserPhoto && (item.fromUserPhoto.startsWith('http') || item.fromUserPhoto.startsWith('data:')) 
-        ? { uri: item.fromUserPhoto } 
-        : defaultUserImage;
-    }
-  };
-
-  // Agregar esta función para renderizar los iconos de notificaciones
-  const renderNotificationIcon = (item: any) => {
-    if (item.type === 'message') {
-      return <Ionicons name="chatbubble" size={20} color="#bb86fc" />;
-    } 
-    else if (item.type.endsWith('_like')) {
-      return <Ionicons name="heart" size={20} color="#ff6b6b" />;
-    }
-    else if (item.type.endsWith('_comment')) {
-      return <Ionicons name="chatbox" size={20} color="#4dabf7" />;
-    }
-    else if (item.type === 'raite_request') {
-      return <Ionicons name="car" size={20} color="#4dabf7" />;
-    }
-    else if (item.type === 'report_created') {
-      return <Ionicons name="flag" size={20} color="#ff6b6b" />;
-    }
-    
-    return <Ionicons name="notifications" size={20} color="#bb86fc" />;
-  };
-
-  // Cambiar la función renderNotificationTitle
-  const renderNotificationTitle = (item: any) => {
-    // Si hay senders, usar esos datos
-    if (item.senders && item.senders.length > 0) {
-      const mainUser = item.senders[0];
-      const otherCount = item.senders.length - 1;
-      
-      switch (item.type) {
-        case 'post_like':
-          return (
-            <Text style={styles.notificationTitle}>
-              <Text style={styles.boldText}>{mainUser.name}</Text>
-              <Text>{otherCount > 0 ? ` y ${otherCount} más` : ''} {otherCount > 0 ? 'han dado' : 'ha dado'} like a tu publicación</Text>
-            </Text>
-          );
-        
-        case 'post_comment':
-          return (
-            <Text style={styles.notificationTitle}>
-              <Text style={styles.boldText}>{mainUser.name}</Text>
-              <Text>{otherCount > 0 ? ` y ${otherCount} más` : ''} {otherCount > 0 ? 'han comentado' : 'ha comentado'} en tu publicación</Text>
-            </Text>
-          );
-
-        case 'forum_question_like':
-          return (
-            <Text style={styles.notificationTitle}>
-              <Text style={styles.boldText}>{mainUser.name}</Text>
-              <Text>{otherCount > 0 ? ` y ${otherCount} más` : ''} {otherCount > 0 ? 'han dado' : 'ha dado'} like a tu pregunta</Text>
-            </Text>
-          );
-        
-        case 'forum_question_comment':
-          return (
-            <Text style={styles.notificationTitle}>
-              <Text style={styles.boldText}>{mainUser.name}</Text>
-              <Text>{otherCount > 0 ? ` y ${otherCount} más` : ''} {otherCount > 0 ? 'han respondido' : 'ha respondido'} a tu pregunta</Text>
-            </Text>
-          );
-        
-        case 'forum_answer_like':
-          return (
-            <Text style={styles.notificationTitle}>
-              <Text style={styles.boldText}>{mainUser.name}</Text>
-              <Text>{otherCount > 0 ? ` y ${otherCount} más` : ''} {otherCount > 0 ? 'han dado' : 'ha dado'} like a tu respuesta</Text>
-            </Text>
-          );
-        
-        case 'forum_answer_comment':
-          return (
-            <Text style={styles.notificationTitle}>
-              <Text style={styles.boldText}>{mainUser.name}</Text>
-              <Text>{otherCount > 0 ? ` y ${otherCount} más` : ''} {otherCount > 0 ? 'han comentado' : 'ha comentado'} en una respuesta en tu post</Text>
-            </Text>
-          );
-        
-        case 'raite_request':
-          return (
-            <Text style={styles.notificationTitle}>
-              <Text style={styles.boldText}>{mainUser.name}</Text>
-              <Text> te ha solicitado un raite</Text>
-            </Text>
-          );
-        
-        default:
-          return <Text style={styles.notificationTitle}>Nueva notificación</Text>;
-      }
-    }
-    
-    // Código existente para notificaciones sin senders
-    const userName = item.fromUserName || item.userName || 'Usuario';
-    
-    switch (item.type) {
-      case 'report_created':
-        return <Text style={styles.notificationTitle}>Nuevo reporte por revisar</Text>;
-
-      case 'message':
-        return (
-          <Text style={styles.notificationTitle}>
-            <Text style={styles.boldText}>{userName}</Text>
-            <Text> te ha enviado {item.unreadCount > 1 ? `${item.unreadCount} mensajes` : 'un mensaje'}</Text>
-          </Text>
-        );
-      
-      case 'post_like':
-        return (
-          <Text style={styles.notificationTitle}>
-            <Text style={styles.boldText}>{userName}</Text>
-            <Text>{item.count > 1 ? ` y ${item.count - 1} más` : ''} {item.count > 1 ? 'han dado' : 'ha dado'} like a tu publicación</Text>
-          </Text>
-        );
-      
-      case 'post_comment':
-        return (
-          <Text style={styles.notificationTitle}>
-            <Text style={styles.boldText}>{userName}</Text>
-            <Text>{item.count > 1 ? ` y ${item.count - 1} más` : ''} {item.count > 1 ? 'han comentado' : 'ha comentado'} en tu publicación</Text>
-          </Text>
-        );
-      
-      case 'forum_question_like':
-        return (
-          <Text style={styles.notificationTitle}>
-            <Text style={styles.boldText}>{userName}</Text>
-            <Text>{item.count > 1 ? ` y ${item.count - 1} más` : ''} {item.count > 1 ? 'han dado' : 'ha dado'} like a tu pregunta</Text>
-          </Text>
-        );
-      
-      case 'forum_question_comment':
-        return (
-          <Text style={styles.notificationTitle}>
-            <Text style={styles.boldText}>{userName}</Text>
-            <Text>{item.count > 1 ? ` y ${item.count - 1} más` : ''} {item.count > 1 ? 'han respondido' : 'ha respondido'} a tu pregunta</Text>
-          </Text>
-        );
-      
-      case 'forum_answer_like':
-        return (
-          <Text style={styles.notificationTitle}>
-            <Text style={styles.boldText}>{userName}</Text>
-            <Text>{item.count > 1 ? ` y ${item.count - 1} más` : ''} {item.count > 1 ? 'han dado' : 'ha dado'} like a tu respuesta</Text>
-          </Text>
-        );
-      
-      case 'forum_answer_comment':
-        return (
-          <Text style={styles.notificationTitle}>
-            <Text style={styles.boldText}>{userName}</Text>
-            <Text>{item.count > 1 ? ` y ${item.count - 1} más` : ''} {item.count > 1 ? 'han comentado' : 'ha comentado'} en una respuesta en tu post</Text>
-          </Text>
-        );
-      
-      case 'raite_request':
-        return (
-          <Text style={styles.notificationTitle}>
-            <Text style={styles.boldText}>{userName}</Text>
-            <Text> te ha solicitado un raite</Text>
-          </Text>
-        );
-      
-      default:
-        return <Text style={styles.notificationTitle}>Nueva notificación</Text>;
-    }
-  };
-
-  // Agregar esta función para renderizar el contenido de las notificaciones
-  const renderNotificationContent = (item: any) => {
-    if (item.type === 'message') {
-      return <Text style={styles.notificationText}>Abre el chat para ver el mensaje.</Text>;
-    } else if (item.type.startsWith('post_')) {
-      return <Text style={styles.notificationText}>Tu publicación ha recibido una interacción.</Text>;
-    } else if (item.type.startsWith('forum_')) {
-      return <Text style={styles.notificationText}>Tu pregunta ha recibido una respuesta.</Text>;
-    } else if (item.type === 'raite_request' || item.type === 'report_created') {
-      return <Text style={styles.notificationText}>{item.contentText}</Text>;
-    }
-    return null;
-  };
 
   // Combinar notificaciones y mensajes no leídos
   const allNotifications = [...messageNotifications.map(msg => ({
@@ -322,184 +93,60 @@ export default function NotificationsScreen() {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
   };
 
-  // Resto del renderizado con ScrollView y RefreshControl
+  const renderContent = () => {
+    if (notificationsLoading && !refreshing && allNotifications.length === 0) {
+      return <CardListSkeleton testID="notifications-loading" label="Cargando notificaciones" height={104} />;
+    }
+    if (error && allNotifications.length === 0) {
+      return (
+        <View style={styles.container} testID="notifications-error">
+          <ErrorState message={error} onRetry={reload} />
+        </View>
+      );
+    }
+    return (
+      <FlatList
+        data={allNotifications}
+        keyExtractor={(item: any) => (item.type === 'message' ? `message-${item.chatId}` : `notification-${item.id}`)}
+        contentContainerStyle={styles.list}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            colors={[colors.primary]}
+            tintColor={colors.primary}
+          />
+        }
+        renderItem={({ item }) => <NotificationRow item={item} onPress={() => handleNotificationPress(item)} />}
+        ListEmptyComponent={
+          <EmptyState testID="notifications-empty" icon="notifications-outline" message="No tienes notificaciones." />
+        }
+      />
+    );
+  };
+
   return (
     <View style={styles.container}>
-      <MaxWidthContainer style={{maxWidth: 800}}>
-        <View style={styles.header}>
-          <Text style={styles.headerTitle}>Notificaciones</Text>
-          {hasUnread && (
-            <TouchableOpacity accessibilityRole="button" 
-              style={styles.markAllButton}
+      <MaxWidthContainer>
+        {hasUnread && (
+          <View style={styles.actions}>
+            <Button
+              title="Marcar todo como leído"
+              variant="secondary"
+              icon="checkmark-done"
+              loading={loading}
               onPress={handleMarkAllAsRead}
-              disabled={loading}
-            >
-              {loading ? (
-                <ActivityIndicator size="small" color="#bb86fc" />
-              ) : (
-                <Text style={styles.markAllText}>Marcar todo como leído</Text>
-              )}
-            </TouchableOpacity>
-          )}
-        </View>
-        
-        {notificationsLoading && !refreshing && allNotifications.length === 0 ? (
-          <View style={styles.centered} testID="notifications-loading">
-            <ActivityIndicator size="large" color="#bb86fc" />
-          </View>
-        ) : error && allNotifications.length === 0 ? (
-          <View style={styles.centered} testID="notifications-error">
-            <ErrorState message={error} onRetry={reload} />
-          </View>
-        ) : (
-        <ScrollView
-          refreshControl={
-            <RefreshControl 
-              refreshing={refreshing} 
-              onRefresh={onRefresh} 
-              colors={["#bb86fc"]}
-              tintColor="#bb86fc"
             />
-          }
-          contentContainerStyle={styles.scrollContent}
-        >
-          {allNotifications.length > 0 ? (
-            allNotifications.map((item, index) => (
-            <TouchableOpacity accessibilityRole="button" 
-                key={isMessageNotification(item) ? `message-${item.chatId}-${index}` : `notification-${item.id}-${index}`}
-              style={[
-                styles.notificationItem, 
-                (item.type === 'message' || !item.read) ? styles.unreadItem : null
-              ]} 
-              onPress={() => handleNotificationPress(item)}
-            >
-              <View style={styles.avatarContainer}>
-                <Image cachePolicy="memory-disk" transition={200} 
-                    source={renderAvatar(item)} 
-                  style={styles.avatar} 
-                />
-                <View style={styles.iconOverlay}>
-                  {renderNotificationIcon(item)}
-                </View>
-              </View>
-              
-              <View style={styles.notificationContent}>
-                {renderNotificationTitle(item)}
-                {renderNotificationContent(item)}
-                <Text style={styles.notificationTime}>
-                  {new Date(item.timestamp).toLocaleString()}
-                </Text>
-              </View>
-              
-              {(item.type === 'message' || !item.read) && (
-                <View style={styles.unreadIndicator} />
-              )}
-            </TouchableOpacity>
-            ))
-          ) : (
-            <EmptyState
-              testID="notifications-empty"
-              icon="notifications-outline"
-              message="No tienes notificaciones."
-            />
-          )}
-        </ScrollView>
+          </View>
         )}
+        {renderContent()}
       </MaxWidthContainer>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#121212',
-  },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: '#333',
-  },
-  headerTitle: {
-    color: '#fff',
-    fontSize: 20,
-    fontWeight: 'bold',
-  },
-  markAllButton: {
-    padding: 8,
-  },
-  markAllText: {
-    color: '#bb86fc',
-    fontSize: 14,
-  },
-  scrollContent: {
-    paddingBottom: 24,
-  },
-  notificationItem: {
-    flexDirection: 'row',
-    padding: 16,
-    borderBottomWidth: 0.5,
-    borderBottomColor: '#333',
-    backgroundColor: '#1e1e1e',
-  },
-  unreadItem: {
-    backgroundColor: '#2a1a3a',
-  },
-  avatarContainer: {
-    position: 'relative',
-    marginRight: 12,
-  },
-  avatar: {
-    width: 50,
-    height: 50,
-    borderRadius: 25,
-  },
-  iconOverlay: {
-    position: 'absolute',
-    bottom: -5,
-    right: -5,
-    backgroundColor: '#1e1e1e',
-    borderRadius: 12,
-    padding: 2,
-    borderWidth: 2,
-    borderColor: '#1e1e1e',
-  },
-  notificationContent: {
-    flex: 1,
-  },
-  notificationTitle: {
-    color: '#fff',
-    fontSize: 15,
-    marginBottom: 4,
-  },
-  boldText: {
-    fontWeight: 'bold',
-  },
-  notificationText: {
-    color: '#ccc',
-    fontSize: 14,
-    marginBottom: 4,
-  },
-  notificationTime: {
-    color: '#888',
-    fontSize: 12,
-  },
-  unreadIndicator: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    backgroundColor: '#bb86fc',
-    alignSelf: 'center',
-    marginLeft: 8,
-  },
-  centered: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingTop: 100,
-  },
+  container: { flex: 1, backgroundColor: colors.background },
+  actions: { alignItems: 'flex-end', paddingHorizontal: spacing.lg, paddingVertical: spacing.sm },
+  list: { gap: spacing.sm, paddingHorizontal: spacing.lg, paddingTop: spacing.xs, paddingBottom: spacing.xxl },
 });

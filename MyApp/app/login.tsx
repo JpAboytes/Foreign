@@ -1,19 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  View, 
-  Text, 
-  TouchableOpacity, 
-  StyleSheet, 
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView } from 'react-native';
-import { Image } from 'expo-image';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import * as Google from 'expo-auth-session/providers/google';
-import { Ionicons } from '@expo/vector-icons';
-import MaxWidthContainer from '../components/MaxWidthContainer';
 import LoginForm from '../components/auth/LoginForm';
 import SignupForm from '../components/auth/SignupForm';
 import TermsGate from '../components/auth/TermsGate';
@@ -22,11 +11,22 @@ import { useAuth } from '../hooks/useAuth';
 import { UserProfile } from '../services/userService';
 
 import { logError } from '../services/monitoring';
+import AppText from '../components/ui/AppText';
+import Photo from '../components/ui/Photo';
+import RouteLine from '../components/ui/RouteLine';
+import Segmented from '../components/ui/Segmented';
+import { colors, spacing } from '../theme';
+
+const TABS = [
+  { value: 'login', label: 'Iniciar sesión', testID: 'auth-tab-login' },
+  { value: 'signup', label: 'Registrarme', testID: 'auth-tab-signup' },
+] as const;
+
 // Cierra el flujo OAuth cuando regresas a la app
 WebBrowser.maybeCompleteAuthSession();
 
 export default function LoginScreen() {
-  const [activeTab, setActiveTab] = useState('login'); // 'login' o 'signup'
+  const [activeTab, setActiveTab] = useState<'login' | 'signup'>('login');
   const [authState, authActions] = useAuth();
   const router = useRouter();
   
@@ -92,58 +92,43 @@ export default function LoginScreen() {
 
   if (authState.isLoading && !needsTerms) {
     return (
-      <View style={styles.loaderContainer}>
-        <ActivityIndicator size="large" color="#bb86fc" />
-        <Text style={styles.loaderText}>Cargando...</Text>
+      <View style={styles.loading}>
+        <ActivityIndicator size="large" color={colors.primary} />
+        <AppText>Cargando...</AppText>
       </View>
     );
   }
-  
+
   return (
-    <KeyboardAvoidingView 
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      style={styles.container}
-    >
-      <MaxWidthContainer style={styles.maxWidthContainer}>
-        <ScrollView contentContainerStyle={styles.scrollContent}>
-          <View style={styles.contentWrapper}>
-            <View style={styles.logoContainer}>
-              <Image cachePolicy="memory-disk" transition={200} source={require('../assets/images/logo.png.jpeg')} style={styles.logo} />
-              <Text style={styles.appName}>Foreign</Text>
+    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.container}>
+      <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+        <Photo source={require('../assets/images/img4.jpg')} shade rounded="none" style={styles.photo}>
+          <View style={styles.welcome}>
+            <AppText variant="display" accessibilityRole="header">
+              Foreign
+            </AppText>
+            <AppText>Lejos de casa, cerca de los tuyos</AppText>
+            {/* Ruta de adorno: no es información de la persona. */}
+            <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+              <RouteLine from="Sonora" to="Mexicali" color={colors.text} />
             </View>
-            
-            <View style={styles.formCard}>
-              {needsTerms ? (
-                <TermsGate
-                  isLoading={authState.isLoading}
-                  onAccept={authActions.acceptTerms}
-                  onDecline={authActions.logout}
-                />
-              ) : (
-              <>
-              <View style={styles.tabContainer}>
-                <TouchableOpacity accessibilityRole="button" 
-                  testID="auth-tab-login"
-                  style={[styles.tab, activeTab === 'login' && styles.activeTab]}
-                  onPress={() => setActiveTab('login')}
-                >
-                  <Text style={[styles.tabText, activeTab === 'login' && styles.activeTabText]}>
-                    Iniciar Sesión
-                  </Text>
-                </TouchableOpacity>
-                <TouchableOpacity accessibilityRole="button" 
-                  testID="auth-tab-signup"
-                  style={[styles.tab, activeTab === 'signup' && styles.activeTab]}
-                  onPress={() => setActiveTab('signup')}
-                >
-                  <Text style={[styles.tabText, activeTab === 'signup' && styles.activeTabText]}>
-                    Registrarse
-                  </Text>
-                </TouchableOpacity>
+          </View>
+        </Photo>
+        <View style={styles.form}>
+          {needsTerms ? (
+            <TermsGate
+              isLoading={authState.isLoading}
+              onAccept={authActions.acceptTerms}
+              onDecline={authActions.logout}
+            />
+          ) : (
+            <>
+              <View style={styles.tabs}>
+                <Segmented options={TABS} value={activeTab} onChange={setActiveTab} />
               </View>
 
               {activeTab === 'login' ? (
-                <LoginForm 
+                <LoginForm
                   onLogin={handleEmailLogin}
                   onGoogleLogin={handleGoogleLogin}
                   onAppleLogin={handleAppleLogin}
@@ -153,7 +138,7 @@ export default function LoginScreen() {
                   onResetPassword={resetPassword}
                 />
               ) : (
-                <SignupForm 
+                <SignupForm
                   onSignup={handleSignup}
                   onGoogleSignup={handleGoogleLogin}
                   onAppleSignup={handleAppleLogin}
@@ -162,93 +147,33 @@ export default function LoginScreen() {
                   appleEnabled={appleEnabled}
                 />
               )}
-              </>
-              )}
-            </View>
-          </View>
-        </ScrollView>
-      </MaxWidthContainer>
+            </>
+          )}
+        </View>
+      </ScrollView>
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { 
-    flex: 1, 
-    backgroundColor: '#121212',
-  },
-  maxWidthContainer: {
-    backgroundColor: '#121212',
-  },
-  scrollContent: {
-  flexGrow: 1,
-  ...(Platform.OS === 'web' ? { minHeight: 600 } : {}), // número en vez de string
-},
-  contentWrapper: {
+  container: { flex: 1, backgroundColor: colors.background },
+  loading: {
     flex: 1,
-    padding: 20,
+    alignItems: 'center',
     justifyContent: 'center',
+    gap: spacing.md,
+    backgroundColor: colors.background,
   },
-  loaderContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: '#121212',
+  scroll: { flexGrow: 1 },
+  photo: { minHeight: 300, justifyContent: 'flex-end' },
+  welcome: {
+    width: '100%',
+    maxWidth: 600,
+    alignSelf: 'center',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.xl,
+    paddingBottom: spacing.lg,
   },
-  loaderText: {
-    marginTop: 10,
-    color: '#fff',
-    fontSize: 16,
-  },
-  logoContainer: {
-    alignItems: 'center',
-    marginBottom: 30,
-  },
-  logo: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    marginBottom: 10,
-  },
-  appName: {
-    fontSize: 28,
-    fontWeight: 'bold',
-    color: '#bb86fc',
-  },
-  formCard: {
-    backgroundColor: '#1e1e1e',
-    borderRadius: 12,
-    overflow: 'hidden',
-    shadowColor: '#000',
-    shadowOffset: {
-      width: 0,
-      height: 3,
-    },
-    shadowOpacity: 0.27,
-    shadowRadius: 4.65,
-    elevation: 6,
-    margin: Platform.OS === 'web' ? 20 : 0,
-  },
-  tabContainer: {
-    flexDirection: 'row',
-    borderBottomWidth: 1,
-    borderBottomColor: '#333',
-  },
-  tab: {
-    flex: 1,
-    paddingVertical: 15,
-    alignItems: 'center',
-  },
-  activeTab: {
-    borderBottomWidth: 2,
-    borderBottomColor: '#bb86fc',
-  },
-  tabText: {
-    color: '#888',
-    fontSize: 16,
-  },
-  activeTabText: {
-    color: '#bb86fc',
-    fontWeight: 'bold',
-  },
+  form: { width: '100%', maxWidth: 600, alignSelf: 'center', paddingBottom: spacing.xxl },
+  tabs: { paddingHorizontal: spacing.lg, paddingTop: spacing.lg },
 });
