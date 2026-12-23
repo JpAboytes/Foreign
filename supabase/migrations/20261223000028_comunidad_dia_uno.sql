@@ -91,6 +91,24 @@ create trigger profiles_sync_university
   before insert or update of campus_id, university on public.profiles
   for each row execute function private.sync_profile_university();
 
+-- Corregir las siglas de un campus corrige también los perfiles que lo eligieron.
+create function private.sync_campus_short_name()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  update public.profiles set university = new.short_name where campus_id = new.id;
+  return null;
+end;
+$$;
+revoke all on function private.sync_campus_short_name() from public, anon, authenticated;
+create trigger campuses_sync_short_name
+  after update of short_name on public.campuses
+  for each row when (old.short_name is distinct from new.short_name)
+  execute function private.sync_campus_short_name();
+
 -- Igual que en 20261206000024, más campus_id y origin_state.
 create or replace function public.handle_new_user()
 returns trigger
@@ -159,9 +177,16 @@ revoke all on function public.handle_new_user() from public, anon, authenticated
 -- ---------------------------------------------------------------------------
 -- map_locations: comunidad o solo amigos
 -- ---------------------------------------------------------------------------
+-- Los lugares que ya existan se guardaron cuando el mapa solo los mostraba a amigos: se quedan así.
 alter table public.map_locations
-  add column visibility text not null default 'community' check (visibility in ('community', 'friends'));
+  add column visibility text not null default 'friends' check (visibility in ('community', 'friends'));
+alter table public.map_locations alter column visibility set default 'community';
 create index map_locations_lat_lng_idx on public.map_locations (latitude, longitude);
+
+-- La amistad ahora da acceso a lugares privados. Sin esto, quien recibe una solicitud podía cambiar
+-- requester_id al aceptarla y hacerse «amigo» de cualquiera. La app solo actualiza status.
+revoke update on public.friendships from anon, authenticated;
+grant update (status) on public.friendships to authenticated;
 
 drop policy "map_locations_select" on public.map_locations;
 create policy "map_locations_select" on public.map_locations for select to authenticated
@@ -197,6 +222,7 @@ create policy "map_location_ratings_insert_own" on public.map_location_ratings f
 -- suggest_people: «Foráneos como tú»
 -- ---------------------------------------------------------------------------
 -- Puntos: mismo campus 3, mismo estado de origen 2, cada interés en común 1 (máximo 3). Mínimo 1.
+-- «Extranjero» no suma: dos personas pueden venir de países distintos.
 -- Security invoker: respeta RLS; los bloqueos en ambas direcciones salen de private.is_blocked_pair.
 create function public.suggest_people(p_limit integer default 20)
 returns table (
@@ -224,7 +250,7 @@ as $$
     select
       p.id, p.name, p.photo_url, p.university, p.origin_state, p.created_at,
       coalesce(p.campus_id = me.campus_id, false) as same_campus,
-      coalesce(p.origin_state = me.origin_state, false) as same_state,
+      coalesce(p.origin_state = me.origin_state and p.origin_state <> 'Extranjero', false) as same_state,
       array(
         select i from unnest(p.interests) as i
         intersect

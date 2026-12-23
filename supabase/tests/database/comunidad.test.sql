@@ -3,7 +3,7 @@
 --   discoverable=false; F amigo; G solicitud pendiente; H bloqueó a A; J bloqueado por A; K sin nada en común; Z admin.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(38);
+select plan(47);
 
 create function public.__uid(l text) returns uuid language sql immutable as
   $$select (repeat(l, 8) || '-0000-4000-8000-000000000028')::uuid$$;
@@ -29,6 +29,8 @@ from (values
   ('3', '{"name":"Juli","campus_id":"c0000000-0000-4000-8000-000000000001"}'),
   ('4', '{"name":"Kike","campus_id":"no-es-uuid","origin_state":"Narnia"}'),
   ('5', '{"name":"Zoe","campus_id":"c0000000-0000-4000-8000-000000000002"}'),
+  ('7', '{"name":"Ext1","origin_state":"Extranjero"}'),
+  ('8', '{"name":"Ext2","origin_state":"Extranjero"}'),
   ('6', '{"name":"Todos","interests":["zz1","zz2","zz3","zz4"]}')
 ) as t(l, meta);
 insert into public.user_roles (user_id, role) values (public.__uid('5'), 'admin');
@@ -132,6 +134,37 @@ select is((select count(*) from public.map_locations where created_by = public._
 select public.__as('5');
 select is((select count(*) from public.map_locations where created_by = public.__uid('a'))::int, 2, 'el admin ve todo para moderar');
 
+-- Falsificar una amistad: el usuario 6 recibe una solicitud de otra cuenta suya y al aceptarla intenta poner a A como solicitante.
 reset role;
+insert into public.friendships (id, requester_id, addressee_id, status) values
+  ('f0000000-0000-4000-8000-000000000001', public.__uid('4'), public.__uid('6'), 'pending');
+set local role authenticated;
+select public.__as('6');
+select throws_ok($$update public.friendships set requester_id = public.__uid('a'), status = 'accepted'
+  where id = 'f0000000-0000-4000-8000-000000000001'$$, '42501', null, 'al aceptar no se puede cambiar quién envió la solicitud');
+select is((select count(*) from public.map_locations where created_by = public.__uid('a'))::int, 1, 'y no gana acceso a lugares privados');
+select lives_ok($$update public.friendships set status = 'accepted' where id = 'f0000000-0000-4000-8000-000000000001'$$,
+  'aceptar una solicitud sigue funcionando');
+select is((select status from public.friendships where id = 'f0000000-0000-4000-8000-000000000001'), 'accepted', 'la solicitud quedó aceptada');
+
+-- Cambiar la visibilidad y salir de sugerencias desde la propia sesión
+update public.map_locations set visibility = 'friends' where id = '50000000-0000-4000-8000-000000000281';
+select public.__as('a');
+select is((select visibility from public.map_locations where id = '50000000-0000-4000-8000-000000000281'), 'community',
+  'un ajeno no cambia la visibilidad');
+update public.map_locations set visibility = 'friends' where id = '50000000-0000-4000-8000-000000000281';
+select is((select visibility from public.map_locations where id = '50000000-0000-4000-8000-000000000281'), 'friends', 'el autor sí');
+select public.__as('b');
+update public.profiles set discoverable = false where id = public.__uid('b');
+select public.__as('a');
+select ok(not exists (select 1 from public.suggest_people(50) where id = public.__uid('b')), 'quien apaga el interruptor sale de sugerencias');
+select public.__as('7');
+select ok(not exists (select 1 from public.suggest_people(50) where id = public.__uid('8')), '«Extranjero» no cuenta como mismo estado');
+
+-- Siglas de un campus
+reset role;
+update public.campuses set short_name = 'UPZ' where id = 'c0000000-0000-4000-8000-000000000001';
+select is((select university from public.profiles where id = public.__uid('b')), 'UPZ', 'cambiar las siglas actualiza los perfiles');
+
 select * from finish();
 rollback;

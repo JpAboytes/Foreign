@@ -58,7 +58,11 @@ Migración `20261223000028_comunidad_dia_uno.sql`.
 | `map_locations.visibility` | `community` (por defecto) o `friends` | Según visibilidad / el autor |
 | `suggest_people(p_limit)` | Sugerencias ordenadas con su motivo | Solo con sesión |
 
-- **Puntos:** mismo campus 3, mismo estado 2, cada interés en común 1 (máximo 3). Mínimo 1 punto.
+- **Puntos:** mismo campus 3, mismo estado 2, cada interés en común 1 (máximo 3). Mínimo 1 punto. «Extranjero» no suma como mismo estado.
+- **Sin nombre:** una cuenta sin nombre no aparece en sugerencias; «Completa tu perfil» lo pide si falta (pasa con algunas altas de Apple).
+- **Lugares anteriores a la migración:** se quedan en «Solo amigos», como se veían cuando se guardaron.
+- **Amistades:** al responder una solicitud solo se puede cambiar su estado, porque la amistad da acceso a lugares privados.
+- **Para la app:** `photo_url`, `university` y `origin_state` de `suggest_people` pueden venir nulos aunque los tipos digan `string`.
 - **Cerca de tu campus:** 30 km o menos. Sin campus, desde la ubicación del teléfono.
 - **Bloqueos y moderación:** los bloqueos en cualquier dirección ocultan sugerencias y lugares. Un admin ve todos los lugares.
 - **`discoverable`** quita a la persona de sugerencias y de la lista de amistades. Su nombre y perfil siguen visibles en lo que publique.
@@ -83,7 +87,7 @@ Migración `20261223000028_comunidad_dia_uno.sql`.
 | Entrega | Agente | Depende de | Rama | Criterios |
 |---|---|---|---|---|
 | 1. Estrellas | `app-developer` | Nada | `agents/2026-12-23-mentores-sin-estrellas` (#105) | 9 |
-| 2. Diseño | `ui-ux-designer` | Spec aprobado | Maquetas en un canvas; Jp las aprueba antes de programar pantallas | |
+| 2. Diseño | `ui-ux-designer` | Spec aprobado | [Maquetas](https://claude.ai/artifact/TV2jZyvv9meEhgVf7xhZBA); Jp las aprueba antes de programar pantallas | |
 | 3. Datos y permisos | `supabase-architect` | Spec aprobado | `feature/comunidad-backend` | 2, 3, 4, 5, 6, 10 (parte de datos) |
 | 4. Campus y perfil | `app-developer` | 2 y 3 | `feature/comunidad-perfil` | 1, 2 |
 | 5. Foráneos como tú | `app-developer` | 4 | `feature/comunidad-sugerencias` | 3, 4 |
