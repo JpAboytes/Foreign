@@ -1,6 +1,9 @@
 // app/_layout.tsx
 import { useEffect } from 'react';
 import { Stack, usePathname } from 'expo-router';
+import { useFonts } from 'expo-font';
+import { PlusJakartaSans_400Regular } from '@expo-google-fonts/plus-jakarta-sans/400Regular';
+import { PlusJakartaSans_600SemiBold } from '@expo-google-fonts/plus-jakarta-sans/600SemiBold';
 import { UserProvider } from '../context/UserContext';
 import { NotificationProvider } from '../context/NotificationContext';
 import { RaiteProvider } from '../context/RaiteContext';
@@ -30,6 +33,10 @@ function ScreenTracker() {
 
 function RootLayout() {
   useUpdatesOnForeground();
+  const [fontsLoaded, fontsError] = useFonts({ PlusJakartaSans_400Regular, PlusJakartaSans_600SemiBold });
+  // Si la letra falla, la app abre con la del sistema en vez de quedarse en blanco.
+  if (!fontsLoaded && !fontsError) return null;
+
   return (
     <NotificationProvider>
       <UserProvider>
