@@ -19,6 +19,7 @@ const TARGET_LABELS: Record<ReportTarget, string> = {
   user: 'Usuario',
   map_location: 'Ubicación del mapa',
   raite: 'Raite',
+  housing_listing: 'Anuncio de vivienda',
 };
 
 export default function ReportesModeracion() {

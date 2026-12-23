@@ -10,7 +10,8 @@ export type ReportTarget =
   | 'message'
   | 'user'
   | 'map_location'
-  | 'raite';
+  | 'raite'
+  | 'housing_listing';
 
 export const REPORT_REASONS = [
   'Spam o publicidad',
@@ -116,7 +117,7 @@ export interface AdminReport {
 
 // tabla y columna de texto a mostrar por tipo de objetivo
 const SUMMARY_SOURCES: Partial<
-  Record<ReportTarget, { table: 'posts' | 'comments' | 'forum_questions' | 'forum_answers' | 'profiles' | 'messages'; column: string }>
+  Record<ReportTarget, { table: 'posts' | 'comments' | 'forum_questions' | 'forum_answers' | 'profiles' | 'messages' | 'housing_listings'; column: string }>
 > = {
   post: { table: 'posts', column: 'caption' },
   comment: { table: 'comments', column: 'text' },
@@ -124,6 +125,8 @@ const SUMMARY_SOURCES: Partial<
   forum_answer: { table: 'forum_answers', column: 'content' },
   user: { table: 'profiles', column: 'name' },
   message: { table: 'messages', column: 'text' },
+  // La descripción es opcional; la zona siempre está.
+  housing_listing: { table: 'housing_listings', column: 'zone' },
 };
 
 const SUMMARY_MAX = 140;
