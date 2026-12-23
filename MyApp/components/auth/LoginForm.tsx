@@ -1,15 +1,11 @@
 import React, { useState } from 'react';
-import { 
-  View, 
-  Text, 
-  TextInput, 
-  TouchableOpacity, 
-  ActivityIndicator, 
-  StyleSheet,
-  Alert,
-} from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
 import * as AppleAuthentication from 'expo-apple-authentication';
+import { colors, spacing } from '../../theme';
+import AppText from '../ui/AppText';
+import Button from '../ui/Button';
+import Field from '../ui/Field';
+import TextLink from '../ui/TextLink';
 
 interface LoginFormProps {
   onLogin: (email: string, password: string) => Promise<void>;
@@ -71,116 +67,91 @@ export default function LoginForm({
   
   if (resetMode) {
     return (
-      <View style={styles.formContent} testID="login-reset-form">
-        <Text style={styles.resetTitle} accessibilityRole="header">Restablecer contraseña</Text>
-        <View style={styles.inputContainer}>
-          <Ionicons name="mail-outline" size={20} color="#888" style={styles.inputIcon} />
-          <TextInput
-            testID="login-reset-email"
-            style={styles.input}
-            placeholder="Correo electrónico"
-            placeholderTextColor="#888"
-            value={email}
-            onChangeText={setEmail}
-            keyboardType="email-address"
-            autoCapitalize="none"
-            accessibilityLabel="Correo electrónico para restablecer la contraseña"
-          />
-        </View>
+      <View style={styles.form} testID="login-reset-form">
+        <AppText variant="headline" accessibilityRole="header" style={styles.center}>
+          Restablecer contraseña
+        </AppText>
+        <Field
+          testID="login-reset-email"
+          label="Correo electrónico para restablecer la contraseña"
+          hideLabel
+          placeholder="Correo electrónico"
+          value={email}
+          onChangeText={setEmail}
+          keyboardType="email-address"
+          autoCapitalize="none"
+          autoComplete="email"
+        />
         {resetSent && (
-          <Text style={styles.resetSuccess} accessibilityRole="alert" testID="login-reset-success">
+          <AppText variant="detail" accessibilityRole="alert" testID="login-reset-success" style={styles.center}>
             Si hay una cuenta con ese correo, te enviamos un enlace para restablecer tu contraseña.
-          </Text>
+          </AppText>
         )}
-        {resetSending ? (
-          <ActivityIndicator size="large" color="#bb86fc" style={styles.loader} />
-        ) : (
-          <TouchableOpacity
-            accessibilityRole="button"
-            accessibilityLabel="Enviar enlace"
-            testID="login-reset-submit"
-            style={styles.primaryButton}
-            onPress={handleSendReset}
-          >
-            <Text style={styles.buttonText}>Enviar enlace</Text>
-          </TouchableOpacity>
-        )}
-        <TouchableOpacity
-          accessibilityRole="button"
-          accessibilityLabel="Volver a iniciar sesión"
-          testID="login-reset-back"
-          onPress={closeReset}
-          style={styles.linkButton}
-        >
-          <Text style={styles.linkText}>Volver a iniciar sesión</Text>
-        </TouchableOpacity>
+        <Button
+          testID="login-reset-submit"
+          title="Enviar enlace"
+          size="large"
+          loading={resetSending}
+          onPress={handleSendReset}
+        />
+        <TextLink testID="login-reset-back" title="Volver a iniciar sesión" onPress={closeReset} />
       </View>
     );
   }
 
   return (
-    <View style={styles.formContent}>
-      <View style={styles.inputContainer}>
-        <Ionicons name="mail-outline" size={20} color="#888" style={styles.inputIcon} />
-        <TextInput
-          testID="login-email"
-          style={styles.input}
-          placeholder="Correo electrónico"
-          placeholderTextColor="#888"
-          value={email}
-          onChangeText={setEmail}
-          keyboardType="email-address"
-          autoCapitalize="none"
-        />
-      </View>
-      
-      <View style={styles.inputContainer}>
-        <Ionicons name="lock-closed-outline" size={20} color="#888" style={styles.inputIcon} />
-        <TextInput
-          testID="login-password"
-          style={styles.input}
-          placeholder="Contraseña"
-          placeholderTextColor="#888"
-          value={password}
-          onChangeText={setPassword}
-          secureTextEntry
-        />
-      </View>
+    <View style={styles.form}>
+      <Field
+        testID="login-email"
+        label="Correo electrónico"
+        hideLabel
+        placeholder="Correo electrónico"
+        value={email}
+        onChangeText={setEmail}
+        keyboardType="email-address"
+        autoCapitalize="none"
+        autoComplete="email"
+      />
+      <Field
+        testID="login-password"
+        label="Contraseña"
+        hideLabel
+        placeholder="Contraseña"
+        value={password}
+        onChangeText={setPassword}
+        autoCapitalize="none"
+        autoComplete="current-password"
+        secureTextEntry
+      />
 
       {isLoading ? (
-        <ActivityIndicator size="large" color="#bb86fc" style={styles.loader} />
+        <ActivityIndicator size="large" color={colors.primary} style={styles.loader} />
       ) : (
         <>
-          <TouchableOpacity accessibilityRole="button" testID="login-submit" style={styles.primaryButton} onPress={handleLogin}>
-            <Text style={styles.buttonText}>Iniciar Sesión</Text>
-          </TouchableOpacity>
-
+          <Button testID="login-submit" title="Entrar" size="large" onPress={handleLogin} />
           {onResetPassword && (
-            <TouchableOpacity
-              accessibilityRole="button"
-              accessibilityLabel="¿Olvidaste tu contraseña?"
+            <TextLink
               testID="login-forgot-password"
+              title="¿Olvidaste tu contraseña?"
               onPress={() => setResetMode(true)}
-              style={styles.linkButton}
-            >
-              <Text style={styles.linkText}>¿Olvidaste tu contraseña?</Text>
-            </TouchableOpacity>
+            />
           )}
-
-          {googleEnabled && (
-            <TouchableOpacity accessibilityRole="button" style={styles.googleButton} onPress={onGoogleLogin}>
-              <Ionicons name="logo-google" size={20} color="#fff" style={styles.buttonIcon} />
-              <Text style={styles.buttonText}>Continuar con Google</Text>
-            </TouchableOpacity>
-          )}
-          
           {appleEnabled && (
             <AppleAuthentication.AppleAuthenticationButton
-              buttonType={AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN}
+              buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
               buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.WHITE}
-              cornerRadius={8}
-              style={styles.appleButton}
+              cornerRadius={BUTTON_HEIGHT / 2}
+              style={styles.apple}
               onPress={onAppleLogin}
+            />
+          )}
+          {googleEnabled && (
+            <Button
+              title="Continuar con Google"
+              variant="secondary"
+              size="large"
+              icon="logo-google"
+              onPress={onGoogleLogin}
             />
           )}
         </>
@@ -189,89 +160,11 @@ export default function LoginForm({
   );
 }
 
+const BUTTON_HEIGHT = 56;
+
 const styles = StyleSheet.create({
-  appleButton: {
-    width: '100%',
-    height: 48,
-    marginTop: 12,
-  },
-  formContent: {
-    padding: 20,
-  },
-  inputContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#333',
-    borderRadius: 8,
-    paddingHorizontal: 10,
-    marginBottom: 16,
-    backgroundColor: '#2a2a2a',
-  },
-  inputIcon: {
-    marginRight: 10,
-  },
-  input: {
-    height: 48,
-    color: '#fff',
-    fontSize: 16,
-    flex: 1,
-  },
-  loader: {
-    marginVertical: 20,
-  },
-  primaryButton: {
-    backgroundColor: '#bb86fc',
-    paddingVertical: 14,
-    borderRadius: 8,
-    alignItems: 'center',
-    marginBottom: 12,
-  },
-  googleButton: {
-    backgroundColor: '#4285F4',
-    flexDirection: 'row',
-    justifyContent: 'center',
-    paddingVertical: 14,
-    borderRadius: 8,
-    alignItems: 'center',
-    marginBottom: 12,
-  },
-  secondaryButton: {
-    backgroundColor: '#333',
-    flexDirection: 'row',
-    justifyContent: 'center',
-    paddingVertical: 14,
-    borderRadius: 8,
-    alignItems: 'center',
-  },
-  buttonText: {
-    color: '#fff',
-    fontWeight: 'bold',
-    fontSize: 16,
-  },
-  linkButton: {
-    alignItems: 'center',
-    paddingVertical: 8,
-    marginBottom: 12,
-  },
-  linkText: {
-    color: '#bb86fc',
-    fontSize: 14,
-  },
-  resetTitle: {
-    color: '#fff',
-    fontSize: 20,
-    fontWeight: 'bold',
-    marginBottom: 16,
-    textAlign: 'center',
-  },
-  resetSuccess: {
-    color: '#9ad29a',
-    fontSize: 14,
-    marginBottom: 12,
-    textAlign: 'center',
-  },
-  buttonIcon: {
-    marginRight: 10,
-  },
+  form: { gap: spacing.md, padding: spacing.lg },
+  center: { textAlign: 'center' },
+  loader: { marginVertical: spacing.lg },
+  apple: { alignSelf: 'stretch', height: BUTTON_HEIGHT },
 });

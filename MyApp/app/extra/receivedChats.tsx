@@ -1,11 +1,5 @@
 import React from 'react';
-import { 
-  View, 
-  FlatList, 
-  StyleSheet, 
-  ActivityIndicator, 
-  Text 
-} from 'react-native';
+import { FlatList, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useChats } from '../../hooks/useChats';
 import { useAuth } from '../../hooks/useAuth';
@@ -15,6 +9,8 @@ import { useBlockedIds } from '../../hooks/useBlockedIds';
 import { ChatSession } from '../../services/mentorService';
 import ErrorState from '../../components/common/ErrorState';
 import EmptyState from '../../components/common/EmptyState';
+import CardListSkeleton from '../../components/ui/CardListSkeleton';
+import { colors, spacing } from '../../theme';
 
 export default function ReceivedChatsScreen() {
   const router = useRouter();
@@ -40,13 +36,12 @@ export default function ReceivedChatsScreen() {
 
   if (loading.sessions) {
     return (
-      <View style={[styles.container, styles.centerContent]} testID="receivedChats-loading">
-        <ActivityIndicator size="large" color="#bb86fc" />
-        <Text style={styles.loadingText}>Cargando conversaciones...</Text>
+      <View style={styles.container}>
+        <CardListSkeleton testID="receivedChats-loading" label="Cargando conversaciones" height={80} count={5} />
       </View>
     );
   }
-  
+
   if (error && chatSessions.length === 0) {
     return (
       <View style={styles.container} testID="receivedChats-error">
@@ -60,13 +55,8 @@ export default function ReceivedChatsScreen() {
       <FlatList
         data={visibleSessions}
         keyExtractor={(item) => item.id}
-        renderItem={({ item }) => (
-          <ChatSessionCard
-            session={item}
-            isMentor={true}
-            onPress={handleSelectSession}
-          />
-        )}
+        renderItem={({ item }) => <ChatSessionCard session={item} isMentor onPress={handleSelectSession} />}
+        contentContainerStyle={styles.list}
         ListEmptyComponent={
           <EmptyState
             testID="receivedChats-empty"
@@ -80,17 +70,6 @@ export default function ReceivedChatsScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#121212',
-  },
-  centerContent: {
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  loadingText: {
-    color: '#fff',
-    marginTop: 12,
-    fontSize: 16,
-  },
+  container: { flex: 1, backgroundColor: colors.background },
+  list: { gap: spacing.sm, paddingHorizontal: spacing.lg, paddingBottom: spacing.xl },
 });
