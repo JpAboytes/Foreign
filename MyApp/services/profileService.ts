@@ -169,10 +169,11 @@ export interface FriendSearchOverview {
   sentRequests: string[];
 }
 
-// Datos de la pantalla "Buscar amigos": todos los perfiles menos el propio y el estado de amistad.
+// Datos de la pantalla "Buscar amigos": los perfiles menos el propio y el estado de amistad. Quien apagó
+// «Aparecer en sugerencias» solo sale si ya hay amistad o una solicitud entre los dos.
 export const getFriendSearchOverview = async (userId: string): Promise<FriendSearchOverview> => {
   const [profilesResult, friendshipsResult] = await Promise.all([
-    supabase.from('profiles').select('id, name, photo_url').neq('id', userId).order('name'),
+    supabase.from('profiles').select('id, name, photo_url, discoverable').neq('id', userId).order('name'),
     supabase
       .from('friendships')
       .select('requester_id, addressee_id, status')
@@ -197,8 +198,10 @@ export const getFriendSearchOverview = async (userId: string): Promise<FriendSea
     else pendingRequests.push(otherId);
   }
 
+  const related = new Set([...friends, ...pendingRequests, ...sentRequests]);
+
   return {
-    users: (profilesResult.data ?? []).map((p) => ({
+    users: (profilesResult.data ?? []).filter((p) => p.discoverable || related.has(p.id)).map((p) => ({
       id: p.id,
       name: p.name,
       photo: p.photo_url ?? undefined,

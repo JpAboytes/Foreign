@@ -11,8 +11,10 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as AppleAuthentication from 'expo-apple-authentication';
-import { Picker } from '@react-native-picker/picker';
 import ImagePicker from './ImagePicker';
+import CampusPicker, { CampusValue } from '../profile/CampusPicker';
+import OriginStatePicker from '../profile/OriginStatePicker';
+import InterestChips from '../profile/InterestChips';
 import { UserProfile } from '../../services/userService';
 import { TERMS_URL, PRIVACY_URL } from '../../services/auth';
 
@@ -23,8 +25,6 @@ interface SignupFormProps {
   isLoading: boolean;
   googleEnabled: boolean;
   appleEnabled: boolean;
-  universities: string[];
-  interests: string[];
 }
 
 export default function SignupForm({
@@ -33,27 +33,17 @@ export default function SignupForm({
   onAppleSignup,
   isLoading,
   googleEnabled,
-  appleEnabled,
-  universities,
-  interests
+  appleEnabled
 }: SignupFormProps) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [name, setName] = useState('');
-  const [origin, setOrigin] = useState('');
-  const [university, setUniversity] = useState('');
+  const [originState, setOriginState] = useState('');
+  const [campus, setCampus] = useState<CampusValue>({ campusId: null, university: '' });
   const [selectedInterests, setSelectedInterests] = useState<string[]>([]);
   const [profileImageUri, setProfileImageUri] = useState<string | null>(null);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
-  
-  const toggleInterest = (interest: string) => {
-    setSelectedInterests(prev => 
-      prev.includes(interest)
-        ? prev.filter(i => i !== interest)
-        : [...prev, interest]
-    );
-  };
   
   const handleSignup = async () => {
     // Validaciones
@@ -77,8 +67,8 @@ export default function SignupForm({
       return;
     }
     
-    if (!university) {
-      alert('Por favor selecciona tu universidad');
+    if (!campus.university) {
+      alert('Por favor elige tu campus o escribe tu universidad');
       return;
     }
     
@@ -90,8 +80,9 @@ export default function SignupForm({
     // Crear objeto de perfil
     const profileData: Partial<UserProfile> = {
       name,
-      origin,
-      university,
+      originState: originState || undefined,
+      campusId: campus.campusId,
+      university: campus.university,
       interests: selectedInterests,
       photo: profileImageUri || undefined
     };
@@ -114,64 +105,18 @@ export default function SignupForm({
         />
       </View>
       
-      <View style={styles.inputContainer}>
-        <Ionicons name="location-outline" size={20} color="#888" style={styles.inputIcon} />
-        <TextInput
-          testID="signup-origin"
-          style={styles.input}
-          placeholder="Lugar de origen"
-          placeholderTextColor="#888"
-          value={origin}
-          onChangeText={setOrigin}
-        />
-      </View>
-      
-      <View style={styles.inputContainer}>
-        <Ionicons name="school-outline" size={20} color="#888" style={styles.inputIcon} />
-        <Picker
-          testID="signup-university"
-          selectedValue={university}
-          onValueChange={(itemValue) => setUniversity(itemValue)}
-          style={styles.picker}
-          dropdownIconColor="#888"
-        >
-          <Picker.Item label="Selecciona tu universidad" value="" enabled={false} />
-          {universities.map((uni) => (
-            <Picker.Item key={uni} label={uni} value={uni} />
-          ))}
-        </Picker>
-      </View>
-      
+      <OriginStatePicker testID="signup-origin" value={originState} onChange={setOriginState} />
+      <CampusPicker testID="signup-university" value={campus} onChange={setCampus} />
+
       <ImagePicker
         imageUri={profileImageUri}
         onImageSelected={setProfileImageUri}
         title="Foto de perfil:"
       />
       
-      <Text style={styles.interestsLabel}>Intereses (selecciona al menos uno):</Text>
-      <View style={styles.interestsContainer}>
-        {interests.map(interest => (
-          <TouchableOpacity accessibilityRole="button" 
-            key={interest}
-            testID={`signup-interest-${interest}`}
-            style={[
-              styles.interestChip,
-              selectedInterests.includes(interest) && styles.interestChipSelected
-            ]}
-            onPress={() => toggleInterest(interest)}
-          >
-            <Text 
-              style={[
-                styles.interestChipText,
-                selectedInterests.includes(interest) && styles.interestChipTextSelected
-              ]}
-            >
-              {interest}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </View>
-      
+      <Text style={styles.interestsLabel}>¿Qué te gusta?</Text>
+      <InterestChips testIDPrefix="signup-interest" selected={selectedInterests} onChange={setSelectedInterests} />
+
       <View style={styles.inputContainer}>
         <Ionicons name="mail-outline" size={20} color="#888" style={styles.inputIcon} />
         <TextInput
@@ -303,32 +248,6 @@ const styles = StyleSheet.create({
     fontSize: 16,
     marginBottom: 10,
   },
-  interestsContainer: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    marginBottom: 16,
-  },
-  interestChip: {
-    backgroundColor: '#2a2a2a',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 16,
-    margin: 4,
-    borderWidth: 1,
-    borderColor: '#333',
-  },
-  interestChipSelected: {
-    backgroundColor: '#bb86fc',
-    borderColor: '#bb86fc',
-  },
-  interestChipText: {
-    color: '#fff',
-    fontSize: 14,
-  },
-  interestChipTextSelected: {
-    color: '#121212',
-    fontWeight: 'bold',
-  },
   termsRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -370,10 +289,5 @@ const styles = StyleSheet.create({
   },
   buttonIcon: {
     marginRight: 10,
-  },
-  picker: {
-    flex: 1,
-    color: '#fff',
-    height: 48,
   },
 });

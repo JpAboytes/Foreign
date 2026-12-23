@@ -10,6 +10,7 @@ import { useState } from "react";
 import { Platform } from "react-native";
 import { useUser } from '../../context/UserContext';
 import { logout } from '../../services/auth';
+import { useCompleteProfilePrompt } from '../../hooks/useCompleteProfilePrompt';
 
 import { logError } from '../../services/monitoring';
 const CustomDrawerButton = () => {
@@ -40,6 +41,7 @@ export default function DrawerLayout() {
   const { user, userProfile } = useUser();
   const userId = user?.id ?? null;
   const isAdmin = !!userProfile?.isAdmin;
+  useCompleteProfilePrompt();
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>

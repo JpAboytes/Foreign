@@ -67,6 +67,24 @@ describe('profileFromRow / profileToUpdate', () => {
   });
 });
 
+describe('campus y estado de origen', () => {
+  it('se leen de la fila', () => {
+    expect(profileFromRow({ ...row, campus_id: 'c1', origin_state: 'Sonora' })).toMatchObject({
+      campusId: 'c1', originState: 'Sonora',
+    });
+  });
+  it('guarda los intereses como los compara la base, sin repetir', () => {
+    expect(profileToUpdate({ interests: ['Deportes', 'deportes', 'Musica', 'Cine'] })).toEqual({
+      interests: ['deportes', 'música', 'Cine'],
+    });
+  });
+  it('escribir la universidad a mano quita el campus', () => {
+    expect(profileToUpdate({ campusId: null, university: 'Unison', originState: '' })).toEqual({
+      campus_id: null, university: 'Unison', origin_state: null,
+    });
+  });
+});
+
 describe('createOrUpdateUserProfile', () => {
   it('actualiza profiles filtrando por id', async () => {
     mockResults.profiles = { data: null, error: null };

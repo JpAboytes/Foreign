@@ -18,6 +18,8 @@ import { getCurrentUser } from '../../../services/auth';
 import {
   getNotificationsEnabled,
   setNotificationsEnabled as saveNotificationsEnabled,
+  getDiscoverable,
+  setDiscoverable as saveDiscoverable,
   getAccountAccessInfo,
   deleteMyAccount,
 } from '../../../services/settingsService';
@@ -33,6 +35,7 @@ export default function SettingsScreen() {
 
   // Eliminada la state variable locationEnabled
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
+  const [discoverable, setDiscoverable] = useState(true);
   const [loading, setLoading] = useState(false);
   const [deleteModalVisible, setDeleteModalVisible] = useState(false);
   const [password, setPassword] = useState('');
@@ -47,11 +50,13 @@ export default function SettingsScreen() {
         const user = await getCurrentUser();
         if (!user) return;
         setUserId(user.id);
-        const [enabled, access] = await Promise.all([
+        const [enabled, visible, access] = await Promise.all([
           getNotificationsEnabled(user.id),
+          getDiscoverable(user.id),
           getAccountAccessInfo(),
         ]);
         setNotificationsEnabled(enabled);
+        setDiscoverable(visible);
         setHasPassword(access.hasPassword);
       } catch (error) {
         logError('Error al cargar las preferencias', error);
@@ -75,6 +80,21 @@ export default function SettingsScreen() {
       logError('Error al actualizar la preferencia de notificaciones', error);
       // Restaurar el estado en caso de error
       setNotificationsEnabled(!value);
+    }
+  };
+
+  const toggleDiscoverable = async (value: boolean) => {
+    if (!userId) return;
+
+    try {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      setDiscoverable(value);
+      await saveDiscoverable(userId, value);
+    } catch (error) {
+      logError('Error al actualizar «Aparecer en sugerencias»', error);
+      // Es un ajuste de privacidad: que no crea que quedó apagado.
+      setDiscoverable(!value);
+      Alert.alert('Error', 'No pudimos guardar el cambio. Intenta de nuevo.');
     }
   };
 
@@ -151,6 +171,26 @@ export default function SettingsScreen() {
                 onValueChange={toggleNotifications}
                 trackColor={{ false: "#555", true: "#bb86fc" }}
                 thumbColor={notificationsEnabled ? "#fff" : "#f4f3f4"}
+              />
+            </View>
+
+            <View style={styles.settingItem}>
+              <View style={[styles.settingInfo, styles.settingInfoWide]}>
+                <Ionicons name="people" size={22} color="#bb86fc" />
+                <View style={styles.settingDescription}>
+                  <Text style={styles.settingTitle}>Aparecer en sugerencias</Text>
+                  <Text style={styles.settingHint}>
+                    Si lo apagas, no saldrás en «Foráneos como tú» ni en la lista para agregar amigos. Lo que publiques se sigue viendo.
+                  </Text>
+                </View>
+              </View>
+              <Switch
+                testID="settings-discoverable"
+                accessibilityLabel="Aparecer en sugerencias"
+                value={discoverable}
+                onValueChange={toggleDiscoverable}
+                trackColor={{ false: "#555", true: "#bb86fc" }}
+                thumbColor={discoverable ? "#fff" : "#f4f3f4"}
               />
             </View>
           </View>
@@ -308,6 +348,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
+  settingInfoWide: { flex: 1, marginRight: 12 },
+  settingDescription: { flex: 1, marginLeft: 12 },
+  settingTitle: { color: '#fff', fontSize: 16 },
+  settingHint: { color: '#aaa', fontSize: 13, lineHeight: 18, marginTop: 4 },
   settingText: {
     color: '#fff',
     fontSize: 16,

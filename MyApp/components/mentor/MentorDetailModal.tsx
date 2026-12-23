@@ -2,6 +2,7 @@ import React from 'react';
 import { Modal, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { UserProfile } from '../../services/userService';
+import { formatOrigin } from '../../utils/profileOptions';
 import { colors, radius, spacing } from '../../theme';
 import Avatar from '../common/Avatar';
 import AppText from '../ui/AppText';
@@ -19,6 +20,7 @@ interface MentorDetailModalProps {
 export default function MentorDetailModal({ mentor, isVisible, onStartChat, onClose }: MentorDetailModalProps) {
   const { top, bottom } = useSafeAreaInsets();
   if (!mentor) return null;
+  const origin = formatOrigin(mentor);
 
   return (
     <Modal visible={isVisible} animationType="slide" transparent onRequestClose={onClose}>
@@ -36,9 +38,9 @@ export default function MentorDetailModal({ mentor, isVisible, onStartChat, onCl
                   {mentor.university}
                 </AppText>
               )}
-              {!!mentor.origin && (
+              {!!origin && (
                 <AppText color={colors.textMuted} style={styles.text}>
-                  De {mentor.origin}
+                  De {origin}
                 </AppText>
               )}
             </View>

@@ -25,12 +25,6 @@ const TABS = [
 // Cierra el flujo OAuth cuando regresas a la app
 WebBrowser.maybeCompleteAuthSession();
 
-// Universidades disponibles
-const UNIVERSITIES = ['CETYS', 'UNAM', 'ITESM', 'UABC', 'IPN', 'Otra'];
-
-// Intereses disponibles
-const INTERESTS = ['deportes', 'gimnasio', 'programación', 'música', 'arte', 'viajes'];
-
 export default function LoginScreen() {
   const [activeTab, setActiveTab] = useState<'login' | 'signup'>('login');
   const [authState, authActions] = useAuth();
@@ -151,8 +145,6 @@ export default function LoginScreen() {
                   isLoading={authState.isLoading}
                   googleEnabled={!!request && !!GOOGLE_CONFIG.webClientId}
                   appleEnabled={appleEnabled}
-                  universities={UNIVERSITIES}
-                  interests={INTERESTS}
                 />
               )}
             </>

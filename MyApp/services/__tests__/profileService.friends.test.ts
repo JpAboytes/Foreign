@@ -106,10 +106,10 @@ describe('profileService amistades', () => {
   it('getFriendSearchOverview clasifica usuarios', async () => {
     mockProfiles = {
       data: [
-        { id: 'a', name: 'A', photo_url: null },
-        { id: 'b', name: 'B', photo_url: 'http://x' },
-        { id: 'c', name: 'C', photo_url: null },
-        { id: 'd', name: 'D', photo_url: null },
+        { id: 'a', name: 'A', photo_url: null, discoverable: true },
+        { id: 'b', name: 'B', photo_url: 'http://x', discoverable: true },
+        { id: 'c', name: 'C', photo_url: null, discoverable: true },
+        { id: 'd', name: 'D', photo_url: null, discoverable: true },
       ],
       error: null,
     };
@@ -127,5 +127,21 @@ describe('profileService amistades', () => {
     expect(o.friends).toEqual(['a']);
     expect(o.pendingRequests).toEqual(['b']);
     expect(o.sentRequests).toEqual(['c']);
+  });
+
+  it('oculta a quien apagó «Aparecer en sugerencias», salvo amigos y solicitudes', async () => {
+    mockProfiles = {
+      data: ['amigo', 'pendiente', 'ajeno'].map((id) => ({ id, name: id, photo_url: null, discoverable: false })),
+      error: null,
+    };
+    mockFriendships = {
+      data: [
+        { requester_id: 'me', addressee_id: 'amigo', status: 'accepted' },
+        { requester_id: 'pendiente', addressee_id: 'me', status: 'pending' },
+      ],
+      error: null,
+    };
+    const o = await getFriendSearchOverview('me');
+    expect(o.users.map((u) => u.id)).toEqual(['amigo', 'pendiente']);
   });
 });
