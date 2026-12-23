@@ -29,7 +29,7 @@ export default function RouteLine({ from, to, toLabel, size = 'medium', color = 
   return (
     <View accessible accessibilityLabel={`De ${from} a ${destination}`}>
       <View style={styles.row}>
-        <AppText variant={variantFor(fromCode)} {...fit(fromCode)} style={styles.place}>
+        <AppText variant={variantFor(fromCode)} {...fit(fromCode)} style={[styles.place, !!fromCode && !toCode && styles.fixed]}>
           {fromCode ?? from}
         </AppText>
         <View style={styles.line}>
@@ -37,7 +37,7 @@ export default function RouteLine({ from, to, toLabel, size = 'medium', color = 
           <MaterialCommunityIcons name="bag-personal-outline" size={22} color={color} />
           <DottedLine color={color} />
         </View>
-        <AppText variant={variantFor(toCode)} {...fit(toCode)} style={[styles.place, styles.end]}>
+        <AppText variant={variantFor(toCode)} {...fit(toCode)} style={[styles.place, styles.end, !!toCode && !fromCode && styles.fixed]}>
           {toCode ?? to}
         </AppText>
       </View>
@@ -58,6 +58,8 @@ export default function RouteLine({ from, to, toLabel, size = 'medium', color = 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   place: { flexShrink: 1 },
+  // Junto a un nombre completo, el código conserva su ancho y el nombre pasa a otro renglón.
+  fixed: { flexShrink: 0 },
   line: { flex: 1, minWidth: 48, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   names: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.md },
   name: { flex: 1 },

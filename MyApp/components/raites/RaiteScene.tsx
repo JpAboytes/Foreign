@@ -35,11 +35,11 @@ export function GlassPill({ children }: { children: React.ReactNode }) {
 
 export function GlassLabel({ text }: { text: string }) {
   return (
-    <GlassPill>
+    <View style={[styles.pill, styles.fixed]}>
       <AppText variant="label" style={styles.label}>
         {text}
       </AppText>
-    </GlassPill>
+    </View>
   );
 }
 
@@ -56,5 +56,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
     backgroundColor: colors.glass,
   },
-  label: { flexShrink: 1, paddingHorizontal: spacing.md },
+  // Los lugares libres se leen siempre completos; el nombre se recorta.
+  fixed: { flexShrink: 0 },
+  label: { paddingHorizontal: spacing.md },
 });

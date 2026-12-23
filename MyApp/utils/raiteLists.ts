@@ -1,13 +1,13 @@
 import type { MyRaite, RaiteTrip } from '../services/raiteTripService';
-import { normalizePlace } from './placeCodes';
+import { normalizeText } from './profileOptions';
 import { dayKey, toZoned } from './raiteDates';
 
 /** Raites que salen de o van a la ciudad, el día elegido en la hora del lugar de salida. */
 export const filterRaites = (trips: RaiteTrip[], city: string, day: string): RaiteTrip[] => {
-  const wanted = normalizePlace(city);
+  const wanted = normalizeText(city);
   return trips.filter(
     (trip) =>
-      (!wanted || [trip.origin, trip.destination].some((place) => normalizePlace(place).includes(wanted))) &&
+      (!wanted || [trip.origin, trip.destination].some((place) => normalizeText(place).includes(wanted))) &&
       (!day || dayKey(toZoned(trip.departsAt, trip.departureTz)) === day),
   );
 };

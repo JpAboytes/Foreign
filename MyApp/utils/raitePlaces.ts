@@ -1,4 +1,4 @@
-import { normalizePlace } from './placeCodes';
+import { normalizeText } from './profileOptions';
 
 const STATE_BY_CITY: Record<string, string> = {
   Mexicali: 'Baja California', Tijuana: 'Baja California', Ensenada: 'Baja California', Tecate: 'Baja California',
@@ -28,7 +28,7 @@ const CENTRAL_STATES = [
 const TIME_ZONE_BY_CITY: Record<string, string> = { 'Ciudad Juárez': 'America/Denver' };
 
 const byName = <T>(entries: Record<string, T>): Map<string, T> =>
-  new Map(Object.entries(entries).map(([name, value]) => [normalizePlace(name), value]));
+  new Map(Object.entries(entries).map(([name, value]) => [normalizeText(name), value]));
 
 const states = byName(STATE_BY_CITY);
 const cityZones = byName(TIME_ZONE_BY_CITY);
@@ -38,12 +38,12 @@ const stateZones = byName({
 });
 
 /** «Hermosillo, Sonora» → ['hermosillo', 'sonora']. */
-const parts = (place: string): string[] => place.split(',').map(normalizePlace).filter(Boolean);
+const parts = (place: string): string[] => place.split(',').map(normalizeText).filter(Boolean);
 
 /** Zona horaria de una ciudad o estado, o `null` si no la conocemos. */
 export const placeTimeZone = (place: string): string | null => {
   for (const part of parts(place)) {
-    const zone = cityZones.get(part) ?? stateZones.get(normalizePlace(states.get(part) ?? part));
+    const zone = cityZones.get(part) ?? stateZones.get(normalizeText(states.get(part) ?? part));
     if (zone) return zone;
   }
   return null;
@@ -54,6 +54,6 @@ export const isHometown = (destination: string, home: string | undefined): boole
   if (!home) return false;
   const homeParts = parts(home);
   return parts(destination).some(
-    (part) => homeParts.includes(part) || homeParts.includes(normalizePlace(states.get(part) ?? part)),
+    (part) => homeParts.includes(part) || homeParts.includes(normalizeText(states.get(part) ?? part)),
   );
 };

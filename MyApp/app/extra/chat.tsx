@@ -7,7 +7,7 @@ import {
 import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context'; // <-- importar
 import { useLocalSearchParams, useNavigation } from 'expo-router';
-import { useUser } from '../../context/UserContext';
+import { useAuth } from '../../hooks/useAuth';
 import { getUserProfile } from '../../services/userService';
 import {
   sendMessage,
@@ -33,7 +33,7 @@ export default function ChatScreen() {
   const insets = useSafeAreaInsets();                                // <-- hook
   const navigation = useNavigation();
   const { friendId, friendName } = useLocalSearchParams<{ friendId: string; friendName: string }>();
-  const { user: currentUser, loading: authLoading } = useUser();
+  const [{ user: currentUser, isLoading: authLoading }] = useAuth();
   const [input, setInput] = useState('');
   const [photoUri, setPhotoUri] = useState<string>();
   // Sesión y mensajes en tiempo real (el servicio cierra el canal en el cleanup)

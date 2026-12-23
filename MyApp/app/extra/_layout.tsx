@@ -31,6 +31,7 @@ export default function ExtraLayout() {
       <Stack.Screen name="chat" options={{ title: 'Chat' }} /> 
       <Stack.Screen name="createPost" options={{ title: 'Crear Publicación' }} />
       <Stack.Screen name="editProfile" options={{ title: 'Editar Perfil' }} />
+      <Stack.Screen name="completeProfile" options={{ title: 'Completa tu perfil', headerShown: false }} />
       <Stack.Screen name="questionDetail" options={{ title: 'Detalle Pregunta' }} />
       <Stack.Screen name="answerDetail" options={{ title: 'Detalle Respuesta' }} />
       <Stack.Screen name="mentorList" options={{ title: 'Mentores' }} />
