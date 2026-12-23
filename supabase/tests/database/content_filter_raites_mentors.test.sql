@@ -25,19 +25,19 @@ select has_trigger('public', 'mentors', 'content_filter_check', 'mentors tiene e
 -- raites
 -- ---------------------------------------------------------------------------
 select throws_ok(
-  $$insert into public.raites (driver_id, origin, destination, departs_at) values ('eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee', 'eres un pendejo', 'Centro', now() + interval '1 day')$$,
+  $$insert into public.raites (driver_id, origin, destination, departs_at, university, departure_tz) values ('eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee', 'eres un pendejo', 'Centro', now() + interval '1 day', 'UPX', 'America/Tijuana')$$,
   'P0001', 'Tu texto contiene lenguaje ofensivo. Edítalo antes de publicarlo.',
   'raites: un origin ofensivo se rechaza con el mensaje es-MX');
 select throws_ok(
-  $$insert into public.raites (driver_id, origin, destination, departs_at) values ('eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee', 'Centro', 'eres un pendejo', now() + interval '1 day')$$,
+  $$insert into public.raites (driver_id, origin, destination, departs_at, university, departure_tz) values ('eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee', 'Centro', 'eres un pendejo', now() + interval '1 day', 'UPX', 'America/Tijuana')$$,
   'P0001', 'Tu texto contiene lenguaje ofensivo. Edítalo antes de publicarlo.',
   'raites: un destination ofensivo se rechaza');
 select throws_ok(
-  $$insert into public.raites (driver_id, origin, destination, departs_at, notes) values ('eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee', 'Centro', 'Campus', now() + interval '1 day', 'eres un pendejo')$$,
+  $$insert into public.raites (driver_id, origin, destination, departs_at, university, departure_tz, notes) values ('eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee', 'Centro', 'Campus', now() + interval '1 day', 'UPX', 'America/Tijuana', 'eres un pendejo')$$,
   'P0001', 'Tu texto contiene lenguaje ofensivo. Edítalo antes de publicarlo.',
   'raites: unas notes ofensivas se rechazan');
 select lives_ok(
-  $$insert into public.raites (id, driver_id, origin, destination, departs_at, notes) values ('70000000-0000-0000-0000-0000000000e1', 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee', 'Culiacán', 'Campus', now() + interval '1 day', 'Llevo mi computadora')$$,
+  $$insert into public.raites (id, driver_id, origin, destination, departs_at, university, departure_tz, notes) values ('70000000-0000-0000-0000-0000000000e1', 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee', 'Culiacán', 'Campus', now() + interval '1 day', 'UPX', 'America/Tijuana', 'Llevo mi computadora')$$,
   'raites: un raite limpio se inserta');
 select throws_ok(
   $$update public.raites set notes = 'eres un pendejo' where id = '70000000-0000-0000-0000-0000000000e1'$$,
