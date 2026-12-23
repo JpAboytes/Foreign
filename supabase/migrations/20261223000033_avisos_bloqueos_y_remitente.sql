@@ -63,8 +63,8 @@ $$;
 -- 3) El push dice quién lo provocó y qué hizo
 -- ---------------------------------------------------------------------------
 -- Antes todos decían «Nueva notificación» y el texto tal cual, así que un comentario con «Tu viaje fue cancelado» parecía
--- un aviso de la app. El título lleva el nombre, y la frase del cuerpo evita que baste con ponerse «Foreign» de nombre.
--- Los avisos del sistema y los reportes (que no revelan a quien reporta) conservan el título general.
+-- un aviso de la app. El título es siempre una frase fija, nunca texto de un usuario; el nombre va en el cuerpo, en una
+-- línea y recortado, porque profiles.name no tiene límite. Los reportes no dicen quién reporta.
 create or replace function public.enqueue_push_for_notification()
 returns trigger
 language plpgsql
@@ -72,23 +72,34 @@ security definer
 set search_path = ''
 as $$
 declare
-  v_text text := coalesce(new.content_text, '');
+  v_text text := left(regexp_replace(coalesce(new.content_text, ''), '[[:space:][:cntrl:]]+', ' ', 'g'), 200);
+  v_name text := left(regexp_replace(private.display_name(new.from_user_id), '[[:space:][:cntrl:]]+', ' ', 'g'), 40);
 begin
   insert into public.push_queue (user_id, title, body, data)
   values (
     new.user_id,
-    case when new.from_user_id = new.user_id or new.type = 'report_created' then 'Nueva notificación'
-         else private.display_name(new.from_user_id) end,
     case new.type
-      when 'chat_message' then 'Te escribió: ' || v_text
-      when 'post_like' then 'Le gustó tu publicación'
-      when 'post_comment' then 'Comentó tu publicación: ' || v_text
-      when 'forum_question_comment' then 'Respondió tu pregunta: ' || v_text
-      when 'forum_answer_like' then 'Le gustó tu respuesta'
-      when 'forum_answer_comment' then 'Comentó tu respuesta: ' || v_text
-      when 'friend_request' then 'Te mandó una solicitud de amistad'
-      when 'friend_accepted' then 'Aceptó tu solicitud de amistad'
-      else v_text
+      when 'chat_message' then 'Nuevo mensaje'
+      when 'post_like' then 'Me gusta en tu publicación'
+      when 'post_comment' then 'Comentario en tu publicación'
+      when 'forum_question_comment' then 'Respuesta a tu pregunta'
+      when 'forum_answer_like' then 'Me gusta en tu respuesta'
+      when 'forum_answer_comment' then 'Comentario en tu respuesta'
+      when 'friend_request' then 'Solicitud de amistad'
+      when 'friend_accepted' then 'Solicitud de amistad aceptada'
+      when 'raite_request' then 'Solicitud de raite'
+      when 'raite_accepted' then 'Solicitud de raite aceptada'
+      when 'raite_seat_requested' then 'Solicitud de lugar en tu raite'
+      when 'raite_seat_accepted' then 'Lugar aceptado'
+      when 'raite_seat_rejected' then 'Lugar no disponible'
+      else 'Nueva notificación'
+    end,
+    case
+      -- Avisos del sistema y reportes: sin persona. Los de lugares ya traen el nombre en su texto.
+      when new.from_user_id = new.user_id or new.type = 'report_created' or new.type like 'raite\_seat\_%' then v_text
+      when new.type = 'raite_request' then v_name || ' necesita un raite'
+      when new.type in ('post_like', 'forum_answer_like', 'friend_request', 'friend_accepted', 'raite_accepted') then v_name
+      else v_name || ': ' || v_text
     end,
     jsonb_build_object(
       'notification_id', new.id,

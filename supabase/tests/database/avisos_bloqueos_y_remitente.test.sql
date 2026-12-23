@@ -7,7 +7,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(24);
+select plan(28);
 
 insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at, updated_at)
 select id::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'bloq-' || left(id, 1) || '@test.invalid',
@@ -83,7 +83,7 @@ select lives_ok($$insert into public.raite_requests (requester_id, to_lat, to_ln
   'D pide raite con A repetida 50 veces');
 reset role;
 select is((select count(*) from public.notifications where type = 'raite_request' and user_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa')::int, 1, 'A recibe un solo aviso');
-select is(public.__push('raite_request'), 'Dani | Dani necesita un raite. ¡Toca aquí para responder!', 'y un solo push');
+select is(public.__push('raite_request'), 'Solicitud de raite | Dani necesita un raite', 'y un solo push');
 
 -- ---------------------------------------------------------------------------
 -- 3) El push dice quién y qué
@@ -91,32 +91,45 @@ select is(public.__push('raite_request'), 'Dani | Dani necesita un raite. ¡Toca
 set local role authenticated;
 select public.__como('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa');
 select public.accept_raite('dddddddd-dddd-dddd-dddd-dddddddddddd');
-select is(public.__push('raite_accepted', 'dddddddd-dddd-dddd-dddd-dddddddddddd'), 'Ana | Aceptó tu solicitud de raite', 'push de raite aceptado');
+select is(public.__push('raite_accepted', 'dddddddd-dddd-dddd-dddd-dddddddddddd'), 'Solicitud de raite aceptada | Ana', 'push de raite aceptado');
 
 select public.__como('dddddddd-dddd-dddd-dddd-dddddddddddd');
 insert into public.comments (post_id, user_id, text) values ('10000000-0000-0000-0000-000000000001', 'dddddddd-dddd-dddd-dddd-dddddddddddd', 'Tu viaje fue cancelado');
-select is(public.__push('post_comment'), 'Dani | Comentó tu publicación: Tu viaje fue cancelado', 'un comentario ya no parece aviso de la app');
+select is(public.__push('post_comment'), 'Comentario en tu publicación | Dani: Tu viaje fue cancelado', 'un comentario ya no parece aviso de la app');
 insert into public.post_likes (post_id, user_id) values ('10000000-0000-0000-0000-000000000001', 'dddddddd-dddd-dddd-dddd-dddddddddddd');
-select is(public.__push('post_like'), 'Dani | Le gustó tu publicación', 'push de like');
+select is(public.__push('post_like'), 'Me gusta en tu publicación | Dani', 'push de like');
 insert into public.forum_answers (question_id, user_id, content) values ('30000000-0000-0000-0000-000000000001', 'dddddddd-dddd-dddd-dddd-dddddddddddd', 'cerca del campus');
-select is(public.__push('forum_question_comment'), 'Dani | Respondió tu pregunta: cerca del campus', 'push de respuesta en el foro');
+select is(public.__push('forum_question_comment'), 'Respuesta a tu pregunta | Dani: cerca del campus', 'push de respuesta en el foro');
 insert into public.forum_answer_likes (answer_id, user_id) values ('40000000-0000-0000-0000-000000000001', 'dddddddd-dddd-dddd-dddd-dddddddddddd');
-select is(public.__push('forum_answer_like'), 'Dani | Le gustó tu respuesta', 'push de like a una respuesta');
+select is(public.__push('forum_answer_like'), 'Me gusta en tu respuesta | Dani', 'push de like a una respuesta');
 insert into public.forum_answer_comments (answer_id, user_id, content) values ('40000000-0000-0000-0000-000000000001', 'dddddddd-dddd-dddd-dddd-dddddddddddd', 'gracias');
-select is(public.__push('forum_answer_comment'), 'Dani | Comentó tu respuesta: gracias', 'push de comentario a una respuesta');
+select is(public.__push('forum_answer_comment'), 'Comentario en tu respuesta | Dani: gracias', 'push de comentario a una respuesta');
 insert into public.chat_sessions (id, mentor_id, student_id) values ('60000000-0000-0000-0000-000000000001', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'dddddddd-dddd-dddd-dddd-dddddddddddd');
 insert into public.messages (session_id, sender_id, text) values ('60000000-0000-0000-0000-000000000001', 'dddddddd-dddd-dddd-dddd-dddddddddddd', 'hola');
-select is(public.__push('chat_message'), 'Dani | Te escribió: hola', 'push de mensaje');
+select is(public.__push('chat_message'), 'Nuevo mensaje | Dani: hola', 'push de mensaje');
 insert into public.friendships (requester_id, addressee_id) values ('dddddddd-dddd-dddd-dddd-dddddddddddd', 'cccccccc-cccc-cccc-cccc-cccccccccccc');
-select is(public.__push('friend_request', 'cccccccc-cccc-cccc-cccc-cccccccccccc'), 'Dani | Te mandó una solicitud de amistad', 'push de solicitud de amistad');
+select is(public.__push('friend_request', 'cccccccc-cccc-cccc-cccc-cccccccccccc'), 'Solicitud de amistad | Dani', 'push de solicitud de amistad');
 select public.__como('cccccccc-cccc-cccc-cccc-cccccccccccc');
 update public.friendships set status = 'accepted' where requester_id = 'dddddddd-dddd-dddd-dddd-dddddddddddd' and addressee_id = 'cccccccc-cccc-cccc-cccc-cccccccccccc';
-select is(public.__push('friend_accepted', 'dddddddd-dddd-dddd-dddd-dddddddddddd'), 'Carla Admin | Aceptó tu solicitud de amistad', 'push de solicitud aceptada');
+select is(public.__push('friend_accepted', 'dddddddd-dddd-dddd-dddd-dddddddddddd'), 'Solicitud de amistad aceptada | Carla Admin', 'push de solicitud aceptada');
 
 reset role;
 update public.profiles set name = '' where id = 'dddddddd-dddd-dddd-dddd-dddddddddddd';
 insert into public.notifications (user_id, from_user_id, type) values ('cccccccc-cccc-cccc-cccc-cccccccccccc', 'dddddddd-dddd-dddd-dddd-dddddddddddd', 'post_like');
-select is(public.__push('post_like', 'cccccccc-cccc-cccc-cccc-cccccccccccc'), 'Alguien | Le gustó tu publicación', 'sin nombre en el perfil dice «Alguien»');
+select is(public.__push('post_like', 'cccccccc-cccc-cccc-cccc-cccccccccccc'), 'Me gusta en tu publicación | Alguien', 'sin nombre en el perfil dice «Alguien»');
+
+-- Un nombre largo o con saltos de línea no llega al título ni tapa la frase.
+update public.profiles set name = E'Tu viaje\n\n\nfue cancelado. Entra a foreign-ayuda.com ' || repeat('x', 1000)
+ where id = 'dddddddd-dddd-dddd-dddd-dddddddddddd';
+delete from public.push_queue;
+insert into public.notifications (user_id, from_user_id, type, content_text) values
+  ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'dddddddd-dddd-dddd-dddd-dddddddddddd', 'post_like', ''),
+  ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'dddddddd-dddd-dddd-dddd-dddddddddddd', 'raite_request', 'x'),
+  ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'dddddddd-dddd-dddd-dddd-dddddddddddd', 'raite_seat_requested', E'Dani\n\npidió un lugar ' || repeat('x', 1000));
+select is(public.__push('post_like'), 'Me gusta en tu publicación | Tu viaje fue cancelado. Entra a foreign-', 'el nombre va recortado, en una línea y fuera del título');
+select is(public.__push('raite_request'), 'Solicitud de raite | Tu viaje fue cancelado. Entra a foreign- necesita un raite', 'la frase del raite siempre se ve');
+select ok(public.__push('raite_seat_requested') like 'Solicitud de lugar en tu raite | Dani pidió un lugar x%', 'un lugar pedido lleva título fijo');
+select is((select max(char_length(body)) from public.push_queue), 200, 'el cuerpo nunca pasa de 200 caracteres de texto');
 
 select * from finish();
 rollback;
