@@ -2,7 +2,7 @@
 --   A = quien consulta. B y C escriben; D está bloqueado por A.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(47);
+select plan(52);
 
 create function public.__uid(l text) returns uuid language sql immutable as
   $$select (repeat(l, 8) || '-0000-4000-8000-000000000034')::uuid$$;
@@ -83,7 +83,17 @@ select is(public.__busca('jirafas'), '', 'no coincide por la respuesta de alguie
 select is(public.__busca('rentar', 'transporte'), '3', 'combina texto y categoría');
 select is(public.__busca('¿?!'), '', 'solo signos no devuelve toda la lista');
 select is(public.__busca('renta'' | & ! :* ('), '2,3', 'los operadores de búsqueda se toman como texto');
-select is(public.__busca('para'), '', 'una sola palabra vacía no falla');
+select is(public.__busca('para'), '2', 'una palabra vacía sola se busca tal cual');
+select is(
+  (select string_agg(left(w, n), ',')
+   from unnest(array['universidad', 'comida', 'seguridad', 'estacionamiento', 'recomendaciones', 'viviendo', 'inscripción']) w,
+        generate_series(2, char_length(w)) n
+   where not private.search_vector('Sobre ' || w) @@ private.search_query(left(w, n))),
+  null, 'cada palabra se encuentra en cualquier punto mientras se escribe');
+select ok(private.search_excerpt('Aquí ' || repeat('https://maps.ejemplo.com/', 20) || ' venden birria', private.search_query('birria', '|')) like '%venden birria',
+  'un enlace largo no saca la coincidencia del fragmento');
+select ok(private.search_excerpt(repeat(repeat('x', 50) || ' ', 9) || 'birria ' || repeat('y ', 300), private.search_query('birria', '|')) like '%birria%',
+  'el corte del fragmento conserva la coincidencia');
 
 -- Datos de cada fila
 select results_eq(
@@ -135,6 +145,12 @@ set local role anon;
 select set_config('request.jwt.claims', '{"role":"anon"}', true);
 select throws_ok($$select * from public.forum_categories$$, '42501', null, 'sin sesión no se leen categorías');
 select throws_ok($$select * from public.search_forum()$$, '42501', null, 'sin sesión no se busca');
+reset role;
+
+-- Cargas de contenido con la clave de servidor
+set local role service_role;
+select lives_ok($$insert into public.forum_questions (id, user_id, title) values (public.__q(200), public.__uid('b'), 'Cargada')$$, 'service_role carga preguntas');
+select lives_ok($$insert into public.forum_answers (question_id, user_id, content) values (public.__q(200), public.__uid('b'), 'Cargada')$$, 'service_role carga respuestas');
 reset role;
 
 -- Una categoría nueva o renombrada llega por la base

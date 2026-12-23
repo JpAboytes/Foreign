@@ -57,6 +57,8 @@ as $$
   ));
 $$;
 
+-- Raíces («rent») y palabras completas («renta»): con solo raíces, una palabra a medio escribir como «universi» no
+-- coincidiría con «universidad» (raíz «univers»).
 create function private.search_vector(p_text text)
 returns tsvector
 language sql
@@ -64,11 +66,12 @@ immutable
 parallel safe
 set search_path = ''
 as $$
-  select to_tsvector('pg_catalog.spanish'::regconfig, private.search_normalize(p_text));
+  select to_tsvector('pg_catalog.spanish'::regconfig, t) || to_tsvector('pg_catalog.simple'::regconfig, t)
+  from (select private.search_normalize(p_text) as t) n;
 $$;
 
 -- Todas las palabras son obligatorias (`p_operator` '&') o basta una ('|'). Las palabras vacías («para», «de») se
--- ignoran. La última puede ir incompleta: vale su raíz o cualquier palabra que empiece igual.
+-- ignoran, salvo que sean lo único que se busca. La última puede ir incompleta: vale su raíz o cualquier palabra que empiece igual.
 create function private.search_query(p_text text, p_operator text default '&')
 returns tsquery
 language plpgsql
@@ -113,11 +116,12 @@ parallel safe
 set search_path = ''
 as $$
   with words as (
-    select w, i
+    -- Un enlace largo no debe dejar fuera la coincidencia.
+    select case when char_length(w) > 30 then left(w, 30) || '…' else w end as w, i, private.search_vector(w) @@ p_query as is_hit
     from regexp_split_to_table(btrim(p_text), '\s+') with ordinality as t(w, i)
   ),
   hit as (
-    select coalesce(min(i) filter (where private.search_vector(w) @@ p_query), 1) as i, max(i) as total from words
+    select coalesce(min(i) filter (where is_hit), 1) as i, max(i) as total from words
   )
   select case when min(words.i) > 1 then '… ' else '' end
     || left(string_agg(w, ' ' order by words.i), 200)
@@ -132,6 +136,8 @@ revoke all on function private.search_vector(text) from public, anon;
 revoke all on function private.search_query(text, text) from public, anon;
 revoke all on function private.search_excerpt(text, tsquery) from public, anon;
 -- Los índices y search_forum las evalúan con el rol de quien escribe o busca.
+-- service_role no tenía acceso al esquema y sin él no podría insertar preguntas ni respuestas.
+grant usage on schema private to service_role;
 grant execute on function private.search_normalize(text) to authenticated, service_role;
 grant execute on function private.search_vector(text) to authenticated, service_role;
 grant execute on function private.search_query(text, text) to authenticated, service_role;
@@ -190,21 +196,23 @@ begin
   end if;
 
   return query
-  with matches as (
+  with title_matches as materialized (
+    select q.id as question_id
+    from public.forum_questions q
+    where v_searching and private.search_vector(q.title) @@ v_query
+  ),
+  matches as (
     select q.id as question_id, 0 as rank
     from public.forum_questions q
     where not v_searching
     union all
-    select q.id, 0
-    from public.forum_questions q
-    where v_searching and private.search_vector(q.title) @@ v_query
+    select t.question_id, 0 from title_matches t
     union all
     select distinct a.question_id, 1
     from public.forum_answers a
-    join public.forum_questions q on q.id = a.question_id
     where v_searching
       and private.search_vector(a.content) @@ v_query
-      and not private.search_vector(q.title) @@ v_query
+      and a.question_id not in (select t.question_id from title_matches t)
       and not exists (
         select 1 from public.blocks b where b.blocker_id = (select auth.uid()) and b.blocked_id = a.user_id
       )
