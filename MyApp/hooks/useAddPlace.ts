@@ -37,7 +37,10 @@ export function useAddPlace(currentUserId: string | null, onSaved: () => void) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
-  const updateDraft = (changes: Partial<PlaceDraft>) => setDraft((prev) => ({ ...prev, ...changes }));
+  const updateDraft = (changes: Partial<PlaceDraft>) => {
+    setDraft((prev) => ({ ...prev, ...changes }));
+    setError('');
+  };
 
   const reset = () => {
     setIsAddingPlace(false);

@@ -45,7 +45,7 @@ export function useUserLocation() {
       setLocation({ latitude, longitude });
       setStatus('ready');
     } catch (error) {
-      logWarning('No se pudo obtener la ubicación', error);
+      logWarning('No se pudo obtener la ubicación', { error: String(error) });
       if (mounted.current) setStatus('unavailable');
     }
   }, []);
