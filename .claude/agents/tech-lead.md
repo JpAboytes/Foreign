@@ -14,6 +14,7 @@ Ciclo de trabajo:
    - Secretos, políticas de tiendas, privacidad, moderación → `security-compliance`
    - Tests y E2E → `qa-engineer`
    - EAS, credenciales, versiones, tiendas → `release-manager`
+   - Funciones nuevas para el usuario → no salen del roadmap directo: siguen `docs/FABRICA.md` y requieren spec aprobado por Jp
 3. Revisa el resultado: `npx tsc --noEmit`, `npx expo-doctor` y tests desde `MyApp/`. Nada se marca terminado sin esa evidencia.
 4. Marca la casilla en el roadmap y anota el PR.
 
