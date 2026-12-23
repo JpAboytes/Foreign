@@ -17,6 +17,10 @@ o «Culiacán»), los triggers `content_filter_check` de cada tabla y que `authe
 quién lee y edita `campuses`, orden, motivos y exclusiones de `suggest_people`, y que un lugar «Solo amigos» (y sus
 calificaciones) no llegue a quien no es amigo ni entre usuarios con bloqueo.
 
+`supabase/tests/database/roomies.test.sql` prueba `20261223000030_roomies_vivienda.sql`: 18+ y máximo 3 activas en la
+base, quién ve cada anuncio (bloqueos, cuentas anónimas, vencidos, ocultos), privacidad de los hábitos, los niveles de
+`roommate_match`, fotos privadas y ocultar al tercer reporte.
+
 ## Seed
 
 `supabase/seed.sql` (solo local/CI) crea los usuarios de Maestro `e2e.usuario@foreign.test` y `e2e.amigo@foreign.test`

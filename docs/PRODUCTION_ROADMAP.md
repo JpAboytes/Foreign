@@ -96,6 +96,7 @@ Las funciones nuevas siguen el flujo de `docs/FABRICA.md` (spec y merge aprobado
 
 ### Funciones con spec
 - [~] Comunidad desde el día uno ([spec](specs/2026-12-23-comunidad.md)) — datos y permisos en la rama `feature/comunidad-backend`: migración `20261223000028` (campus, estado de origen, visibilidad de lugares y `suggest_people`) con 47 aserciones pgTAP; también cierra un hueco previo que permitía falsificar amistades. **Sin aplicar** en `zoidnphuqxuvocoelrfj`: se aplica con el visto bueno del dueño, antes de mergear pantallas que la usen
+- [~] Roomies y vivienda (spec `docs/specs/2026-12-23-roomies.md`, en el PR #109) — datos y permisos en la rama `feature/roomies-backend`: migración `20261223000030` (`housing_listings`, `roomie_profiles`, `roommate_match`, `adult_confirmations` compartida con raites y eventos, bucket privado `housing-photos` y reportes de anuncios) con 79 aserciones pgTAP. **Sin aplicar** en `zoidnphuqxuvocoelrfj`: con el visto bueno del dueño se aplica la migración y después se despliegan `delete-account` y `admin-delete-user`, que ahora limpian también `housing-photos`
 
 ### Fase 5 — Lanzamiento (`release-manager`)
 - [ ] ⚠️ **BLOQUEANTE antes de publicar o repartir el APK fuera del equipo: restringir la clave de Google Maps** (dueño, 2026-12-23). La clave (`GOOGLE_MAPS_ANDROID_API_KEY` en EAS) se deja sin restringir solo para las pruebas; viaja dentro del APK, así que cualquiera puede extraerla y gastar la cuota o generar cobros. En https://console.cloud.google.com/apis/credentials:
