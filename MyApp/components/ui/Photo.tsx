@@ -7,7 +7,7 @@ type Props = {
   source: ImageSource | string | number;
   /** Qué se ve en la foto. Sin él, la foto es decorativa. */
   alt?: string;
-  /** Oscurece la foto para leer texto encima; el texto va en la mitad de abajo. */
+  /** Oscurece la foto para leer texto encima; el texto va en la mitad de abajo y en blanco. */
   shade?: boolean;
   rounded?: keyof typeof radius | 'none';
   style?: StyleProp<ViewStyle>;
