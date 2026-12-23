@@ -5,11 +5,15 @@ import TestRenderer, { act } from 'react-test-renderer';
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
+jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
+jest.mock('expo-haptics', () => ({ impactAsync: jest.fn(), ImpactFeedbackStyle: { Light: 'light' } }));
 
 const mockMentors = [
   { uid: 'm1', name: 'Ana', email: null },
   { uid: 'yo', name: 'Yo Mentor', email: null },
 ];
+// La animación de las siluetas necesita el módulo nativo.
+jest.mock('../ui/Skeleton', () => ({ __esModule: true, default: () => null, SkeletonGroup: () => null }));
 jest.mock('../../context/UserContext', () => ({
   useUser: () => ({ user: { id: 'yo' }, userProfile: { uid: 'yo' } }),
 }));
@@ -70,7 +74,7 @@ const render = async (element: React.ReactElement) => {
   mounted.push(tree);
   return tree;
 };
-const startButtons = (t: Tree) => t.root.findAllByProps({ testID: 'mentor-start-chat' });
+const startButtons = (t: Tree) => t.root.findAllByProps({ testID: 'mentor-start-chat', accessibilityRole: 'button' });
 
 const openMentor = async (tree: Tree, index: number) => {
   await act(async () => {

@@ -1,21 +1,16 @@
 // app/reset-password.tsx
 // Destino del enlace de recuperación: establece la sesión y pide la contraseña nueva.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import * as Linking from 'expo-linking';
 import { useRouter } from 'expo-router';
 import ErrorState from '../components/common/ErrorState';
 import { MIN_PASSWORD_LENGTH, createSessionFromUrl, updatePassword } from '../services/auth';
 import { logError } from '../services/monitoring';
+import AppText from '../components/ui/AppText';
+import Button from '../components/ui/Button';
+import Field from '../components/ui/Field';
+import { colors, spacing } from '../theme';
 
 // Espera al URL entrante antes de decidir que el enlace no llegó.
 const URL_WAIT_MS = 2500;
@@ -94,16 +89,16 @@ export default function ResetPasswordScreen() {
 
   if (phase === 'verifying') {
     return (
-      <View style={styles.center} testID="reset-password-loading">
-        <ActivityIndicator size="large" color="#b388ff" />
-        <Text style={styles.text}>Validando tu enlace...</Text>
+      <View style={styles.loading} testID="reset-password-loading">
+        <ActivityIndicator size="large" color={colors.primary} />
+        <AppText>Validando tu enlace...</AppText>
       </View>
     );
   }
 
   if (phase === 'invalid') {
     return (
-      <View style={styles.flex} testID="reset-password-error">
+      <View style={styles.container} testID="reset-password-error">
         <ErrorState message={linkError} onRetry={goToLogin} retryLabel="Ir a iniciar sesión" />
       </View>
     );
@@ -111,87 +106,75 @@ export default function ResetPasswordScreen() {
 
   return (
     <KeyboardAvoidingView
-      style={styles.center}
+      style={styles.container}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       testID="reset-password-form"
     >
-      <Text style={styles.title} accessibilityRole="header">Nueva contraseña</Text>
-      <TextInput
-        style={styles.input}
-        placeholder="Contraseña nueva"
-        placeholderTextColor="#888"
-        secureTextEntry
-        autoCapitalize="none"
-        value={password}
-        onChangeText={setPassword}
-        editable={!saving}
-        accessibilityLabel="Contraseña nueva"
-        testID="reset-password-input"
-      />
-      <TextInput
-        style={styles.input}
-        placeholder="Confirmar contraseña"
-        placeholderTextColor="#888"
-        secureTextEntry
-        autoCapitalize="none"
-        value={confirm}
-        onChangeText={setConfirm}
-        editable={!saving}
-        accessibilityLabel="Confirmar contraseña nueva"
-        testID="reset-password-confirm"
-      />
-      {formError && (
-        <Text style={styles.error} accessibilityRole="alert" testID="reset-password-form-error">
-          {formError}
-        </Text>
-      )}
-      <TouchableOpacity
-        style={[styles.button, saving && styles.buttonDisabled]}
-        onPress={handleSave}
-        disabled={saving}
-        accessibilityRole="button"
-        accessibilityLabel="Guardar contraseña nueva"
-        accessibilityState={{ disabled: saving, busy: saving }}
-        testID="reset-password-submit"
-      >
-        {saving ? (
-          <ActivityIndicator color="#000" />
-        ) : (
-          <Text style={styles.buttonText}>Guardar contraseña</Text>
+      <ScrollView contentContainerStyle={styles.form} keyboardShouldPersistTaps="handled">
+        <AppText variant="title" accessibilityRole="header" style={styles.center}>
+          Nueva contraseña
+        </AppText>
+        <Field
+          label="Contraseña nueva"
+          hint={`Al menos ${MIN_PASSWORD_LENGTH} caracteres.`}
+          secureTextEntry
+          autoCapitalize="none"
+          autoComplete="new-password"
+          value={password}
+          onChangeText={setPassword}
+          editable={!saving}
+          testID="reset-password-input"
+        />
+        <Field
+          label="Confirmar contraseña nueva"
+          secureTextEntry
+          autoCapitalize="none"
+          autoComplete="new-password"
+          value={confirm}
+          onChangeText={setConfirm}
+          editable={!saving}
+          testID="reset-password-confirm"
+        />
+        {formError && (
+          <AppText
+            variant="detail"
+            color={colors.pink}
+            accessibilityRole="alert"
+            testID="reset-password-form-error"
+            style={styles.center}
+          >
+            {formError}
+          </AppText>
         )}
-      </TouchableOpacity>
+        <Button
+          title="Guardar contraseña"
+          size="large"
+          loading={saving}
+          onPress={handleSave}
+          testID="reset-password-submit"
+        />
+      </ScrollView>
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1, backgroundColor: '#121212' },
-  center: {
+  container: { flex: 1, backgroundColor: colors.background },
+  loading: {
     flex: 1,
-    backgroundColor: '#121212',
-    justifyContent: 'center',
-    alignItems: 'stretch',
-    padding: 24,
-  },
-  title: { color: '#fff', fontSize: 24, fontWeight: '700', marginBottom: 24, textAlign: 'center' },
-  text: { color: '#fff', fontSize: 16, marginTop: 16, textAlign: 'center' },
-  input: {
-    backgroundColor: '#1e1e1e',
-    color: '#fff',
-    borderRadius: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    fontSize: 16,
-    marginBottom: 12,
-  },
-  error: { color: '#ff6b6b', fontSize: 14, marginBottom: 12, textAlign: 'center' },
-  button: {
-    backgroundColor: '#b388ff',
-    borderRadius: 24,
-    paddingVertical: 14,
     alignItems: 'center',
-    marginTop: 8,
+    justifyContent: 'center',
+    gap: spacing.lg,
+    backgroundColor: colors.background,
   },
-  buttonDisabled: { opacity: 0.6 },
-  buttonText: { color: '#000', fontSize: 16, fontWeight: '600' },
+  form: {
+    flexGrow: 1,
+    width: '100%',
+    maxWidth: 600,
+    alignSelf: 'center',
+    justifyContent: 'center',
+    gap: spacing.lg,
+    padding: spacing.xl,
+  },
+  center: { textAlign: 'center' },
 });
