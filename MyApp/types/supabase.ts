@@ -923,6 +923,53 @@ export type Database = {
           },
         ]
       }
+      university_domains: {
+        Row: {
+          created_at: string
+          domain: string
+          university: string
+        }
+        Insert: {
+          created_at?: string
+          domain: string
+          university: string
+        }
+        Update: {
+          created_at?: string
+          domain?: string
+          university?: string
+        }
+        Relationships: []
+      }
+      university_verifications: {
+        Row: {
+          email: string
+          university: string
+          user_id: string
+          verified_at: string
+        }
+        Insert: {
+          email: string
+          university: string
+          user_id: string
+          verified_at?: string
+        }
+        Update: {
+          email?: string
+          university?: string
+          user_id?: string
+          verified_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "university_verifications_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           created_at: string
@@ -961,6 +1008,7 @@ export type Database = {
           university: string
         }[]
       }
+      confirm_university_verification: { Args: { p_code: string }; Returns: Json }
       delete_my_account: { Args: never; Returns: undefined }
       is_admin: { Args: never; Returns: boolean }
       suggest_people: {
