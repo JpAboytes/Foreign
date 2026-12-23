@@ -1,6 +1,6 @@
 # Store listing: en-US (DRAFT)
 
-Status: draft for owner review. Nothing has been sent to App Store Connect or Play Console. Features are described only as they exist in the code on 2026-11-28. Character counts were computed with a script (Python `len()`).
+Status: draft for owner review. Nothing has been sent to App Store Connect or Play Console. Features are described only as they exist in the code on 2026-11-28, plus community (2026-12-23). Character counts were computed with a script (Python `len()`).
 
 | Field | Store | Limit | Characters |
 |---|---|---|---|

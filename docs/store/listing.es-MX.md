@@ -1,6 +1,6 @@
 # Ficha de tienda: es-MX (BORRADOR)
 
-Estado: borrador para revisión del dueño. No se ha enviado nada a App Store Connect ni a Play Console. Las funciones descritas se basan solo en lo que existe en el código al 2026-11-28 (feed, foro, mapa, mentores, chat y amistades, raites, notificaciones, reportar y bloquear, borrado de cuenta). Los conteos de caracteres se calcularon con script (`len()` de Python, caracteres Unicode).
+Estado: borrador para revisión del dueño. No se ha enviado nada a App Store Connect ni a Play Console. Las funciones descritas se basan solo en lo que existe en el código al 2026-11-28, más comunidad (2026-12-23) (feed, foro, mapa, mentores, chat y amistades, raites, notificaciones, reportar y bloquear, borrado de cuenta). Los conteos de caracteres se calcularon con script (`len()` de Python, caracteres Unicode).
 
 | Campo | Tienda | Límite | Caracteres |
 |---|---|---|---|
