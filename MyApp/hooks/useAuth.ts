@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import * as AuthService from '../services/auth';
 import * as UserService from '../services/userService';
 import { uploadProfileImage } from '../services/imageService';
+import { savePendingProfilePhoto } from '../services/pendingPhotoService';
 import { usePathname, useRouter } from 'expo-router';
 import { Alert } from 'react-native';
 
@@ -28,7 +29,9 @@ export interface AuthActions {
   updateProfile: (data: Partial<UserService.UserProfile>) => Promise<void>;
 }
 
-const ENTRY_PATHS = ['/', '/login'];
+const LOGIN_PATHS = ['/', '/login'];
+// En Android el regreso de Google (mx.foreign.app:/oauthredirect) también le llega al router.
+const ENTRY_PATHS = [...LOGIN_PATHS, '/oauthredirect'];
 
 export function useAuth(): [AuthState, AuthActions] {
   const [state, setState] = useState<AuthState>({
@@ -90,7 +93,8 @@ export function useAuth(): [AuthState, AuthActions] {
       // Sin términos aceptados (alta con Google/Apple o cuenta previa) se queda en login,
       // que muestra la pantalla de aceptación.
       if (profile && (!profile.termsAcceptedAt || profile.termsVersion !== AuthService.TERMS_VERSION)) {
-        router.replace('/login');
+        // Ya en el login, volver a abrirlo lo reinicia sin parar y no deja aceptar.
+        if (!LOGIN_PATHS.includes(pathnameRef.current)) router.replace('/login');
         return;
       }
 
@@ -138,10 +142,16 @@ export function useAuth(): [AuthState, AuthActions] {
         }, acceptedTerms);
 
         if (needsEmailConfirmation) {
+          const photoSaved =
+            !!user && !!profileData.photo && (await savePendingProfilePhoto(user.id, profileData.photo));
           setState(prev => ({ ...prev, isLoading: false }));
           Alert.alert(
             'Confirma tu correo',
-            'Te enviamos un enlace de confirmación. Ábrelo y después inicia sesión. Podrás agregar tu foto desde tu perfil.'
+            `Te enviamos un enlace de confirmación. Ábrelo y después inicia sesión. ${
+              photoSaved
+                ? 'Tu foto se agregará al entrar desde este teléfono.'
+                : 'Podrás agregar tu foto desde tu perfil.'
+            }`
           );
           return;
         }

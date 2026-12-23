@@ -11,6 +11,18 @@ const sentryPlugin =
       ]
     : [];
 
+// Google Maps: sin clave el módulo nativo no puede dibujar el mapa. Son claves distintas por plataforma,
+// restringidas en Google Cloud al package/bundle ID. Cambiarlas requiere un build nuevo.
+const androidGoogleMapsApiKey = process.env.GOOGLE_MAPS_ANDROID_API_KEY;
+const iosGoogleMapsApiKey = process.env.GOOGLE_MAPS_IOS_API_KEY;
+const mapsPlugin =
+  androidGoogleMapsApiKey || iosGoogleMapsApiKey
+    ? [["react-native-maps", { androidGoogleMapsApiKey, iosGoogleMapsApiKey }]]
+    : [];
+
+// Push en Android (FCM): ruta a google-services.json. En EAS es una variable de tipo archivo.
+const googleServicesFile = process.env.GOOGLE_SERVICES_JSON;
+
 export default {
   expo: {
     name: "Foreign",
@@ -63,6 +75,7 @@ export default {
     },
     android: {
       package: "mx.foreign.app",
+      ...(googleServicesFile ? { googleServicesFile } : {}),
       permissions: [
         "ACCESS_COARSE_LOCATION",
         "ACCESS_FINE_LOCATION",
@@ -137,6 +150,7 @@ export default {
       // archivo. El splash se sigue tomando de la clave `splash`.
       "expo-splash-screen",
       "expo-sqlite",
+      ...mapsPlugin,
       ...sentryPlugin,
     ],
     experiments: {

@@ -98,6 +98,10 @@ Las funciones nuevas siguen el flujo de `docs/FABRICA.md` (spec y merge aprobado
 - [~] Comunidad desde el día uno ([spec](specs/2026-12-23-comunidad.md)) — datos y permisos (#106): migración `20261223000028` (campus, estado de origen, visibilidad de lugares y `suggest_people`) con 47 aserciones pgTAP; también cierra un hueco previo que permitía falsificar amistades. aplicada en `zoidnphuqxuvocoelrfj` el 2026-12-23 con el visto bueno del dueño, advisors sin avisos nuevos. Campus y perfil (rama `feature/comunidad-perfil`): selector de campus leído de la base, estado de origen, «Completa tu perfil» una sola vez; corrige además la entrada tras confirmar el correo, que mandaba a una pantalla inexistente. Sin probar en dispositivo
 
 ### Fase 5 — Lanzamiento (`release-manager`)
+- [ ] ⚠️ **BLOQUEANTE antes de publicar o repartir el APK fuera del equipo: restringir la clave de Google Maps** (dueño, 2026-12-23). La clave (`GOOGLE_MAPS_ANDROID_API_KEY` en EAS) se deja sin restringir solo para las pruebas; viaja dentro del APK, así que cualquiera puede extraerla y gastar la cuota o generar cobros. En https://console.cloud.google.com/apis/credentials:
+  - Application restrictions → Android apps: `mx.foreign.app` con el SHA-1 de EAS (Expo → Credentials → Android) y, al publicar, también el SHA-1 de Play App Signing.
+  - API restrictions → solo Maps SDK for Android.
+  - Después, comprobar que el mapa sigue cargando en el APK y en la versión de Play.
 - [~] Perfiles de `eas.json` con entorno y canal por perfil (development/preview/production; variables con `eas env:create --environment <env>`) — hecho 2026-11-04. Pendiente: proyecto Supabase de staging (el plan puede generar gasto; decisión del dueño) y crear las variables en EAS
 - [ ] Credenciales gestionadas por EAS; App Store Connect API key; service account de Play
 - [ ] TestFlight + Play Internal Testing → cerrado → producción
