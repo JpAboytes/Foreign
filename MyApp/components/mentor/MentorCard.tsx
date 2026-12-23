@@ -40,8 +40,14 @@ export default function MentorCard({ mentor, onPress }: MentorCardProps) {
           </View>
           
           <View style={styles.ratingRow}>
-            <Ionicons name="star" size={14} color="#FFD700" />
-            <Text style={styles.rating}>{mentor.rating || 4.5}</Text>
+            {mentor.rating ? (
+              <>
+                <Ionicons name="star" size={14} color="#FFD700" />
+                <Text style={styles.rating}>{mentor.rating}</Text>
+              </>
+            ) : (
+              <Text style={styles.newBadge}>Nuevo</Text>
+            )}
           </View>
         </View>
       </View>
@@ -127,6 +133,10 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: '#FFD700',
     marginLeft: 4,
+  },
+  newBadge: {
+    fontSize: 14,
+    color: '#aaa',
   },
   tagsContainer: {
     flexDirection: 'row',
