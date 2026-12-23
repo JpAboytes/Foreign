@@ -21,6 +21,10 @@ calificaciones) no llegue a quien no es amigo ni entre usuarios con bloqueo.
 se aceptan, el código (vencimiento, intentos y límite de envíos), que un correo sirva para una sola cuenta y que nadie
 lea la verificación ajena ni escriba la propia. No cubre la Edge Function `send-university-code`, que manda el correo.
 
+`supabase/tests/database/raites_programados.test.sql` prueba `20261223000031_raites_programados.sql`: quién ve y publica
+raites, pedir, aceptar, rechazar y cancelar lugares, sus avisos, y qué pasa al bloquear o borrar una cuenta. pgTAP corre en
+una sola sesión, así que no cubre dos aceptaciones al mismo tiempo.
+
 ## Seed
 
 `supabase/seed.sql` (solo local/CI) crea los usuarios de Maestro `e2e.usuario@foreign.test` y `e2e.amigo@foreign.test`
