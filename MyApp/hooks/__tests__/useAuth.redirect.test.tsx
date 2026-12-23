@@ -18,6 +18,7 @@ jest.mock('../../services/auth', () => ({
 }));
 jest.mock('../../services/userService', () => ({ getUserProfile: (...a: any[]) => mockGetProfile(...a) }));
 jest.mock('../../services/imageService', () => ({ uploadProfileImage: jest.fn() }));
+jest.mock('../../services/pendingPhotoService', () => ({ savePendingProfilePhoto: jest.fn() }));
 jest.mock('../../services/monitoring', () => ({ logError: jest.fn() }));
 
 import { useAuth } from '../useAuth';
@@ -60,6 +61,26 @@ describe('useAuth: redirección al entrar', () => {
     act(() => tree.unmount());
     await act(async () => { resolve(profile); await pending; });
     expect(mockRouter.replace).not.toHaveBeenCalled();
+  });
+
+  it('el regreso de Google en Android también entra', async () => {
+    mount('/oauthredirect');
+    await emit();
+    expect(mockRouter.replace).toHaveBeenCalledWith('/(drawer)/(tabs)/feed');
+  });
+
+  it('sin términos se queda en el login sin volver a abrirlo', async () => {
+    mockGetProfile.mockResolvedValue({ ...profile, termsAcceptedAt: null });
+    mount('/login');
+    await emit();
+    expect(mockRouter.replace).not.toHaveBeenCalled();
+  });
+
+  it('sin términos, el regreso de Google va al login para aceptarlos', async () => {
+    mockGetProfile.mockResolvedValue({ ...profile, termsAcceptedAt: null });
+    mount('/oauthredirect');
+    await emit();
+    expect(mockRouter.replace).toHaveBeenCalledWith('/login');
   });
 
   it('abrir el chat no regresa al feed', async () => {
