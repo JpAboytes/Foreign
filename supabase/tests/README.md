@@ -17,13 +17,17 @@ o «Culiacán»), los triggers `content_filter_check` de cada tabla y que `authe
 quién lee y edita `campuses`, orden, motivos y exclusiones de `suggest_people`, y que un lugar «Solo amigos» (y sus
 calificaciones) no llegue a quien no es amigo ni entre usuarios con bloqueo.
 
-`supabase/tests/database/roomies.test.sql` prueba `20261223000030_roomies_vivienda.sql`: 18+ y máximo 3 activas en la
-base, quién ve cada anuncio (bloqueos, cuentas anónimas, vencidos, ocultos), privacidad de los hábitos, los niveles de
-`roommate_match`, fotos privadas y ocultar al tercer reporte.
-
 `supabase/tests/database/verificacion_universidad.test.sql` prueba `20261223000029_verificacion_universidad.sql`: qué correos
 se aceptan, el código (vencimiento, intentos y límite de envíos), que un correo sirva para una sola cuenta y que nadie
 lea la verificación ajena ni escriba la propia. No cubre la Edge Function `send-university-code`, que manda el correo.
+
+`supabase/tests/database/raites_programados.test.sql` prueba `20261223000031_raites_programados.sql`: quién ve y publica
+raites, pedir, aceptar, rechazar y cancelar lugares, sus avisos, y qué pasa al bloquear o borrar una cuenta. pgTAP corre en
+una sola sesión, así que no cubre dos aceptaciones al mismo tiempo.
+
+`supabase/tests/database/roomies.test.sql` prueba `20261223000030_roomies_vivienda.sql`: 18+ y máximo 3 activas en la
+base, quién ve cada anuncio (bloqueos, cuentas anónimas, vencidos, ocultos), privacidad de los hábitos, los niveles de
+`roommate_match`, fotos privadas y ocultar al tercer reporte.
 
 ## Seed
 
