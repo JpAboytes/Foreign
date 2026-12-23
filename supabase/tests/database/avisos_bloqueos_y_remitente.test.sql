@@ -7,7 +7,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(28);
+select plan(33);
 
 insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at, updated_at)
 select id::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'bloq-' || left(id, 1) || '@test.invalid',
@@ -118,18 +118,40 @@ update public.profiles set name = '' where id = 'dddddddd-dddd-dddd-dddd-ddddddd
 insert into public.notifications (user_id, from_user_id, type) values ('cccccccc-cccc-cccc-cccc-cccccccccccc', 'dddddddd-dddd-dddd-dddd-dddddddddddd', 'post_like');
 select is(public.__push('post_like', 'cccccccc-cccc-cccc-cccc-cccccccccccc'), 'Me gusta en tu publicación | Alguien', 'sin nombre en el perfil dice «Alguien»');
 
--- Un nombre largo o con saltos de línea no llega al título ni tapa la frase.
-update public.profiles set name = E'Tu viaje\n\n\nfue cancelado. Entra a foreign-ayuda.com ' || repeat('x', 1000)
- where id = 'dddddddd-dddd-dddd-dddd-dddddddddddd';
+-- ---------------------------------------------------------------------------
+-- 4) Nombre de perfil: 60 caracteres y una línea, también en los avisos
+-- ---------------------------------------------------------------------------
+set local role authenticated;
+select public.__como('dddddddd-dddd-dddd-dddd-dddddddddddd');
+select lives_ok($$update public.profiles set name = E'  Tu viaje\n\n\nfue\u2028cancelado. ' || repeat('x', 1000) where id = 'dddddddd-dddd-dddd-dddd-dddddddddddd'$$,
+  'guardar un nombre larguísimo no da error');
+select is((select name from public.profiles where id = 'dddddddd-dddd-dddd-dddd-dddddddddddd'), rpad('Tu viaje fue cancelado. ', 60, 'x'),
+  'queda en una línea y con 60 caracteres');
+update public.profiles set name = 'María José Ñúñez' where id = 'dddddddd-dddd-dddd-dddd-dddddddddddd';
+select is((select name from public.profiles where id = 'dddddddd-dddd-dddd-dddd-dddddddddddd'), 'María José Ñúñez', 'un nombre normal no cambia');
+reset role;
+insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at, updated_at) values
+  ('eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'bloq-e@test.invalid',
+   jsonb_build_object('full_name', repeat('é', 90)), now(), now());
+select is((select name from public.profiles where id = 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee'), repeat('é', 60), 'el alta con un nombre largo funciona y lo recorta');
+
+-- Lugares de raite con las funciones reales, un conductor y un pasajero con el nombre más largo posible.
+update public.profiles set name = repeat('x', 1000) where id in ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'dddddddd-dddd-dddd-dddd-dddddddddddd');
+insert into public.university_verifications (user_id, email, university) values
+  ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'a@cetys.edu.mx', 'CETYS'), ('dddddddd-dddd-dddd-dddd-dddddddddddd', 'd@cetys.edu.mx', 'CETYS');
+insert into public.adult_confirmations (user_id) values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'), ('dddddddd-dddd-dddd-dddd-dddddddddddd');
 delete from public.push_queue;
-insert into public.notifications (user_id, from_user_id, type, content_text) values
-  ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'dddddddd-dddd-dddd-dddd-dddddddddddd', 'post_like', ''),
-  ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'dddddddd-dddd-dddd-dddd-dddddddddddd', 'raite_request', 'x'),
-  ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'dddddddd-dddd-dddd-dddd-dddddddddddd', 'raite_seat_requested', E'Dani\n\npidió un lugar ' || repeat('x', 1000));
-select is(public.__push('post_like'), 'Me gusta en tu publicación | Tu viaje fue cancelado. Entra a foreign-', 'el nombre va recortado, en una línea y fuera del título');
-select is(public.__push('raite_request'), 'Solicitud de raite | Tu viaje fue cancelado. Entra a foreign- necesita un raite', 'la frase del raite siempre se ve');
-select ok(public.__push('raite_seat_requested') like 'Solicitud de lugar en tu raite | Dani pidió un lugar x%', 'un lugar pedido lleva título fijo');
-select is((select max(char_length(body)) from public.push_queue), 200, 'el cuerpo nunca pasa de 200 caracteres de texto');
+set local role authenticated;
+select public.__como('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa');
+select is(public.publish_raite('Campus', repeat('z', 80), now() + interval '1 day', 'America/Tijuana', 2) ->> 'status', 'ok', 'A publica un raite');
+select public.__como('dddddddd-dddd-dddd-dddd-dddddddddddd');
+select is((select public.request_raite_seat(id) ->> 'status' from public.raites where driver_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'), 'ok', 'D pide lugar');
+select is(public.__push('raite_seat_requested'), 'Solicitud de lugar en tu raite | ' || repeat('x', 60) || ' pidió un lugar en tu raite a ' || repeat('z', 80),
+  'pedir lugar: la frase y el destino se ven completos');
+select public.__como('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa');
+select is((select public.respond_raite_seat(id, 'dddddddd-dddd-dddd-dddd-dddddddddddd', false) ->> 'status' from public.raites where driver_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'), 'ok', 'A rechaza');
+select is(public.__push('raite_seat_rejected', 'dddddddd-dddd-dddd-dddd-dddddddddddd'), 'Lugar no disponible | ' || repeat('x', 60) || ' no pudo darte lugar en su raite a ' || repeat('z', 80),
+  'rechazar lugar: igual, y es la frase más larga');
 
 select * from finish();
 rollback;

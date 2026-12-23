@@ -15,6 +15,7 @@ import { Picker } from '@react-native-picker/picker';
 import ImagePicker from './ImagePicker';
 import { UserProfile } from '../../services/userService';
 import { TERMS_URL, PRIVACY_URL } from '../../services/auth';
+import { PROFILE_NAME_MAX_LENGTH } from '../../utils/profileLimits';
 
 interface SignupFormProps {
   onSignup: (email: string, password: string, profileData: Partial<UserProfile>, acceptedTerms: boolean) => Promise<void>;
@@ -111,6 +112,7 @@ export default function SignupForm({
           placeholderTextColor="#888"
           value={name}
           onChangeText={setName}
+          maxLength={PROFILE_NAME_MAX_LENGTH}
         />
       </View>
       

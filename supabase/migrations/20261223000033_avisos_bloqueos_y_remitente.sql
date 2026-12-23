@@ -1,4 +1,5 @@
--- Tres correcciones a los avisos. No cambia tablas, políticas ni permisos de los clientes.
+-- Correcciones a los avisos y límite al nombre de perfil que aparece en ellos. No cambia políticas ni permisos de los
+-- clientes. Al aplicarla se recortan los nombres que pasen del límite (al final); ese recorte no se puede deshacer.
 
 -- ---------------------------------------------------------------------------
 -- 1) Entre dos personas con bloqueo no hay avisos ni push
@@ -63,8 +64,8 @@ $$;
 -- 3) El push dice quién lo provocó y qué hizo
 -- ---------------------------------------------------------------------------
 -- Antes todos decían «Nueva notificación» y el texto tal cual, así que un comentario con «Tu viaje fue cancelado» parecía
--- un aviso de la app. El título es siempre una frase fija, nunca texto de un usuario; el nombre va en el cuerpo, en una
--- línea y recortado, porque profiles.name no tiene límite. Los reportes no dicen quién reporta.
+-- un aviso de la app. El título es siempre una frase fija, nunca texto de un usuario; el nombre va en el cuerpo y la
+-- sección 4 limita su largo, así que no puede tapar la frase. Los reportes no dicen quién reporta.
 create or replace function public.enqueue_push_for_notification()
 returns trigger
 language plpgsql
@@ -73,7 +74,7 @@ set search_path = ''
 as $$
 declare
   v_text text := left(regexp_replace(coalesce(new.content_text, ''), '[[:space:][:cntrl:]]+', ' ', 'g'), 200);
-  v_name text := left(regexp_replace(private.display_name(new.from_user_id), '[[:space:][:cntrl:]]+', ' ', 'g'), 40);
+  v_name text := private.display_name(new.from_user_id);
 begin
   insert into public.push_queue (user_id, title, body, data)
   values (
@@ -112,3 +113,31 @@ begin
   return new;
 end;
 $$;
+
+-- ---------------------------------------------------------------------------
+-- 4) Nombre de perfil: máximo 60 caracteres y en una sola línea
+-- ---------------------------------------------------------------------------
+-- profiles.name no tenía límite y aparece en avisos y push: un nombre larguísimo o con saltos de línea podía tapar la
+-- frase del aviso e imitar uno de la app. Se ajusta en vez de rechazar para que un alta con Google o Apple no falle.
+-- El segundo rango son separadores de línea y controles de dirección de texto de Unicode.
+create function private.clean_profile_name(p_name text)
+returns text language sql immutable set search_path = ''
+as $$
+  select btrim(left(btrim(regexp_replace(p_name, '[[:space:][:cntrl:]\u2028-\u202E\u2066-\u2069]+', ' ', 'g')), 60))
+$$;
+create function private.set_clean_profile_name()
+returns trigger language plpgsql security definer set search_path = ''
+as $$
+begin
+  new.name := private.clean_profile_name(new.name);
+  return new;
+end;
+$$;
+revoke all on function private.clean_profile_name(text), private.set_clean_profile_name() from public, anon, authenticated;
+
+-- Los triggers corren por orden alfabético: «clean_name» va antes que «content_filter_check», que revisa el nombre final.
+create trigger clean_name before insert or update of name on public.profiles
+  for each row execute function private.set_clean_profile_name();
+
+update public.profiles set name = private.clean_profile_name(name)
+ where name is distinct from private.clean_profile_name(name);

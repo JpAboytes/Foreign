@@ -11,6 +11,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { Picker } from '@react-native-picker/picker';
 import { UserProfile } from '../../services/userService';
+import { PROFILE_NAME_MAX_LENGTH } from '../../utils/profileLimits';
 
 // Universidades disponibles
 const UNIVERSITIES = ['CETYS', 'UNAM', 'ITESM', 'UABC', 'IPN', 'Otra'];
@@ -68,6 +69,7 @@ export default function ProfileEditForm({
           style={styles.input}
           value={name}
           onChangeText={setName}
+          maxLength={PROFILE_NAME_MAX_LENGTH}
           placeholder="Tu nombre"
           placeholderTextColor="#888"
         />
