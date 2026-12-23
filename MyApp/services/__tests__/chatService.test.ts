@@ -12,6 +12,7 @@ import {
   getChatMessages,
   getReceivedChatSessions,
   findDirectSession,
+  subscribeToDirectConversations,
 } from '../chatService';
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
@@ -129,6 +130,12 @@ describe('chatService', () => {
     mock.queue('chat_sessions', null);
     expect(await findDirectSession('a', 'b')).toBeNull();
   });
+
+  it('findDirectSession elige la sesión más reciente', async () => {
+    mock.queue('chat_sessions', { id: 's2' });
+    expect(await findDirectSession('a', 'b')).toBe('s2');
+    expect(mock.calls[0].ops).toContainEqual(['order', ['last_message_at', { ascending: false }]]);
+  });
 });
 
 describe('chatService: filtro de contenido', () => {
@@ -151,5 +158,101 @@ describe('chatService: filtro de contenido', () => {
     mock.queue('chat_sessions', null);
     await expect(sendChatMessage('s1', 'u1', 'Nos vemos en la computadora')).resolves.toBe('m1');
     expect(inserts()).toHaveLength(1);
+  });
+});
+
+describe('chatService: conversaciones directas', () => {
+  const friendship = (other: string) => ({ requester_id: 'yo', addressee_id: other });
+  const profile = (id: string) => ({ id, name: `U ${id}`, photo_url: null });
+  const session = (id: string, mentor: string, student: string, lastMessage: string, at: string, unread = 0) => ({
+    id,
+    mentor_id: mentor,
+    student_id: student,
+    last_message: lastMessage,
+    last_message_at: at,
+    unread: [{ count: unread }],
+  });
+
+  const load = async () => {
+    const cb = jest.fn();
+    const onError = jest.fn();
+    const unsubscribe = subscribeToDirectConversations('yo', cb, onError);
+    await flush();
+    unsubscribe();
+    return { cb, onError };
+  };
+  const requestedIds = () => mock.calls.find((c) => c.table === 'profiles')?.ops.find(([op]) => op === 'in')?.[1][1];
+
+  it('incluye a un no-amigo con mensajes', async () => {
+    mock.queue('friendships', []);
+    mock.queue('chat_sessions', [session('s1', 'men', 'yo', 'Hola', '2026-01-01T00:00:00Z', 2)]);
+    mock.queue('profiles', [profile('men')]);
+    const { cb } = await load();
+    expect(requestedIds()).toEqual(['men']);
+    expect(cb).toHaveBeenCalledWith([
+      {
+        id: 'men',
+        name: 'U men',
+        photoURL: '',
+        sessionId: 's1',
+        lastMessage: 'Hola',
+        timestamp: Date.parse('2026-01-01T00:00:00Z'),
+        unreadCount: 2,
+      },
+    ]);
+  });
+
+  it('omite a un no-amigo con la sesión vacía', async () => {
+    mock.queue('friendships', []);
+    mock.queue('chat_sessions', [session('s1', 'men', 'yo', '', '2026-01-01T00:00:00Z')]);
+    const { cb } = await load();
+    expect(cb).toHaveBeenCalledWith([]);
+    expect(requestedIds()).toBeUndefined();
+  });
+
+  it('incluye a un no-amigo con no leídos aunque last_message aún no se actualice', async () => {
+    mock.queue('friendships', []);
+    mock.queue('chat_sessions', [session('s1', 'yo', 'est', '', '2026-01-01T00:00:00Z', 1)]);
+    mock.queue('profiles', [profile('est')]);
+    const { cb } = await load();
+    expect(cb).toHaveBeenCalledWith([expect.objectContaining({ id: 'est', sessionId: 's1', unreadCount: 1 })]);
+  });
+
+  it('incluye a un amigo sin sesión', async () => {
+    mock.queue('friendships', [friendship('ami')]);
+    mock.queue('chat_sessions', []);
+    mock.queue('profiles', [profile('ami')]);
+    const { cb } = await load();
+    expect(cb).toHaveBeenCalledWith([
+      expect.objectContaining({ id: 'ami', sessionId: undefined, lastMessage: '', timestamp: 0, unreadCount: 0 }),
+    ]);
+  });
+
+  it('muestra una sola vez a un amigo con dos sesiones, con la más reciente con mensajes', async () => {
+    mock.queue('friendships', [friendship('ami')]);
+    mock.queue('chat_sessions', [
+      session('vieja', 'ami', 'yo', 'Antes', '2026-01-01T00:00:00Z'),
+      session('nueva', 'yo', 'ami', 'Después', '2026-02-01T00:00:00Z'),
+    ]);
+    mock.queue('profiles', [profile('ami')]);
+    const { cb } = await load();
+    expect(requestedIds()).toEqual(['ami']);
+    expect(cb).toHaveBeenCalledWith([expect.objectContaining({ sessionId: 'nueva', lastMessage: 'Después' })]);
+  });
+
+  it('devuelve [] sin amigos ni sesiones', async () => {
+    mock.queue('friendships', []);
+    mock.queue('chat_sessions', []);
+    const { cb, onError } = await load();
+    expect(cb).toHaveBeenCalledWith([]);
+    expect(onError).not.toHaveBeenCalled();
+  });
+
+  it('llama onError si falla la carga de sesiones', async () => {
+    mock.queue('friendships', []);
+    mock.queue('chat_sessions', null, { message: 'boom' });
+    const { cb, onError } = await load();
+    expect(cb).not.toHaveBeenCalled();
+    expect(onError).toHaveBeenCalledTimes(1);
   });
 });
