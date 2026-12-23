@@ -1,8 +1,8 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import * as AuthService from '../services/auth';
 import * as UserService from '../services/userService';
 import { uploadProfileImage } from '../services/imageService';
-import { useRouter } from 'expo-router';
+import { usePathname, useRouter } from 'expo-router';
 import { Alert } from 'react-native';
 
 import { logError } from '../services/monitoring';
@@ -28,6 +28,8 @@ export interface AuthActions {
   updateProfile: (data: Partial<UserService.UserProfile>) => Promise<void>;
 }
 
+const ENTRY_PATHS = ['/', '/login'];
+
 export function useAuth(): [AuthState, AuthActions] {
   const [state, setState] = useState<AuthState>({
     user: null,
@@ -37,6 +39,9 @@ export function useAuth(): [AuthState, AuthActions] {
   });
 
   const router = useRouter();
+  const pathname = usePathname();
+  const pathnameRef = useRef(pathname);
+  pathnameRef.current = pathname;
 
   // Función para actualizar el estado con datos del usuario
   const refreshUserState = useCallback(async (user: AuthService.AuthUser | null) => {
@@ -70,9 +75,14 @@ export function useAuth(): [AuthState, AuthActions] {
 
   // Suscribirse a cambios de autenticación
   useEffect(() => {
+    let active = true;
     const unsubscribe = AuthService.subscribeToAuthChanges(async (user) => {
       const profile = await refreshUserState(user);
-      if (!user) return;
+      if (!user || !active) return;
+
+      // Solo la entrada redirige. Un arranque emite más de un evento de sesión, y el chat y los mensajes
+      // también usan este hook: sin esto, un evento tardío saca al usuario de la pantalla que ya abrió.
+      if (!ENTRY_PATHS.includes(pathnameRef.current)) return;
 
       // Enlace de recuperación abierto: la pantalla reset-password decide a dónde ir.
       if (AuthService.isPasswordRecoveryPending()) return;
@@ -92,7 +102,10 @@ export function useAuth(): [AuthState, AuthActions] {
       }
     });
 
-    return () => unsubscribe();
+    return () => {
+      active = false;
+      unsubscribe();
+    };
   }, [refreshUserState, router]);
 
   // Acciones de autenticación

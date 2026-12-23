@@ -19,6 +19,18 @@ export const capitalize = (text: string): string => text.charAt(0).toUpperCase()
 export const normalizeText = (text: string): string =>
   text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 
+/**
+ * Intereses como se guardan: «Deportes» y «deportes» son el mismo, y la base los compara tal cual
+ * para sugerir gente. Conserva los que no están en la lista.
+ */
+export const canonicalInterests = (interests: string[]): string[] => [
+  ...new Set(
+    interests.map(
+      (interest) => INTERESTS.find((item) => normalizeText(item) === normalizeText(interest)) ?? interest
+    )
+  ),
+];
+
 /** ¿Aparecen todas las palabras de `query` en `text`? Una búsqueda vacía coincide con todo. */
 export const matchesSearch = (text: string, query: string): boolean => {
   const haystack = normalizeText(text);
