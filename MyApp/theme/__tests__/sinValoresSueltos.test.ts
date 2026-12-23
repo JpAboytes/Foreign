@@ -21,6 +21,7 @@ const REDESIGNED = [
   'components/mentor',
   'components/moderation',
   'components/notifications',
+  'components/roomies',
   'components/common/EmptyState.tsx',
   'components/common/ErrorState.tsx',
   'app/(drawer)/(tabs)/_layout.tsx',
@@ -40,6 +41,11 @@ const REDESIGNED = [
   'app/extra/notifications.tsx',
   'app/extra/questionDetail.tsx',
   'app/extra/receivedChats.tsx',
+  'app/extra/roomies.tsx',
+  'app/extra/roomieDetail.tsx',
+  'app/extra/publishRoomie.tsx',
+  'app/extra/myRoomies.tsx',
+  'app/extra/roomieHabits.tsx',
 ];
 
 const LOOSE_VALUES = [

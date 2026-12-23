@@ -6,6 +6,7 @@ import {
 import { useUser } from '../../../context/UserContext';
 import type { AdminReport, ReportTarget } from '../../../services/moderationService';
 import { useReportsQueue } from '../../../hooks/useReportsQueue';
+import ReportedListingActions from '../../../components/roomies/ReportedListingActions';
 import ErrorState from '../../../components/common/ErrorState';
 import EmptyState from '../../../components/common/EmptyState';
 
@@ -52,14 +53,28 @@ export default function ReportesModeracion() {
         <Text style={styles.muted}>
           Reportado por {item.reporterName || 'usuario'} · {new Date(item.createdAt).toLocaleString('es-MX')}
         </Text>
+        {item.listingHidden !== undefined && (
+          <ReportedListingActions
+            listingId={item.targetId}
+            hidden={item.listingHidden}
+            onChanged={refresh}
+            onDeleted={async () => {
+              await onResolve(item, 'reviewed');
+              await refresh();
+            }}
+          />
+        )}
         <View style={styles.actions}>
-          <TouchableOpacity accessibilityRole="button"
-            style={[styles.button, styles.dismiss, busy && styles.disabled]}
-            disabled={busy}
-            onPress={() => onResolve(item, 'dismissed')}
-          >
-            <Text style={styles.dismissText}>Descartar</Text>
-          </TouchableOpacity>
+          {/* Un anuncio oculto no se descarta: se restaura, o quedaría oculto sin nadie que lo revise. */}
+          {!item.listingHidden && (
+            <TouchableOpacity accessibilityRole="button"
+              style={[styles.button, styles.dismiss, busy && styles.disabled]}
+              disabled={busy}
+              onPress={() => onResolve(item, 'dismissed')}
+            >
+              <Text style={styles.dismissText}>Descartar</Text>
+            </TouchableOpacity>
+          )}
           <TouchableOpacity accessibilityRole="button"
             style={[styles.button, styles.review, busy && styles.disabled]}
             disabled={busy}

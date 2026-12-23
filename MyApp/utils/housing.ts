@@ -1,3 +1,5 @@
+import { formatDateOnly, toDateOnly } from './dateOnly';
+
 // Vivienda y roomies: tipos, textos y reglas que no dependen del backend.
 
 export const LISTING_KINDS = ['room', 'whole_place', 'seeking'] as const;
@@ -68,28 +70,6 @@ export const joinLabels = (labels: string[]): string => {
   return lower.charAt(0).toUpperCase() + lower.slice(1);
 };
 
-const MONTHS = [
-  'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
-  'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre',
-];
-
-/** Fecha local a `AAAA-MM-DD`. No usa toISOString: en la tarde de México ya sería el día siguiente. */
-export const toDateOnly = (date: Date): string =>
-  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-
-/** `AAAA-MM-DD` a la medianoche local de ese día. */
-export const fromDateOnly = (value: string): Date => {
-  const [year, month, day] = value.split('-').map(Number);
-  return new Date(year, month - 1, day);
-};
-
-/** «10 de enero», con el año solo si no es el actual. */
-export const formatDateOnly = (value: string, now: Date = new Date()): string => {
-  const date = fromDateOnly(value);
-  const text = `${date.getDate()} de ${MONTHS[date.getMonth()]}`;
-  return date.getFullYear() === now.getFullYear() ? text : `${text} de ${date.getFullYear()}`;
-};
-
 /** «Desde el 10 de enero», o «Disponible ya» si la fecha ya llegó. */
 export const formatAvailability = (value: string, now: Date = new Date()): string =>
   value <= toDateOnly(now) ? 'Disponible ya' : `Desde el ${formatDateOnly(value, now)}`;
@@ -98,6 +78,25 @@ export const formatAvailability = (value: string, now: Date = new Date()): strin
 export const formatPrice = (kind: ListingKind, priceMxn: number): string => {
   const amount = `$${String(priceMxn).replace(/\B(?=(\d{3})+$)/g, ',')} al mes`;
   return kind === 'seeking' ? `Hasta ${amount}` : amount;
+};
+
+/** Lo que cambia según el tipo: quien busca no describe un cuarto, y un depa completo no se comparte. */
+export const kindFields = (kind: ListingKind) => ({
+  photos: kind !== 'seeking',
+  stay: kind !== 'seeking',
+  services: kind !== 'seeking',
+  preference: kind !== 'whole_place',
+});
+
+const LEVEL_ORDER: Record<MatchLevel, number> = { high: 0, medium: 1, low: 2 };
+
+/** Alta, media, baja y al final los que no tienen nivel; dentro de cada uno conserva el orden. */
+export const sortByMatch = <T extends { id: string }>(items: T[], levelOf: (id: string) => MatchLevel | undefined): T[] => {
+  const order = (item: T) => {
+    const level = levelOf(item.id);
+    return level ? LEVEL_ORDER[level] : 3;
+  };
+  return [...items].sort((a, b) => order(a) - order(b));
 };
 
 export interface ListingState {
@@ -125,6 +124,21 @@ export const describeListingState = (listing: ListingState, now: Date = new Date
   if (listing.status === 'paused') return 'Pausada';
   const days = Math.ceil(remaining / DAY_MS);
   return `Activa, vence en ${days} ${days === 1 ? 'día' : 'días'}`;
+};
+
+const RENEW_WITHIN_DAYS = 7;
+
+export type ListingAction = 'renew' | 'republish' | 'edit' | 'pause' | 'activate' | 'take' | 'delete';
+
+/** Qué puede hacer el dueño con su anuncio, en el orden en que se muestra. */
+export const listingActions = (listing: ListingState, now: Date = new Date()): ListingAction[] => {
+  if (listing.isHidden) return ['edit', 'delete'];
+  if (listing.status === 'taken') return ['republish', 'delete'];
+  const remaining = new Date(listing.expiresAt).getTime() - now.getTime();
+  if (remaining <= 0) return ['renew', 'edit', 'delete'];
+  if (listing.status === 'paused') return ['activate', 'edit', 'take', 'delete'];
+  const actions: ListingAction[] = ['edit', 'pause', 'take', 'delete'];
+  return remaining <= RENEW_WITHIN_DAYS * DAY_MS ? ['renew', ...actions] : actions;
 };
 
 export interface ListingRequiredFields {

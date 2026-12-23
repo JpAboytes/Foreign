@@ -5,12 +5,13 @@ import {
   describeListingState,
   formatAvailability,
   formatPrice,
-  fromDateOnly,
   isListingAvailable,
   joinLabels,
-  toDateOnly,
+  listingActions,
+  sortByMatch,
   validateListing,
 } from '../housing';
+import { daysInMonth, fromDateOnly, monthOptions, toDateOnly, withMonth } from '../dateOnly';
 
 const now = new Date(2026, 11, 23, 20, 0);
 const inDays = (days: number) => new Date(now.getTime() + days * 86400000).toISOString();
@@ -23,8 +24,25 @@ describe('fechas', () => {
   });
   it('dice desde cuándo está disponible', () => {
     expect(formatAvailability('2026-12-31', now)).toBe('Desde el 31 de diciembre');
-    expect(formatAvailability('2027-01-10', now)).toBe('Desde el 10 de enero de 2027');
+    expect(formatAvailability('2027-01-10', now)).toBe('Desde el 10 de enero');
+    expect(formatAvailability('2027-12-10', now)).toBe('Desde el 10 de diciembre de 2027');
     expect(formatAvailability('2026-12-23', now)).toBe('Disponible ya');
+  });
+});
+
+describe('elegir mes y día', () => {
+  it('ofrece este mes y los 11 siguientes, y conserva uno anterior ya guardado', () => {
+    const months = monthOptions(null, now);
+    expect(months).toHaveLength(12);
+    expect(months[0]).toEqual({ value: '2026-12', label: 'diciembre de 2026' });
+    expect(months[11].value).toBe('2027-11');
+    expect(monthOptions('2026-10-05', now)[0].value).toBe('2026-10');
+  });
+  it('al cambiar de mes el día siempre existe', () => {
+    expect(daysInMonth('2028-02')).toBe(29);
+    expect(withMonth('2027-01-31', '2027-02', now)).toBe('2027-02-28');
+    expect(withMonth(null, '2026-12', now)).toBe('2026-12-23');
+    expect(withMonth(null, '2027-01', now)).toBe('2027-01-01');
   });
 });
 
@@ -65,6 +83,25 @@ describe('estado del anuncio', () => {
     expect(describeListingState({ ...state, status: 'taken', expiresAt: inDays(-1) }, now)).toBe('Ocupada');
     expect(describeListingState({ ...state, isHidden: true }, now)).toBe('Oculta por reportes');
   });
+});
+
+describe('listingActions', () => {
+  it('ofrece renovar solo cerca de vencer o ya vencida', () => {
+    expect(listingActions(state, now)).toEqual(['edit', 'pause', 'take', 'delete']);
+    expect(listingActions({ ...state, expiresAt: inDays(2) }, now)[0]).toBe('renew');
+    expect(listingActions({ ...state, expiresAt: inDays(-1), status: 'paused' }, now)).toEqual(['renew', 'edit', 'delete']);
+  });
+  it('una pausada se activa, una ocupada se vuelve a publicar y una oculta no se puede renovar', () => {
+    expect(listingActions({ ...state, status: 'paused' }, now)[0]).toBe('activate');
+    expect(listingActions({ ...state, status: 'taken' }, now)).toEqual(['republish', 'delete']);
+    expect(listingActions({ ...state, isHidden: true, expiresAt: inDays(-1) }, now)).toEqual(['edit', 'delete']);
+  });
+});
+
+it('ordena por compatibilidad sin perder el orden por fecha', () => {
+  const levels: Record<string, any> = { b: 'low', c: 'high', d: 'medium', e: 'high' };
+  const items = ['a', 'b', 'c', 'd', 'e'].map((id) => ({ id }));
+  expect(sortByMatch(items, (id) => levels[id]).map((i) => i.id)).toEqual(['c', 'e', 'd', 'b', 'a']);
 });
 
 describe('validateListing', () => {

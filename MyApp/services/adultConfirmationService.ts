@@ -1,7 +1,6 @@
 import { supabase } from './supabase/client';
 
-// Declaración de 18+. Es una por persona y la comparten roomies, raites y eventos.
-
+// Declaración de 18 años o más: una por cuenta, compartida entre raites y roomies.
 export const hasConfirmedAdult = async (userId: string): Promise<boolean> => {
   const { data, error } = await supabase
     .from('adult_confirmations')
@@ -9,12 +8,12 @@ export const hasConfirmedAdult = async (userId: string): Promise<boolean> => {
     .eq('user_id', userId)
     .maybeSingle();
   if (error) throw error;
-  return data !== null;
+  return !!data;
 };
 
-// user_id y la fecha los pone la base a partir de la sesión.
+// La base pone a quién y cuándo.
 export const confirmAdult = async (): Promise<void> => {
   const { error } = await supabase.from('adult_confirmations').insert({});
-  // 23505: ya lo había confirmado
+  // 23505: ya lo había declarado
   if (error && error.code !== '23505') throw error;
 };
