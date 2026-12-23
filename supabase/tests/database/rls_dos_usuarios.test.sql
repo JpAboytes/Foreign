@@ -8,7 +8,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(105);
+select plan(123);
 
 -- ---------------------------------------------------------------------------
 -- Preparación (como postgres)
@@ -433,6 +433,39 @@ select is(public.__t_filas_visibles('public.analytics_events'), 0, 'anon no lee 
 select throws_ok($$insert into public.posts (user_id, caption) values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'anon')$$,
   '42501', null, 'anon no puede crear posts');
 select throws_ok($$select public.is_admin()$$, '42501', null, 'anon no puede ejecutar is_admin()');
+
+-- ---------------------------------------------------------------------------
+-- Helpers de RLS en private (20261220000027_rls_helpers_private.sql)
+-- ---------------------------------------------------------------------------
+reset role;
+select has_function('private', 'is_admin', array[]::text[], 'private.is_admin() existe');
+select has_function('private', 'is_blocked_pair', array['uuid', 'uuid'], 'private.is_blocked_pair(uuid, uuid) existe');
+select has_function('private', 'is_chat_participant', array['uuid'], 'private.is_chat_participant(uuid) existe');
+select hasnt_function('public', 'is_blocked_pair', array['uuid', 'uuid'], 'public.is_blocked_pair ya no existe');
+select hasnt_function('public', 'is_chat_participant', array['uuid'], 'public.is_chat_participant ya no existe');
+select is_definer('private', 'is_admin', array[]::text[], 'private.is_admin() es security definer');
+select is_definer('private', 'is_blocked_pair', array['uuid', 'uuid'], 'private.is_blocked_pair es security definer');
+select is_definer('private', 'is_chat_participant', array['uuid'], 'private.is_chat_participant es security definer');
+select isnt_definer('public', 'is_admin', array[]::text[], 'el wrapper public.is_admin() es security invoker');
+select is((select count(*)::int from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+            where n.nspname = 'private' and p.proname in ('is_admin', 'is_blocked_pair', 'is_chat_participant')
+              and p.proconfig::text like '%search_path%'), 3,
+  'los tres helpers conservan search_path fijo');
+select ok(has_schema_privilege('authenticated', 'private', 'USAGE'), 'authenticated tiene USAGE en private (las políticas lo necesitan)');
+select ok(not has_schema_privilege('anon', 'private', 'USAGE'), 'anon no tiene USAGE en private');
+select ok(not has_function_privilege('anon', 'public.is_admin()', 'EXECUTE'), 'anon no ejecuta el wrapper public.is_admin()');
+select ok(has_function_privilege('authenticated', 'public.is_admin()', 'EXECUTE'), 'authenticated ejecuta el wrapper public.is_admin()');
+select ok(not has_function_privilege('anon', 'private.is_admin()', 'EXECUTE'), 'anon no ejecuta private.is_admin()');
+select ok(not has_function_privilege('authenticated', 'private.filter_normalize(text)', 'EXECUTE'),
+  'authenticated no ejecuta los helpers internos del filtro en private');
+
+-- admin_list_users (llamaba public.is_admin() por nombre) sigue autorizando solo a admins
+set local role authenticated;
+select set_config('request.jwt.claims', json_build_object('sub', 'cccccccc-cccc-cccc-cccc-cccccccccccc', 'role', 'authenticated')::text, true);
+select cmp_ok((select count(*)::int from public.admin_list_users()), '>=', 4, 'admin_list_users funciona para el admin C');
+select set_config('request.jwt.claims', json_build_object('sub', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'role', 'authenticated')::text, true);
+select throws_ok($$select * from public.admin_list_users()$$, '42501', null, 'admin_list_users rechaza a un usuario normal');
+reset role;
 
 select * from finish();
 rollback;
