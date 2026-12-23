@@ -36,9 +36,9 @@ export interface RealtimeChatMessage {
   timestamp: number; // milisegundos
 }
 
-// Conversación con un amigo (forma que usa app/extra/messages.tsx).
+// Conversación directa (forma que usa app/extra/messages.tsx).
 export interface DirectConversation {
-  id: string; // id del amigo
+  id: string; // id de la otra persona
   name: string;
   photoURL: string;
   sessionId?: string;
@@ -300,6 +300,8 @@ export const findDirectSession = async (userId: string, friendId: string): Promi
     .or(
       `and(student_id.eq.${userId},mentor_id.eq.${friendId}),and(student_id.eq.${friendId},mentor_id.eq.${userId})`
     )
+    // Si hay dos (una por dirección), la más reciente: la misma que muestra «Mensajes».
+    .order('last_message_at', { ascending: false })
     .limit(1)
     .maybeSingle();
   if (error) throw error;
@@ -344,20 +346,20 @@ export const subscribeToChatMessages = (
     onError
   );
 
-// Conversaciones con los amigos aceptados, con último mensaje y no leídos.
+// `last_message` se actualiza después de insertar el mensaje: si la recarga en vivo llega antes,
+// los no leídos ya indican que hay conversación.
+const hasMessages = (session: SessionRow): boolean =>
+  !!session.last_message || (session.unread?.[0]?.count ?? 0) > 0;
+
+// Conversaciones con los amigos aceptados y con cualquier persona (p. ej. un mentor)
+// con quien ya haya mensajes; con último mensaje y no leídos.
 const fetchDirectConversations = async (userId: string): Promise<DirectConversation[]> => {
-  const { data: friendships, error: friendsError } = await supabase
-    .from('friendships')
-    .select('requester_id, addressee_id')
-    .eq('status', 'accepted')
-    .or(`requester_id.eq.${userId},addressee_id.eq.${userId}`);
-  if (friendsError) throw friendsError;
-
-  const friendIds = friendships.map((f) => (f.requester_id === userId ? f.addressee_id : f.requester_id));
-  if (!friendIds.length) return [];
-
-  const [{ data: profiles, error: profilesError }, { data: sessions, error: sessionsError }] = await Promise.all([
-    supabase.from('profiles').select('id, name, photo_url').in('id', friendIds),
+  const [{ data: friendships, error: friendsError }, { data: sessions, error: sessionsError }] = await Promise.all([
+    supabase
+      .from('friendships')
+      .select('requester_id, addressee_id')
+      .eq('status', 'accepted')
+      .or(`requester_id.eq.${userId},addressee_id.eq.${userId}`),
     supabase
       .from('chat_sessions')
       .select('id, mentor_id, student_id, last_message, last_message_at, unread:messages(count)')
@@ -365,19 +367,43 @@ const fetchDirectConversations = async (userId: string): Promise<DirectConversat
       .eq('unread.is_read', false)
       .neq('unread.sender_id', userId),
   ]);
-  if (profilesError) throw profilesError;
+  if (friendsError) throw friendsError;
   if (sessionsError) throw sessionsError;
 
-  const sessionRows = sessions as unknown as SessionRow[];
+  const friendIds = friendships.map((f) => (f.requester_id === userId ? f.addressee_id : f.requester_id));
+
+  // Puede haber dos sesiones por persona (una por dirección): manda la más reciente con mensajes.
+  const sessionByPerson = new Map<string, SessionRow>();
+  for (const session of sessions as unknown as SessionRow[]) {
+    const otherId = session.mentor_id === userId ? session.student_id : session.mentor_id;
+    const current = sessionByPerson.get(otherId);
+    const isBetter =
+      !current ||
+      (hasMessages(session) &&
+        (!hasMessages(current) || Date.parse(session.last_message_at) > Date.parse(current.last_message_at)));
+    if (isBetter) sessionByPerson.set(otherId, session);
+  }
+
+  // Los amigos salen siempre; los demás, solo si hay mensajes.
+  const withMessages = [...sessionByPerson].filter(([, session]) => hasMessages(session)).map(([id]) => id);
+  const personIds = [...new Set([...friendIds, ...withMessages])];
+  if (!personIds.length) return [];
+
+  const { data: profiles, error: profilesError } = await supabase
+    .from('profiles')
+    .select('id, name, photo_url')
+    .in('id', personIds);
+  if (profilesError) throw profilesError;
+
   return (profiles as ProfileLite[]).map((profile) => {
-    const session = sessionRows.find((s) => s.mentor_id === profile.id || s.student_id === profile.id);
+    const session = sessionByPerson.get(profile.id);
     return {
       id: profile.id,
       name: profile.name || 'Sin nombre',
       photoURL: profile.photo_url ?? '',
       sessionId: session?.id,
       lastMessage: session?.last_message ?? '',
-      timestamp: session && session.last_message ? Date.parse(session.last_message_at) : 0,
+      timestamp: session && hasMessages(session) ? Date.parse(session.last_message_at) : 0,
       unreadCount: session?.unread?.[0]?.count ?? 0,
     };
   });

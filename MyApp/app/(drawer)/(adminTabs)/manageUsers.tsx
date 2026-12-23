@@ -46,13 +46,7 @@ export default function ManagementScreen() {
   const handleEdit = (itemId: string) =>
     router.push({ pathname: './editItem', params: { itemId, category: activeCategory.id } });
 
-  const handleAdd = () => {
-    if (activeCategory.id === 'mentors') {
-      router.push({ pathname: './addMentor' });
-    } else {
-      router.push({ pathname: './addItem', params: { category: activeCategory.id } });
-    }
-  };
+  const handleAddMentor = () => router.push({ pathname: './addMentor' });
 
   return (
     <SafeAreaView style={styles.container}>
@@ -97,10 +91,18 @@ export default function ManagementScreen() {
           />
         )}
 
-        {/* Botón flotante */}
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Agregar usuario" style={styles.floatingButton} onPress={handleAdd}>
-          <Ionicons name="add" size={30} color="#000" />
-        </TouchableOpacity>
+        {/* Botón flotante: solo mentores; lo demás se crea desde sus propias pantallas */}
+        {activeCategory.id === 'mentors' && (
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="Agregar mentor"
+            testID="admin-add-mentor"
+            style={styles.floatingButton}
+            onPress={handleAddMentor}
+          >
+            <Ionicons name="add" size={30} color="#000" />
+          </TouchableOpacity>
+        )}
       </MaxWidthContainer>
     </SafeAreaView>
   );

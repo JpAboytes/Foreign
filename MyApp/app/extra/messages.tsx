@@ -29,7 +29,7 @@ export default function MessagesScreen() {
   const [{ user: currentUser, isLoading: authLoading }] = useAuth();
   const { blockedIds } = useBlockedIds(currentUser?.id);
 
-  // Conversaciones con amigos en tiempo real (el servicio cierra el canal en el cleanup)
+  // Conversaciones (amigos y chats con mensajes) en tiempo real (el servicio cierra el canal en el cleanup)
   const { conversations, loading, error, reload } = useDirectConversations(currentUser?.id, authLoading);
   const friends = React.useMemo<FriendInfo[]>(
     () =>
@@ -42,7 +42,7 @@ export default function MessagesScreen() {
     [conversations]
   );
 
-  // Filtrar amigos cuando cambia la búsqueda
+  // Filtrar conversaciones cuando cambia la búsqueda
   useEffect(() => {
     // Las conversaciones con usuarios bloqueados no se muestran
     const visible = excludeBlocked(friends, blockedIds, (f) => f.id);
@@ -80,7 +80,7 @@ export default function MessagesScreen() {
     return (
       <View style={styles.loadingContainer} testID="messages-loading">
         <ActivityIndicator size="large" color="#b388fc" />
-        <Text style={styles.loadingText}>Cargando amigos...</Text>
+        <Text style={styles.loadingText}>Cargando conversaciones...</Text>
       </View>
     );
   }
@@ -99,7 +99,7 @@ export default function MessagesScreen() {
         <Ionicons name="search" size={20} color="#666" style={styles.searchIcon} />
         <TextInput
           style={styles.searchInput}
-          placeholder="Buscar amigos..."
+          placeholder="Buscar conversaciones..."
           placeholderTextColor="#666"
           value={searchQuery}
           onChangeText={setSearchQuery}
