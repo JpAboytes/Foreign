@@ -1,6 +1,9 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { colors, spacing } from '../../theme';
+import AppText from '../ui/AppText';
+import Button from '../ui/Button';
 
 type Props = {
   message: string;
@@ -12,11 +15,9 @@ type Props = {
 export default function ErrorState({ message, onRetry, retryLabel = 'Reintentar' }: Props) {
   return (
     <View style={styles.container} accessibilityRole="alert">
-      <Ionicons name="cloud-offline-outline" size={48} color="#b388ff" />
-      <Text style={styles.message}>{message}</Text>
-      <TouchableOpacity style={styles.button} onPress={onRetry} accessibilityRole="button">
-        <Text style={styles.buttonText}>{retryLabel}</Text>
-      </TouchableOpacity>
+      <Ionicons name="cloud-offline-outline" size={48} color={colors.primary} />
+      <AppText style={styles.message}>{message}</AppText>
+      <Button title={retryLabel} onPress={onRetry} />
     </View>
   );
 }
@@ -26,24 +27,9 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    padding: 24,
+    gap: spacing.lg,
+    padding: spacing.xl,
+    backgroundColor: colors.background,
   },
-  message: {
-    color: '#fff',
-    fontSize: 16,
-    textAlign: 'center',
-    marginTop: 12,
-    marginBottom: 20,
-  },
-  button: {
-    backgroundColor: '#b388ff',
-    paddingHorizontal: 24,
-    paddingVertical: 12,
-    borderRadius: 24,
-  },
-  buttonText: {
-    color: '#000',
-    fontSize: 16,
-    fontWeight: '600',
-  },
+  message: { textAlign: 'center' },
 });
