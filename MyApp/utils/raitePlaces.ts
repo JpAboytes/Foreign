@@ -6,7 +6,7 @@ const STATE_BY_CITY: Record<string, string> = {
   Navojoa: 'Sonora', Nogales: 'Sonora', 'Puerto Peñasco': 'Sonora', Caborca: 'Sonora', Culiacán: 'Sinaloa',
   Mazatlán: 'Sinaloa', 'Los Mochis': 'Sinaloa', 'La Paz': 'Baja California Sur', 'Los Cabos': 'Baja California Sur',
   Monterrey: 'Nuevo León', Guadalajara: 'Jalisco', Torreón: 'Coahuila', 'Ciudad Juárez': 'Chihuahua',
-  'San Felipe': 'Baja California', 'San Quintín': 'Baja California', 'Agua Prieta': 'Sonora',
+  'San Felipe': 'Baja California', 'Guerrero Negro': 'Baja California Sur', 'San Quintín': 'Baja California', 'Agua Prieta': 'Sonora',
   'San José del Cabo': 'Baja California Sur', 'Cabo San Lucas': 'Baja California Sur', Tepic: 'Nayarit',
   Cancún: 'Quintana Roo', 'Playa del Carmen': 'Quintana Roo', Chetumal: 'Quintana Roo', Tulum: 'Quintana Roo',
   Saltillo: 'Coahuila', León: 'Guanajuato', Toluca: 'Estado de México', Morelia: 'Michoacán', Mérida: 'Yucatán',
@@ -35,6 +35,13 @@ const TIME_ZONE_BY_CITY: Record<string, string> = {
   'Nuevo Laredo': 'America/Matamoros',
 };
 
+// Como se suelen abreviar después de la coma, sin puntos.
+const STATE_ALIASES: Record<string, string> = {
+  bc: 'baja california', bcs: 'baja california sur', son: 'sonora', sin: 'sinaloa', nay: 'nayarit', qroo: 'quintana roo',
+  'q roo': 'quintana roo', chih: 'chihuahua', gto: 'guanajuato', jal: 'jalisco', nl: 'nuevo leon', slp: 'san luis potosi',
+  ver: 'veracruz', edomex: 'estado de mexico',
+};
+
 const byName = <T>(entries: Record<string, T>): Map<string, T> =>
   new Map(Object.entries(entries).map(([name, value]) => [normalizeText(name), value]));
 
@@ -55,22 +62,45 @@ const parts = (place: string): string[] =>
 const zoneOf = (name: string): string | undefined =>
   cityZones.get(name) ?? stateZones.get(normalizeText(states.get(name) ?? name));
 
+/** Zona de una ciudad cuando también se escribió su estado: «Nogales, Veracruz» no es la de Sonora. */
+const zoneInState = (city: string | undefined, state: string): string | undefined =>
+  (city && normalizeText(states.get(city) ?? '') === state && cityZones.get(city)) || stateZones.get(state);
+
+/** La ciudad o el estado con que empieza el texto: «mexicali colonia hidalgo» → «mexicali». */
+const leadingPlace = (words: string[]): string | undefined => {
+  for (let i = words.length; i > 0; i -= 1) {
+    const name = words.slice(0, i).join(' ');
+    if (zoneOf(name)) return name;
+  }
+  return undefined;
+};
+
+/** El estado con que termina: «guadalupe zacatecas» → «zacatecas». */
+const trailingState = (words: string[]): string | undefined => {
+  for (let i = 1; i < words.length; i += 1) {
+    const name = words.slice(i).join(' ');
+    if (stateZones.has(name)) return name;
+  }
+  return undefined;
+};
+
 /** Zona horaria de una ciudad o estado, o `null` si no la conocemos. */
 export const placeTimeZone = (place: string): string | null => {
-  const all = parts(place);
-  for (const part of all) {
-    const zone = zoneOf(part);
-    if (zone) return zone;
+  const [first, ...rest] = parts(place).map((part) => STATE_ALIASES[part.replace(/\./g, '')] ?? part);
+  if (!first) return null;
+  const words = first.split(/\s+/);
+  const city = leadingPlace(words);
+
+  const written = rest.find((part) => stateZones.has(part));
+  if (written) return zoneInState(city, written) ?? null;
+
+  // El estado del final solo cuenta si va justo después de la ciudad: en «Mexicali colonia Hidalgo» es una calle.
+  const state = trailingState(words);
+  if (state && city !== first && (!city || `${city} ${state}` === words.join(' '))) {
+    return zoneInState(city, state) ?? null;
   }
-  // «Mexicali centro», «Guadalupe Zacatecas»: manda el estado del final y luego la ciudad del principio.
-  for (const part of all) {
-    const words = part.split(' ');
-    const cuts = words.map((_, i) => i).slice(1);
-    const state = cuts.map((i) => stateZones.get(words.slice(i).join(' '))).find(Boolean);
-    const zone = state ?? cuts.reverse().map((i) => zoneOf(words.slice(0, i).join(' '))).find(Boolean);
-    if (zone) return zone;
-  }
-  return null;
+  if (city) return zoneOf(city) ?? null;
+  return rest.map(zoneOf).find(Boolean) ?? null;
 };
 
 /** ¿El destino es la ciudad de la que viene la persona, o está en su estado? */

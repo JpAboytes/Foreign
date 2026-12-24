@@ -49,6 +49,7 @@ function PublishRaiteScreen() {
   const [errors, setErrors] = useState<Errors>({});
   const [saving, setSaving] = useState(false);
   const submitting = useRef(false);
+  const published = useRef(false);
   const [publishedId, setPublishedId] = useState<string | null>(null);
 
   // La hora es la del lugar de salida; si no lo conocemos, la del teléfono.
@@ -75,6 +76,8 @@ function PublishRaiteScreen() {
         text: 'Salir',
         style: 'destructive',
         onPress: () => {
+          // Se publicó con el aviso abierto: ya se está mostrando el raite.
+          if (published.current) return;
           setLeaving(true);
           repeat();
         },
@@ -93,16 +96,16 @@ function PublishRaiteScreen() {
     submitting.current = true;
     setSaving(true);
     try {
-      setPublishedId(
-        await publishRaite({
-          origin: origin.trim(),
-          destination: destination.trim(),
-          departsAt: fromZoned(day, time, timeZone),
-          departureTz: timeZone,
-          seats,
-          notes: notes.trim(),
-        }),
-      );
+      const id = await publishRaite({
+        origin: origin.trim(),
+        destination: destination.trim(),
+        departsAt: fromZoned(day, time, timeZone),
+        departureTz: timeZone,
+        seats,
+        notes: notes.trim(),
+      });
+      published.current = true;
+      setPublishedId(id);
     } catch (error) {
       const message = raiteErrorMessage(error);
       if (error instanceof RaiteError && error.status === 'invalid_departure') setErrors({ departure: message });

@@ -83,7 +83,8 @@ export default function NotificationsScreen() {
         pathname: '/(drawer)/(tabs)/map',
         params: { 
           showRaiteRequest: item.contentId,
-          fromUserId: item.fromUserId
+          fromUserId: item.fromUserId,
+          openedAt: String(Date.now()),
         }
       });
     }

@@ -147,7 +147,7 @@ export const getRouteForPushData = (data: PushData | null | undefined): PushRout
   if (type === 'raite_request') {
     return {
       pathname: '/(drawer)/(tabs)/map',
-      params: { showRaiteRequest: contentId, fromUserId: data?.from_user_id ?? '' },
+      params: { showRaiteRequest: contentId, fromUserId: data?.from_user_id ?? '', openedAt: String(Date.now()) },
     };
   }
   if (type === 'report_created') {

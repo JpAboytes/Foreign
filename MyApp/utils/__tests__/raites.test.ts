@@ -74,6 +74,19 @@ describe('lugares', () => {
     expect(placeTimeZone('Reynosa')).toBe('America/Matamoros');
   });
 
+  it('el estado escrito manda sobre la ciudad, y una colonia con nombre de estado no', () => {
+    expect(placeTimeZone('Mexicali colonia Hidalgo')).toBe('America/Tijuana');
+    expect(placeTimeZone('Mexicali Col. Sonora')).toBe('America/Tijuana');
+    expect(placeTimeZone('Guerrero Negro')).toBe('America/Mazatlan');
+    expect(placeTimeZone('San Felipe, Guanajuato')).toBe('America/Mexico_City');
+    expect(placeTimeZone('San Felipe, Gto.')).toBe('America/Mexico_City');
+    expect(placeTimeZone('San Felipe, B.C.')).toBe('America/Tijuana');
+    expect(placeTimeZone('Nogales, Veracruz')).toBe('America/Mexico_City');
+    expect(placeTimeZone('La Paz, Estado de México')).toBe('America/Mexico_City');
+    expect(placeTimeZone('Ciudad Juárez, Chihuahua')).toBe('America/Denver');
+    expect(placeTimeZone('Centro, Mexicali')).toBe('America/Tijuana');
+  });
+
   it('reconoce un raite a la tierra de la persona', () => {
     expect(isHometown('Hermosillo', 'Sonora')).toBe(true);
     expect(isHometown('hermosillo', 'Hermosillo, Sonora')).toBe(true);

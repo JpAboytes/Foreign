@@ -56,7 +56,8 @@ export function useRaiteFlow(
         })
         .catch((error) => logError('Error obteniendo solicitud de raite', error));
     }
-  }, [params]);
+    // `params` es un objeto nuevo en cada render; `openedAt` cambia con cada aviso que se toca, aunque sea del mismo amigo.
+  }, [params?.showRaiteRequest, params?.fromUserId, params?.openedAt]);
 
   // Solicitudes de raite que me mandan mis amigos (en tiempo real)
   useEffect(() => {
