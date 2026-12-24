@@ -6,6 +6,7 @@ const mockUpdateEqs: any[][] = [];
 const mockOr = jest.fn();
 let mockFriendships: { data: any; error: any } = { data: [], error: null };
 let mockProfiles: { data: any; error: any } = { data: [], error: null };
+let mockBlocks: { data: any; error: any } = { data: [], error: null };
 let mockUpdateResult: { data: any; error: any } = { data: [{ id: 'f1' }], error: null };
 
 jest.mock('../supabase/client', () => {
@@ -29,7 +30,8 @@ jest.mock('../supabase/client', () => {
   return {
     supabase: {
       from: (table: string) => ({
-        select: () => chain(() => (table === 'profiles' ? mockProfiles : mockFriendships)),
+        select: () =>
+          chain(() => (table === 'profiles' ? mockProfiles : table === 'blocks' ? mockBlocks : mockFriendships)),
         insert: (...a: any[]) => mockInsert(...a),
         update: () => chain(() => mockUpdateResult, mockUpdateEqs),
         delete: () => chain(() => ({ error: null }), mockDeleteEqs),
@@ -39,6 +41,7 @@ jest.mock('../supabase/client', () => {
 });
 jest.mock('../imageService', () => ({ uploadProfileImage: jest.fn() }));
 jest.mock('../userService', () => ({ getUserProfile: jest.fn(), createOrUpdateUserProfile: jest.fn() }));
+jest.mock('../analyticsService', () => ({ track: jest.fn() }));
 jest.mock('../postService', () => ({ getPostsByUser: jest.fn() }));
 
 import {
@@ -57,6 +60,7 @@ beforeEach(() => {
   jest.spyOn(console, 'error').mockImplementation(() => {});
   mockFriendships = { data: [], error: null };
   mockProfiles = { data: [], error: null };
+  mockBlocks = { data: [], error: null };
   mockUpdateResult = { data: [{ id: 'f1' }], error: null };
   mockInsert.mockResolvedValue({ error: null });
 });
@@ -143,5 +147,27 @@ describe('profileService amistades', () => {
     };
     const o = await getFriendSearchOverview('me');
     expect(o.users.map((u) => u.id)).toEqual(['amigo', 'pendiente']);
+  });
+
+  it('no muestra a quien bloqueaste, aunque haya amistad o solicitud', async () => {
+    mockProfiles = {
+      data: ['amigo', 'pendiente', 'otro'].map((id) => ({ id, name: id, photo_url: null, discoverable: true })),
+      error: null,
+    };
+    mockFriendships = {
+      data: [
+        { requester_id: 'me', addressee_id: 'amigo', status: 'accepted' },
+        { requester_id: 'pendiente', addressee_id: 'me', status: 'pending' },
+      ],
+      error: null,
+    };
+    mockBlocks = { data: [{ blocked_id: 'amigo' }, { blocked_id: 'pendiente' }], error: null };
+    const o = await getFriendSearchOverview('me');
+    expect(o.users.map((u) => u.id)).toEqual(['otro']);
+  });
+
+  it('si no se leen los bloqueos, falla en vez de mostrar a personas bloqueadas', async () => {
+    mockBlocks = { data: null, error: { message: 'boom' } };
+    await expect(getFriendSearchOverview('me')).rejects.toEqual({ message: 'boom' });
   });
 });
