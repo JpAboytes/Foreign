@@ -38,6 +38,9 @@ base, quién ve cada anuncio (bloqueos, cuentas anónimas, vencidos, ocultos), p
 ningún cliente (ni un admin) inserte avisos, que likes, comentarios, foro, amistad, chat y solicitudes de raite sigan avisando
 y encolando su push, y que cada quien lea, marque y borre solo los suyos.
 
+`supabase/tests/database/fechas_del_servidor.test.sql` prueba `20261224000040_fechas_del_servidor.sql`: que un cliente no pueda
+elegir la fecha de publicaciones, comentarios, mensajes, lugares ni reportes, ni la hora de la última actividad de un chat.
+
 ## Seed
 
 `supabase/seed.sql` (solo local/CI) crea los usuarios de Maestro `e2e.usuario@foreign.test` y `e2e.amigo@foreign.test`
