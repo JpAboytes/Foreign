@@ -1,101 +1,65 @@
-import { useState, useEffect } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert } from 'react-native';
 import { ObjectionableContentError } from '../utils/contentFilter';
-import {
-  getPostComments,
-  addComment,
-  deleteComment,
-  Comment
-} from '../services/commentService';
+import { getPostComments, addComment, Comment } from '../services/commentService';
 import { getBlockedIds } from '../services/moderationService';
 import { UserProfile } from '../services/userService';
-
 import { logError } from '../services/monitoring';
-// currentUser es siempre el usuario de la sesión (no el perfil que se está viendo).
-export function useComments(postId: string | null, currentUser: UserProfile | null) {
+
+/** Respuestas de una postal. `currentUser` es siempre quien tiene la sesión. */
+export function useComments(postId: string | undefined, currentUser: UserProfile | null) {
   const [comments, setComments] = useState<Comment[]>([]);
   const [newComment, setNewComment] = useState('');
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const sending = useRef(false);
+  const uid = currentUser?.uid;
 
-  // Cargar comentarios cuando cambia el post seleccionado
-  useEffect(() => {
-    if (postId) {
-      loadComments();
-    } else {
-      setComments([]);
-    }
-  }, [postId]);
-
-  // Cargar comentarios
-  const loadComments = async () => {
-    if (!postId) return;
-    
+  const loadComments = useCallback(async () => {
+    if (!postId || !uid) return;
     setLoading(true);
     try {
-      // Si falla la lista de bloqueados, se muestran los comentarios sin filtrar antes que ninguno.
-      const blockedIds = currentUser?.uid ? await getBlockedIds(currentUser.uid).catch(() => []) : [];
-      const fetchedComments = await getPostComments(postId, blockedIds);
-      setComments(fetchedComments);
-    } catch (error) {
-      logError('Error loading comments', error);
+      setComments(await getPostComments(postId, await getBlockedIds(uid)));
+      setError(null);
+    } catch (e) {
+      logError('Error al cargar las respuestas', e);
+      setError('No pudimos cargar las respuestas.');
     } finally {
       setLoading(false);
     }
-  };
+  }, [postId, uid]);
 
-  // Añadir comentario
-  // La notificación al autor del post la crea un trigger en la base de datos.
-  const handleAddComment = async (_postOwnerId?: string) => {
-    if (!newComment.trim() || !postId || !currentUser?.uid) return;
-    
+  useEffect(() => {
+    loadComments();
+  }, [loadComments]);
+
+  // El aviso al autor de la postal lo crea un trigger en la base.
+  const handleAddComment = async () => {
+    const text = newComment.trim();
+    if (!text || !postId || !currentUser || sending.current) return;
+    const user = { id: currentUser.uid, name: currentUser.name || 'Usuario', photo: currentUser.photo || undefined };
+
+    sending.current = true;
+    setNewComment('');
     try {
-      const commentData = {
-        text: newComment.trim(),
-        user: {
-          id: currentUser.uid,
-          name: currentUser.name || 'Usuario',
-          image: currentUser.photo ? { uri: currentUser.photo } : require('../assets/images/img7.jpg')
-        }
-      };
-      
-      const commentId = await addComment(postId, commentData);
-      
-      // Actualizar UI localmente
-      setComments(prev => [{
-        id: commentId,
-        text: newComment.trim(),
-        created_at: new Date(),
-        user: commentData.user
-      }, ...prev]);
-      
-      setNewComment('');
-    } catch (error) {
-      if (error instanceof ObjectionableContentError) {
-        Alert.alert('Contenido no permitido', error.message);
+      const id = await addComment(postId, { text, user });
+      setComments((prev) => [...prev, { id, text, created_at: new Date().toISOString(), user }]);
+    } catch (e) {
+      setNewComment(text);
+      if (e instanceof ObjectionableContentError) {
+        Alert.alert('Contenido no permitido', e.message);
         return;
       }
-      logError('Error adding comment', error);
+      logError('Error al contestar la postal', e);
+      Alert.alert('No se pudo enviar', 'Revisa tu conexión e inténtalo de nuevo.');
+    } finally {
+      sending.current = false;
     }
   };
 
-  // Eliminar comentario
-  const handleDeleteComment = async (commentId: string) => {
-    if (!postId) return;
-    
-    try {
-      await deleteComment(postId, commentId);
-      setComments(prev => prev.filter(c => c.id !== commentId));
-    } catch (error) {
-      logError('Error deleting comment', error);
-    }
-  };
+  const hideAuthor = useCallback((authorId: string) => {
+    setComments((prev) => prev.filter((comment) => comment.user.id !== authorId));
+  }, []);
 
-  return {
-    comments,
-    newComment,
-    loading,
-    setNewComment,
-    handleAddComment,
-    handleDeleteComment
-  };
+  return { comments, newComment, loading, error, setNewComment, reload: loadComments, handleAddComment, hideAuthor };
 }

@@ -8,19 +8,18 @@ import { logError } from './monitoring';
 export interface Post {
   id: string;
   image: string;
-  content: string;
   caption?: string;
   createdAt: any;
   userId: string;
   user?: {
     id: string;
     name: string;
-    image: any;
+    photo?: string;
+    /** Siglas si eligió campus; texto libre si escribió su universidad. */
     university?: string;
+    origin?: string;
+    originState?: string;
   };
-  likes?: { [userId: string]: boolean };
-  likeCount?: number;
-  comments?: any[];
 }
 
 export interface PostInput {
@@ -31,9 +30,9 @@ export interface PostInput {
 
 const FEED_LIMIT = 100;
 
-// Post con su autor y sus likes en una sola consulta.
+// Post con su autor en una sola consulta.
 const POST_SELECT =
-  'id, user_id, image_url, caption, created_at, author:profiles!posts_user_id_fkey!inner(id, name, photo_url, university), post_likes(user_id)';
+  'id, user_id, image_url, caption, created_at, author:profiles!posts_user_id_fkey!inner(id, name, photo_url, university, origin, origin_state)';
 
 type PostRow = {
   id: string;
@@ -41,29 +40,31 @@ type PostRow = {
   image_url: string | null;
   caption: string;
   created_at: string;
-  author: { id: string; name: string; photo_url: string | null; university: string | null };
-  post_likes: { user_id: string }[];
-};
-
-const toPost = (row: PostRow): Post => {
-  const likes = Object.fromEntries(row.post_likes.map((like) => [like.user_id, true]));
-  return {
-    id: row.id,
-    image: row.image_url ?? '',
-    content: row.caption,
-    caption: row.caption,
-    createdAt: row.created_at,
-    userId: row.user_id,
-    user: {
-      id: row.author.id,
-      name: row.author.name || 'Usuario sin nombre',
-      image: row.author.photo_url ? { uri: row.author.photo_url } : require('../assets/images/img7.jpg'),
-      university: row.author.university ?? undefined,
-    },
-    likes,
-    likeCount: row.post_likes.length,
+  author: {
+    id: string;
+    name: string;
+    photo_url: string | null;
+    university: string | null;
+    origin: string | null;
+    origin_state: string | null;
   };
 };
+
+const toPost = (row: PostRow): Post => ({
+  id: row.id,
+  image: row.image_url ?? '',
+  caption: row.caption,
+  createdAt: row.created_at,
+  userId: row.user_id,
+  user: {
+    id: row.author.id,
+    name: row.author.name || 'Usuario sin nombre',
+    photo: row.author.photo_url || undefined,
+    university: row.author.university || undefined,
+    origin: row.author.origin || undefined,
+    originState: row.author.origin_state || undefined,
+  },
+});
 
 const runPostQuery = async (
   build: (q: ReturnType<typeof basePostQuery>) => ReturnType<typeof basePostQuery>
@@ -119,6 +120,16 @@ export const getPostsByUser = async (userId: string): Promise<Post[]> => {
   }
 };
 
+// Una publicación, o null si ya la borraron
+export const getPostById = async (postId: string): Promise<Post | null> => {
+  const { data, error } = await supabase.from('posts').select(POST_SELECT).eq('id', postId).maybeSingle();
+  if (error) {
+    logError('Error getting post', error);
+    throw error;
+  }
+  return data ? toPost(data as unknown as PostRow) : null;
+};
+
 // Subir la imagen de una publicación a la carpeta del usuario
 export const uploadPostImage = async (imageUri: string, userId: string): Promise<string> => {
   const path = `${userId}/${Date.now()}.jpg`;
@@ -151,21 +162,6 @@ export const createPost = async (postData: PostInput, imageUri: string): Promise
   const id = await createPostRecord(postData.userId, postData.caption, imageUrl);
   void track('post_created');
   return id;
-};
-
-// Dar o quitar like. La notificación al autor la crea un trigger en la base de datos.
-export const togglePostLike = async (
-  postId: string,
-  userId: string,
-  isLiked: boolean
-): Promise<void> => {
-  const { error } = isLiked
-    ? await supabase.from('post_likes').delete().eq('post_id', postId).eq('user_id', userId)
-    : await supabase.from('post_likes').insert({ post_id: postId, user_id: userId });
-  if (error) {
-    logError("Error toggling like for post", error);
-    throw error;
-  }
 };
 
 // Eliminar una publicación (RLS: solo el autor o un admin)

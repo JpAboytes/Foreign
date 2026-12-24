@@ -42,24 +42,23 @@ describe('commentService', () => {
     jest.spyOn(console, 'error').mockImplementation(() => {});
   });
 
-  it('getPostComments consulta comments por post, más recientes primero, y mapea', async () => {
+  it('getPostComments consulta comments por post, de la más vieja a la más nueva, y mapea', async () => {
     mockResult = { data: [crow('c1', 'u1')], error: null };
     const res = await getPostComments('p1');
     expect(callsOf('from')).toEqual([['comments']]);
     expect(callsOf('select')[0][0]).toContain('profiles!comments_user_id_fkey');
     expect(callsOf('eq')).toEqual([['post_id', 'p1']]);
-    expect(callsOf('order')).toEqual([['created_at', { ascending: false }]]);
+    expect(callsOf('order')).toEqual([['created_at', { ascending: true }]]);
     expect(res).toEqual([
-      { id: 'c1', text: 't-c1', created_at: '2026-11-01', user: { id: 'u1', name: 'Ana', image: { uri: 'http://x/a.jpg' } } },
+      { id: 'c1', text: 't-c1', created_at: '2026-11-01', user: { id: 'u1', name: 'Ana', photo: 'http://x/a.jpg' } },
     ]);
   });
 
-  it('usa nombre e imagen por defecto', async () => {
+  it('usa nombre por defecto y sin foto', async () => {
     mockResult = { data: [crow('c1', 'u1', { author: { id: 'u1', name: '', photo_url: null } })], error: null };
     const [c] = await getPostComments('p1');
     expect(c.user.name).toBe('Usuario');
-    expect(c.user.image).toBeDefined();
-    expect(c.user.image).not.toHaveProperty('uri');
+    expect(c.user.photo).toBeUndefined();
   });
 
   it('oculta comentarios de usuarios bloqueados', async () => {
@@ -75,7 +74,7 @@ describe('commentService', () => {
 
   it('addComment inserta con post, usuario y texto y devuelve el id', async () => {
     mockResult = { data: { id: 'new' }, error: null };
-    const id = await addComment('p1', { text: 'hola', user: { id: 'u1', name: 'Ana', image: null } });
+    const id = await addComment('p1', { text: 'hola', user: { id: 'u1', name: 'Ana' } });
     expect(id).toBe('new');
     expect(callsOf('from')).toEqual([['comments']]);
     expect(callsOf('insert')).toEqual([[{ post_id: 'p1', user_id: 'u1', text: 'hola' }]]);
@@ -84,7 +83,7 @@ describe('commentService', () => {
 
   it('addComment lanza si hay error', async () => {
     mockResult = { data: null, error: { message: 'rls' } };
-    await expect(addComment('p1', { text: 'x', user: { id: 'u1', name: 'A', image: null } })).rejects.toEqual({
+    await expect(addComment('p1', { text: 'x', user: { id: 'u1', name: 'A' } })).rejects.toEqual({
       message: 'rls',
     });
   });
@@ -103,7 +102,7 @@ describe('commentService', () => {
 });
 
 describe('commentService: filtro de contenido', () => {
-  const user = { id: 'u1', name: 'Ana', image: null };
+  const user = { id: 'u1', name: 'Ana' };
   beforeEach(() => {
     mockResult = { data: { id: 'c9' }, error: null };
     mockCalls.length = 0;

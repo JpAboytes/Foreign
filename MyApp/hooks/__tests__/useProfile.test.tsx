@@ -6,6 +6,7 @@ import { Alert } from 'react-native';
 const mockProfile: any = jest.fn();
 const mockPosts: any = jest.fn();
 const mockStatus: any = jest.fn();
+jest.mock('expo-router', () => ({ useFocusEffect: (cb: any) => require('react').useEffect(cb, [cb]) }));
 jest.mock('../../services/profileService', () => ({
   getUserProfileById: (...a: any[]) => mockProfile(...a),
   getUserPosts: (...a: any[]) => mockPosts(...a),

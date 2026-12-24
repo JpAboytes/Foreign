@@ -18,9 +18,6 @@ import ProfileHeader from '../../../components/profile/ProfileHeader';
 import ProfilePostsGrid from '../../../components/profile/ProfilePostsGrid';
 import ProfileEditForm from '../../../components/profile/ProfileEditForm';
 import { useProfile } from '../../../hooks/useProfile';
-import PostDetailModal from '../../../components/feed/PostDetailModal';
-import { usePosts } from '../../../hooks/usePosts';
-import { useComments } from '../../../hooks/useComments';
 import { Post } from '../../../services/postService';
 
 
@@ -28,8 +25,7 @@ import { logError } from '../../../services/monitoring';
 export default function ProfileScreen() {
   const { uid } = useLocalSearchParams();
   const router = useRouter();
-  // El usuario de la sesión: likes y comentarios se hacen a su nombre, no al del perfil que se ve.
-  const { user, userProfile: currentUserProfile, refreshProfile: refreshSessionProfile } = useUser();
+  const { user, refreshProfile: refreshSessionProfile } = useUser();
   const currentUserId = user?.id ?? null;
   
   // Si no hay uid en params, usar el currentUserId
@@ -52,25 +48,6 @@ export default function ProfileScreen() {
     rejectRequest,
     removeFromFriends
   } = useProfile(targetUserId, currentUserId);
-
-  // Usar el hook usePosts existente
-  const {
-    selectedPost,
-    isLiked,
-    setSelectedPost,
-    handleToggleLike,
-    handleDeletePost,
-    handleAuthorBlocked
-  } = usePosts(currentUserProfile);
-  
-  // Usar el hook useComments existente
-  const {
-    comments,
-    newComment,
-    loading: loadingComments,
-    setNewComment,
-    handleAddComment
-  } = useComments(selectedPost?.id || null, currentUserProfile);
 
   const handleSelectProfilePhoto = async () => {
     if (!isOwnProfile) return;
@@ -97,14 +74,9 @@ export default function ProfileScreen() {
   };
   
   const handleViewPost = (post: Post) => {
-  setSelectedPost(post as Post);
+    router.push(`/extra/post?id=${post.id}`);
   };
   
-  // Función para cerrar el modal
-  const closeModal = () => {
-    setSelectedPost(null);
-  };
-
   if (loading && !refreshing) {
     return (
       <SafeAreaView style={styles.container}>
@@ -160,22 +132,6 @@ export default function ProfileScreen() {
             </>
           )}
         </ScrollView>
-        {/* Post Detail Modal */}
-        <PostDetailModal
-          post={selectedPost}
-          isVisible={!!selectedPost}
-          onClose={closeModal}
-          onToggleLike={handleToggleLike}
-          onDeletePost={handleDeletePost}
-          onAuthorBlocked={handleAuthorBlocked}
-          isLiked={isLiked}
-          comments={comments}
-          newComment={newComment}
-          setNewComment={setNewComment}
-          onAddComment={() => handleAddComment(selectedPost?.userId)}
-          loadingComments={loadingComments}
-          currentUserId={currentUserId!}
-        />
       </MaxWidthContainer>
     </SafeAreaView>
   );
