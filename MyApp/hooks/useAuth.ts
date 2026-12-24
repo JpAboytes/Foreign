@@ -46,8 +46,13 @@ export function useAuth(): [AuthState, AuthActions] {
   const pathnameRef = useRef(pathname);
   pathnameRef.current = pathname;
 
+  // Cuenta del último evento de sesión. Un perfil que llega cuando ya se cerró sesión (o entró otra
+  // cuenta) se descarta: si no, regresaba a la app a quien acababa de salir.
+  const sessionUserId = useRef<string | null>(null);
+
   // Función para actualizar el estado con datos del usuario
   const refreshUserState = useCallback(async (user: AuthService.AuthUser | null) => {
+    sessionUserId.current = user?.id ?? null;
     if (!user) {
       setState({
         user: null,
@@ -60,6 +65,7 @@ export function useAuth(): [AuthState, AuthActions] {
 
     try {
       const userProfile = await UserService.getUserProfile(user.id);
+      if (sessionUserId.current !== user.id) return null;
       const profile = userProfile ? { ...userProfile, email: user.email ?? null } : null;
 
       setState({
@@ -71,6 +77,7 @@ export function useAuth(): [AuthState, AuthActions] {
       return profile;
     } catch (error) {
       logError('Error refreshing user state', error);
+      if (sessionUserId.current !== user.id) return null;
       setState(prev => ({ ...prev, user, isLoading: false }));
       return null;
     }
@@ -81,7 +88,7 @@ export function useAuth(): [AuthState, AuthActions] {
     let active = true;
     const unsubscribe = AuthService.subscribeToAuthChanges(async (user) => {
       const profile = await refreshUserState(user);
-      if (!user || !active) return;
+      if (!user || !active || sessionUserId.current !== user.id) return;
 
       // Solo la entrada redirige. Un arranque emite más de un evento de sesión, y el chat y los mensajes
       // también usan este hook: sin esto, un evento tardío saca al usuario de la pantalla que ya abrió.

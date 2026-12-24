@@ -23,7 +23,8 @@ jest.mock('../../services/monitoring', () => ({ logError: jest.fn() }));
 
 import { useAuth } from '../useAuth';
 
-const Harness = () => { useAuth(); return null; };
+let auth: ReturnType<typeof useAuth>;
+const Harness = () => { auth = useAuth(); return null; };
 const profile = { uid: 'u1', termsAcceptedAt: 'x', termsVersion: 'v1' };
 let tree: TestRenderer.ReactTestRenderer;
 const mount = (pathname: string) => {
@@ -61,6 +62,20 @@ describe('useAuth: redirección al entrar', () => {
     act(() => tree.unmount());
     await act(async () => { resolve(profile); await pending; });
     expect(mockRouter.replace).not.toHaveBeenCalled();
+  });
+
+  it('un perfil que llega después de cerrar sesión no regresa a la app', async () => {
+    mount('/extra/chat');
+    let resolve!: (value: any) => void;
+    mockGetProfile.mockReturnValue(new Promise((r) => { resolve = r; }));
+    const pending = mockEmit({ id: 'u1' });
+    await act(async () => { await mockEmit(null); });
+    mockPathname = '/login';
+    act(() => { tree.update(<Harness />); });
+    await act(async () => { resolve(profile); await pending; });
+    expect(mockRouter.replace).not.toHaveBeenCalled();
+    expect(auth[0].user).toBeNull();
+    expect(auth[0].userProfile).toBeNull();
   });
 
   it('el regreso de Google en Android también entra', async () => {
