@@ -13,12 +13,17 @@ export function useBlockedIds(userId: string | null | undefined) {
   const [readyFor, setReadyFor] = useState<string | null>();
   // Una respuesta anterior al último bloqueo (o de otra cuenta) se descarta.
   const lastRequest = useRef(0);
+  const account = useRef<string | null>(null);
 
   useFocusEffect(
     useCallback(() => {
       const request = ++lastRequest.current;
-      if (!userId) {
+      const current = userId || null;
+      if (account.current !== current) {
+        account.current = current;
         setBlockedIds([]);
+      }
+      if (!userId) {
         setReadyFor(null);
         return;
       }
@@ -27,7 +32,9 @@ export function useBlockedIds(userId: string | null | undefined) {
           if (request === lastRequest.current) setBlockedIds(ids);
         })
         .catch((error) => logError('Error obteniendo usuarios bloqueados', error))
-        .finally(() => setReadyFor(userId));
+        .finally(() => {
+          if (account.current === userId) setReadyFor(userId);
+        });
     }, [userId])
   );
 

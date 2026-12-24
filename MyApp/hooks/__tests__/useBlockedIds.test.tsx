@@ -68,6 +68,23 @@ describe('useBlockedIds', () => {
     expect(ref.current).toMatchObject({ ready: true, blockedIds: ['b1'] });
   });
 
+  it('al cambiar de cuenta, la respuesta tardía de la anterior no cuenta', async () => {
+    let resolveA!: (ids: string[]) => void;
+    mockGet.mockReturnValueOnce(new Promise((r) => { resolveA = r; }));
+    const tree = await mount('a');
+    mockGet.mockResolvedValueOnce(['b2']);
+    await act(async () => { tree.update(<Harness userId="b" />); });
+    await act(async () => { resolveA(['a1']); });
+    expect(ref.current).toMatchObject({ ready: true, blockedIds: ['b2'] });
+  });
+
+  it('si falla la lectura de la cuenta nueva, no usa los bloqueos de la anterior', async () => {
+    const tree = await mount('a');
+    mockGet.mockRejectedValueOnce(new Error('red'));
+    await act(async () => { tree.update(<Harness userId="b" />); });
+    expect(ref.current).toMatchObject({ ready: true, blockedIds: [] });
+  });
+
   it('conserva la lista si la lectura falla y la vacía sin sesión', async () => {
     const tree = await mount();
     mockGet.mockRejectedValueOnce(new Error('red'));
