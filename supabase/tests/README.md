@@ -38,6 +38,9 @@ base, quién ve cada anuncio (bloqueos, cuentas anónimas, vencidos, ocultos), p
 ningún cliente (ni un admin) inserte avisos, que likes, comentarios, foro, amistad, chat y solicitudes de raite sigan avisando
 y encolando su push, y que cada quien lea, marque y borre solo los suyos.
 
+`supabase/tests/database/token_push.test.sql` prueba `20261224000036_token_push_un_solo_dueno.sql`: que al entrar otra cuenta en el
+mismo teléfono, su token de push pase a ella, y que nadie registre teléfonos a nombre de otra persona.
+
 ## Seed
 
 `supabase/seed.sql` (solo local/CI) crea los usuarios de Maestro `e2e.usuario@foreign.test` y `e2e.amigo@foreign.test`
