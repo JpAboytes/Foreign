@@ -1,18 +1,9 @@
-import { Redirect, Stack, useSegments } from 'expo-router';
+import { Stack } from 'expo-router';
 import React from 'react';
 import ScreenHeader from '../../components/navigation/ScreenHeader';
 import { colors } from '../../theme';
-import { raitesEnabled } from '../../utils/features';
-
-const RAITES_SCREENS = ['raites', 'raiteDetail', 'publishRaite', 'verifyUniversity'];
 
 export default function ExtraLayout() {
-  const segments = useSegments();
-  // Con Raites apagado tampoco se llega por un enlace directo.
-  if (!raitesEnabled() && RAITES_SCREENS.includes(segments[segments.length - 1])) {
-    return <Redirect href="/(drawer)/(tabs)/feed" />;
-  }
-
   return (
     <Stack
       screenOptions={{

@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import MaxWidthContainer from '../../components/MaxWidthContainer';
 import Notice from '../../components/raites/Notice';
 import SafetySheet from '../../components/raites/SafetySheet';
+import { whenRaitesEnabled } from '../../components/raites/whenRaitesEnabled';
 import AppText from '../../components/ui/AppText';
 import Button from '../../components/ui/Button';
 import Field from '../../components/ui/Field';
@@ -33,7 +34,7 @@ const TIME_OPTIONS = DEPARTURE_TIMES.map((value) => ({ value, label: formatTime(
 
 type Errors = { origin?: string; destination?: string; departure?: string; form?: string };
 
-export default function PublishRaiteScreen() {
+function PublishRaiteScreen() {
   const router = useRouter();
   const { bottom } = useSafeAreaInsets();
   const { user } = useUser();
@@ -266,6 +267,8 @@ export default function PublishRaiteScreen() {
     </KeyboardAvoidingView>
   );
 }
+
+export default whenRaitesEnabled(PublishRaiteScreen);
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },

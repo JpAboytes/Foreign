@@ -10,6 +10,7 @@ import Notice from '../../components/raites/Notice';
 import PersonRow from '../../components/raites/PersonRow';
 import RaiteScene, { GlassLabel, GlassPill } from '../../components/raites/RaiteScene';
 import SafetySheet from '../../components/raites/SafetySheet';
+import { whenRaitesEnabled } from '../../components/raites/whenRaitesEnabled';
 import AppText from '../../components/ui/AppText';
 import Button from '../../components/ui/Button';
 import IconButton from '../../components/ui/IconButton';
@@ -25,7 +26,7 @@ import { formatDeparture } from '../../utils/raiteDates';
 import { raiteState, tripSummary, type RaiteState } from '../../utils/raiteDetails';
 import { firstName, raiteErrorMessage, seatsLabel } from '../../utils/raiteMessages';
 
-export default function RaiteDetailScreen() {
+function RaiteDetailScreen() {
   const router = useRouter();
   const { top, bottom } = useSafeAreaInsets();
   const { raiteId, published } = useLocalSearchParams<{ raiteId?: string; published?: string }>();
@@ -367,6 +368,8 @@ export default function RaiteDetailScreen() {
     </View>
   );
 }
+
+export default whenRaitesEnabled(RaiteDetailScreen);
 
 const SEARCH_AGAIN: RaiteState[] = ['rejected', 'seat_cancelled', 'cancelled', 'departed', 'full'];
 const CANCEL_LABEL = { pending: 'Cancelar solicitud', accepted: 'Cancelar mi lugar', driving: 'Cancelar raite' };

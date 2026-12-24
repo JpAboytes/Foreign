@@ -8,6 +8,7 @@ import EmptyState from '../../components/common/EmptyState';
 import ErrorState from '../../components/common/ErrorState';
 import Notice from '../../components/raites/Notice';
 import RaiteCard from '../../components/raites/RaiteCard';
+import { whenRaitesEnabled } from '../../components/raites/whenRaitesEnabled';
 import AppText from '../../components/ui/AppText';
 import Button from '../../components/ui/Button';
 import Field from '../../components/ui/Field';
@@ -26,7 +27,7 @@ type Row = Pick<MyRaite, 'trip'> & { tag?: string; mine?: boolean };
 
 const ANY_DAY = '';
 
-export default function RaitesScreen() {
+function RaitesScreen() {
   const router = useRouter();
   const { bottom } = useSafeAreaInsets();
   const { user } = useUser();
@@ -251,6 +252,8 @@ export default function RaitesScreen() {
     </View>
   );
 }
+
+export default whenRaitesEnabled(RaitesScreen);
 
 function Separator() {
   return <View style={styles.separator} />;

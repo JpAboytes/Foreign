@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import MaxWidthContainer from '../../components/MaxWidthContainer';
 import CodeField from '../../components/raites/CodeField';
+import { whenRaitesEnabled } from '../../components/raites/whenRaitesEnabled';
 import AppText from '../../components/ui/AppText';
 import Button from '../../components/ui/Button';
 import Field from '../../components/ui/Field';
@@ -13,7 +14,7 @@ import { colors, spacing } from '../../theme';
 const countdown = (seconds: number): string =>
   `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 
-export default function VerifyUniversityScreen() {
+function VerifyUniversityScreen() {
   const router = useRouter();
   const { bottom } = useSafeAreaInsets();
 
@@ -122,6 +123,8 @@ export default function VerifyUniversityScreen() {
     </KeyboardAvoidingView>
   );
 }
+
+export default whenRaitesEnabled(VerifyUniversityScreen);
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
