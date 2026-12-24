@@ -38,6 +38,10 @@ base, quién ve cada anuncio (bloqueos, cuentas anónimas, vencidos, ocultos), p
 ningún cliente (ni un admin) inserte avisos, que likes, comentarios, foro, amistad, chat y solicitudes de raite sigan avisando
 y encolando su push, y que cada quien lea, marque y borre solo los suyos.
 
+`supabase/tests/database/fotos_storage.test.sql` prueba `20261224000038_leer_fotos_propias.sql`: que cada quien suba, reemplace
+y borre fotos solo en su carpeta, que un admin borre las de `post-images` y que nadie más pueda listarlas. No usa la API de
+Storage, solo las políticas que esta aplica.
+
 ## Seed
 
 `supabase/seed.sql` (solo local/CI) crea los usuarios de Maestro `e2e.usuario@foreign.test` y `e2e.amigo@foreign.test`
