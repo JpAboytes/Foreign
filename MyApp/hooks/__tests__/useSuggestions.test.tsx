@@ -44,13 +44,21 @@ describe('useSuggestions', () => {
     expect(ref.current.suggestions).toHaveLength(1);
   });
 
-  it('agregar deja la solicitud como enviada, también si ya existía', async () => {
+  it('agregar deja la solicitud como enviada', async () => {
     await mount();
     await act(async () => { await ref.current.add('p1'); });
     expect(mockSend).toHaveBeenCalledWith('u1', 'p1');
+    expect(ref.current.requests).toEqual({ p1: 'sent' });
+  });
+
+  it('si ya había una solicitud entre los dos, avisa y la persona sale de la lista', async () => {
+    await mount();
     mockSend.mockRejectedValueOnce({ code: '23505' });
-    await act(async () => { await ref.current.add('p2'); });
-    expect(ref.current.requests).toEqual({ p1: 'sent', p2: 'sent' });
+    mockGet.mockResolvedValueOnce([]);
+    await act(async () => { await ref.current.add('p1'); });
+    expect(Alert.alert).toHaveBeenCalledWith('Solicitud pendiente', expect.stringContaining('Ya hay una solicitud'));
+    expect(ref.current.requests).toEqual({});
+    expect(ref.current.suggestions).toEqual([]);
   });
 
   it('si la base vuelve a sugerir a alguien, se le puede agregar otra vez', async () => {
