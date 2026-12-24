@@ -23,6 +23,7 @@ import * as ImageManipulator from 'expo-image-manipulator';
 import { uploadProfileImage } from '../../services/imageService';
 import { updateUserProfile } from '../../services/profileService';
 import { ObjectionableContentError } from '../../utils/contentFilter';
+import { PROFILE_NAME_MAX_LENGTH } from '../../utils/profileLimits';
 import { logError } from '../../services/monitoring';
 import { Ionicons } from '@expo/vector-icons'; // Added Ionicons
 
@@ -155,6 +156,7 @@ export default function EditProfileScreen() {
                 style={styles.input}
                 value={name}
                 onChangeText={setName}
+                maxLength={PROFILE_NAME_MAX_LENGTH}
                 placeholder="Nombre de Usuario"
                 placeholderTextColor="#888"
             />

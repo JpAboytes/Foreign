@@ -16,6 +16,8 @@ export interface SignupProfileData {
   name?: string;
   university?: string;
   origin?: string;
+  campus_id?: string;
+  origin_state?: string;
   interests?: string[];
   // Versión de los términos aceptada; el trigger handle_new_user pone la fecha en el servidor.
   terms_version?: string;
@@ -23,7 +25,7 @@ export interface SignupProfileData {
 
 // Versión vigente de los Términos y Condiciones (EULA); súbela al cambiar docs/web/terminos.html
 // para volver a pedir la aceptación.
-export const TERMS_VERSION = '2026-11-01';
+export const TERMS_VERSION = '2026-12-24';
 
 // URL pública de los términos; se define en .env / variables de EAS.
 export const TERMS_URL =

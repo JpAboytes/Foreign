@@ -1,40 +1,32 @@
 import { Stack } from 'expo-router';
 import React from 'react';
-import { TouchableOpacity } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import ScreenHeader from '../../components/navigation/ScreenHeader';
+import { colors } from '../../theme';
 
 export default function ExtraLayout() {
-  const router = useRouter(); 
-
   return (
     <Stack
       screenOptions={{
-        headerStyle: {
-          backgroundColor: '#1e1e1e', // Fondo oscuro para el header
-        },
-        headerTintColor: '#fff', // Texto blanco en el header
-        headerTitleStyle: {
-          fontWeight: 'bold',
-        },
-        headerLeft: () => ( // Tu botón personalizado ya oculta el título
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Regresar" onPress={() => router.back()} style={{ marginLeft: 15 }}>
-            <Ionicons name="arrow-back" size={24} color="#fff" />
-          </TouchableOpacity>
+        header: ({ options, navigation }) => (
+          <ScreenHeader title={options.title ?? ''} onBack={navigation.goBack} />
         ),
+        contentStyle: { backgroundColor: colors.background },
       }}
     >
       {/* Asegúrate de que todas las pantallas bajo 'extra' estén definidas aquí */}
+      {/* chat, questionDetail y answerDetail llevan su propio encabezado para que el teclado no tape el campo. */}
       <Stack.Screen name="messages" options={{ title: 'Mensajes' }} />
       <Stack.Screen name="notifications" options={{ title: 'Notificaciones' }} />
-      <Stack.Screen name="friendProfile" options={{ title: 'Perfil de Amigo' }} />
-      <Stack.Screen name="chat" options={{ title: 'Chat' }} /> 
-      <Stack.Screen name="createPost" options={{ title: 'Crear Publicación' }} />
-      <Stack.Screen name="editProfile" options={{ title: 'Editar Perfil' }} />
-      <Stack.Screen name="questionDetail" options={{ title: 'Detalle Pregunta' }} />
-      <Stack.Screen name="answerDetail" options={{ title: 'Detalle Respuesta' }} />
+      <Stack.Screen name="friendProfile" options={{ title: 'Perfil' }} />
+      <Stack.Screen name="suggestions" options={{ title: 'Foráneos como tú' }} />
+      <Stack.Screen name="chat" options={{ title: 'Chat', headerShown: false }} />
+      <Stack.Screen name="createPost" options={{ title: 'Crear publicación' }} />
+      <Stack.Screen name="editProfile" options={{ title: 'Editar perfil' }} />
+      <Stack.Screen name="completeProfile" options={{ title: 'Completa tu perfil', headerShown: false }} />
+      <Stack.Screen name="questionDetail" options={{ title: 'Pregunta', headerShown: false }} />
+      <Stack.Screen name="answerDetail" options={{ title: 'Respuesta', headerShown: false }} />
       <Stack.Screen name="mentorList" options={{ title: 'Mentores' }} />
-      <Stack.Screen name="friendRequest" options={{ title: 'Buscar Amigos' }} />
+      <Stack.Screen name="friendRequest" options={{ title: 'Buscar amigos' }} />
       <Stack.Screen name="blockedUsers" options={{ title: 'Usuarios bloqueados' }} />
       {/* Si tienes más pantallas en 'extra', añádelas aquí */}
 

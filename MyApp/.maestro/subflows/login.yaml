@@ -12,6 +12,10 @@ appId: mx.foreign.app
 - hideKeyboard
 - tapOn:
     id: "login-submit"
+# Las cuentas sin campus ven «Completa tu perfil» la primera vez que entran en el dispositivo.
+- tapOn:
+    id: "complete-profile-skip"
+    optional: true
 - extendedWaitUntil:
     visible:
       id: "tab-feed"

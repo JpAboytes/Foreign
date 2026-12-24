@@ -2,6 +2,7 @@ import React from 'react';
 import { describe, it, expect, jest } from '@jest/globals';
 import TestRenderer, { act } from 'react-test-renderer';
 
+jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 jest.mock('../../services/mentorService', () => ({}));
 
 import MentorCard from '../mentor/MentorCard';

@@ -1,17 +1,15 @@
 import React from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  ScrollView,
-  Modal,
-  Platform,
-  KeyboardAvoidingView
-} from 'react-native';
-import { Image } from 'expo-image';
-import { Ionicons } from '@expo/vector-icons';
+import { Modal, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { UserProfile } from '../../services/userService';
+import { formatOrigin } from '../../utils/profileOptions';
+import { colors, radius, spacing } from '../../theme';
+import Avatar from '../common/Avatar';
+import AppText from '../ui/AppText';
+import Button from '../ui/Button';
+import IconButton from '../ui/IconButton';
+import Tag from '../ui/Tag';
+
 interface MentorDetailModalProps {
   mentor: UserProfile | null;
   isVisible: boolean;
@@ -20,174 +18,73 @@ interface MentorDetailModalProps {
 }
 
 export default function MentorDetailModal({ mentor, isVisible, onStartChat, onClose }: MentorDetailModalProps) {
+  const { top, bottom } = useSafeAreaInsets();
   if (!mentor) return null;
+  const origin = formatOrigin(mentor);
 
   return (
-    <Modal
-      visible={isVisible}
-      animationType="slide"
-      transparent={true}
-      onRequestClose={onClose}
-    >
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        style={styles.overlay}
-      >
-        <ScrollView contentContainerStyle={styles.contentWrapper}>
-          <View style={styles.modalCard}>
-            {/* Botón de cierre */}
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Cerrar" style={styles.closeButton} onPress={onClose}>
-              <Ionicons name="close-circle" size={32} color="#aaa" />
-            </TouchableOpacity>
+    <Modal visible={isVisible} animationType="slide" transparent onRequestClose={onClose}>
+      <View style={[styles.overlay, { paddingTop: top + spacing.xl }]}>
+        <View style={styles.sheet}>
+          <IconButton icon="close" accessibilityLabel="Cerrar" onPress={onClose} style={styles.close} />
+          <ScrollView contentContainerStyle={[styles.content, { paddingBottom: bottom + spacing.xl }]}>
+            <Avatar name={mentor.name} photo={mentor.photo || undefined} size={112} />
+            <View style={styles.center}>
+              <AppText variant="title" accessibilityRole="header" style={styles.text}>
+                {mentor.name}
+              </AppText>
+              {!!mentor.university && (
+                <AppText color={colors.textMuted} style={styles.text}>
+                  {mentor.university}
+                </AppText>
+              )}
+              {!!origin && (
+                <AppText color={colors.textMuted} style={styles.text}>
+                  De {origin}
+                </AppText>
+              )}
+            </View>
 
-            {/* Imagen del mentor */}
-            <Image cachePolicy="memory-disk" transition={200}
-              source={
-                mentor.photo
-                  ? typeof mentor.photo === 'string'
-                    ? { uri: mentor.photo }
-                    : mentor.photo
-                  : require('../../assets/images/img7.jpg')
-              }
-              style={styles.avatar}
-            />
-
-            {/* Nombre */}
-            <Text style={styles.name}>{mentor.name}</Text>
-
-            {/* Universidad */}
-            {mentor.university && (
-              <Text style={styles.detail}>🎓 Universidad: {mentor.university}</Text>
-            )}
-
-            {/* Origen */}
-            {mentor.origin && (
-              <Text style={styles.detail}>📍 Origen: {mentor.origin}</Text>
-            )}
-
-            {/* Intereses */}
-            {mentor.interests && mentor.interests.length > 0 && (
-              <View style={styles.interestsContainer}>
-                <Text style={styles.sectionTitle}>Intereses:</Text>
-                {mentor.interests.map((interest, i) => (
-                  <View key={i} style={styles.tag}>
-                    <Text style={styles.tagText}>{interest}</Text>
-                  </View>
-                ))}
+            {!!mentor.interests?.length && (
+              <View style={styles.center}>
+                <AppText variant="label">Intereses</AppText>
+                <View style={styles.tags}>
+                  {mentor.interests.map((interest) => (
+                    <Tag key={interest} label={interest} />
+                  ))}
+                </View>
               </View>
             )}
 
             {onStartChat && (
-              <TouchableOpacity
-                accessibilityRole="button"
+              <Button
                 testID="mentor-start-chat"
-                style={styles.button}
+                title="Enviar mensaje"
+                size="large"
                 onPress={() => onStartChat(mentor.uid)}
-              >
-                <Text style={styles.buttonText}>Enviar mensaje</Text>
-              </TouchableOpacity>
+              />
             )}
-
-            {/* Cerrar */}
-            <TouchableOpacity
-              accessibilityRole="button"
-              style={[styles.button, onStartChat && styles.secondaryButton]}
-              onPress={onClose}
-            >
-              <Text style={styles.buttonText}>Cerrar</Text>
-            </TouchableOpacity>
-          </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+          </ScrollView>
+        </View>
+      </View>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.95)',
-    justifyContent: 'center',
-    paddingHorizontal: 20,
-  },
-  contentWrapper: {
-    paddingBottom: 40,
-    alignItems: 'center',
-  },
-  modalCard: {
+  overlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: colors.scrim },
+  sheet: {
     width: '100%',
     maxWidth: 600,
-    backgroundColor: '#1e1e1e',
-    borderRadius: 20,
-    padding: 20,
-    alignItems: 'center',
+    maxHeight: '100%',
+    alignSelf: 'center',
+    borderTopLeftRadius: radius.card,
+    borderTopRightRadius: radius.card,
+    backgroundColor: colors.surface,
   },
-  closeButton: {
-    position: 'absolute',
-    top: 10,
-    right: 10,
-    zIndex: 10,
-  },
-  avatar: {
-    width: 100,
-    height: 100,
-    borderRadius: 50,
-    marginBottom: 16,
-    borderColor: '#bb86fc',
-    borderWidth: 2,
-  },
-  name: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: '#fff',
-    marginBottom: 10,
-    textAlign: 'center',
-  },
-  detail: {
-    fontSize: 16,
-    color: '#ccc',
-    marginBottom: 5,
-    textAlign: 'center',
-  },
-  sectionTitle: {
-    color: '#bb86fc',
-    fontWeight: 'bold',
-    marginTop: 16,
-    marginBottom: 8,
-    fontSize: 16,
-  },
-  interestsContainer: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-  },
-  tag: {
-    backgroundColor: '#2a2a2a',
-    paddingVertical: 4,
-    paddingHorizontal: 8,
-    borderRadius: 12,
-    margin: 4,
-  },
-  tagText: {
-    color: '#fff',
-    fontSize: 13,
-  },
-  button: {
-    marginTop: 24,
-    backgroundColor: '#bb86fc',
-    paddingVertical: 10,
-    paddingHorizontal: 30,
-    borderRadius: 20,
-  },
-  secondaryButton: {
-    marginTop: 12,
-    backgroundColor: 'transparent',
-    borderWidth: 1,
-    borderColor: '#bb86fc',
-  },
-  buttonText: {
-    color: '#fff',
-    fontWeight: 'bold',
-    fontSize: 15,
-  },
+  close: { position: 'absolute', top: spacing.md, right: spacing.md, zIndex: 1 },
+  content: { alignItems: 'center', gap: spacing.xl, padding: spacing.xl, paddingTop: spacing.xxl },
+  center: { alignItems: 'center', gap: spacing.sm },
+  text: { textAlign: 'center' },
+  tags: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: spacing.sm },
 });

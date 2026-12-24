@@ -1,6 +1,5 @@
 import React, { useCallback } from 'react';
-import { View, Text, FlatList, TouchableOpacity, StyleSheet, ActivityIndicator, Alert } from 'react-native';
-import { Image } from 'expo-image';
+import { Alert, FlatList, StyleSheet, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { useUser } from '../../context/UserContext';
 import MaxWidthContainer from '../../components/MaxWidthContainer';
@@ -8,6 +7,10 @@ import type { BlockedUser } from '../../services/moderationService';
 import { useBlockedUsers } from '../../hooks/useBlockedUsers';
 import ErrorState from '../../components/common/ErrorState';
 import EmptyState from '../../components/common/EmptyState';
+import Button from '../../components/ui/Button';
+import CardListSkeleton from '../../components/ui/CardListSkeleton';
+import Person from '../../components/ui/Person';
+import { colors, radius, spacing } from '../../theme';
 
 export default function BlockedUsersScreen() {
   const { user } = useUser();
@@ -37,8 +40,8 @@ export default function BlockedUsersScreen() {
 
   if (loading) {
     return (
-      <View style={[styles.container, styles.centered]} testID="blockedUsers-loading">
-        <ActivityIndicator size="large" color="#bb86fc" />
+      <View style={styles.container}>
+        <CardListSkeleton testID="blockedUsers-loading" label="Cargando usuarios bloqueados" height={72} count={3} />
       </View>
     );
   }
@@ -63,18 +66,13 @@ export default function BlockedUsersScreen() {
           }
           renderItem={({ item }) => (
             <View style={styles.row}>
-              <Image
-                source={item.photoUrl ? { uri: item.photoUrl } : require('../../assets/images/img7.jpg')}
-                style={styles.avatar}
-                cachePolicy="memory-disk"
-                transition={200}
+              <Person name={item.name} photo={item.photoUrl || undefined} style={styles.person} />
+              <Button
+                title="Desbloquear"
+                accessibilityLabel={`Desbloquear a ${item.name}`}
+                variant="secondary"
+                onPress={() => confirmUnblock(item)}
               />
-              <Text style={styles.name} numberOfLines={1}>
-                {item.name}
-              </Text>
-              <TouchableOpacity accessibilityRole="button" style={styles.button} onPress={() => confirmUnblock(item)}>
-                <Text style={styles.buttonText}>Desbloquear</Text>
-              </TouchableOpacity>
             </View>
           )}
         />
@@ -84,19 +82,15 @@ export default function BlockedUsersScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#121212' },
-  centered: { justifyContent: 'center', alignItems: 'center' },
-  list: { padding: 16 },
+  container: { flex: 1, backgroundColor: colors.background },
+  list: { gap: spacing.sm, paddingHorizontal: spacing.lg, paddingTop: spacing.xs, paddingBottom: spacing.xxl },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#1e1e1e',
-    borderRadius: 12,
-    padding: 12,
-    marginBottom: 12,
+    gap: spacing.md,
+    padding: spacing.md,
+    borderRadius: radius.card,
+    backgroundColor: colors.surface,
   },
-  avatar: { width: 40, height: 40, borderRadius: 20, marginRight: 12, backgroundColor: '#555' },
-  name: { flex: 1, color: '#fff', fontSize: 16, fontWeight: 'bold' },
-  button: { backgroundColor: '#2c1a47', paddingVertical: 8, paddingHorizontal: 14, borderRadius: 16 },
-  buttonText: { color: '#bb86fc', fontWeight: '600' },
+  person: { flex: 1 },
 });

@@ -1,6 +1,29 @@
 import { useCallback } from 'react';
-import { Alert } from 'react-native';
+import { Alert, Platform } from 'react-native';
 import { blockUser, reportContent, REPORT_REASONS, ReportTarget } from '../services/moderationService';
+
+// Android solo muestra 3 botones por alerta: los motivos van en varias, y tocar afuera cancela.
+const ANDROID_REASONS_PER_ALERT = 2;
+
+const askReason = (title: string, reasons: readonly string[], onChoose: (reason: string) => void) => {
+  const cancel = { text: 'Cancelar', style: 'cancel' as const };
+  const toButton = (reason: string) => ({ text: reason, onPress: () => onChoose(reason) });
+
+  if (Platform.OS !== 'android') {
+    Alert.alert(title, 'Elige el motivo', [...reasons.map(toButton), cancel]);
+    return;
+  }
+  const rest = reasons.slice(ANDROID_REASONS_PER_ALERT);
+  const last = rest.length
+    ? { text: 'Más motivos', onPress: () => askReason(title, rest, onChoose) }
+    : cancel;
+  Alert.alert(
+    title,
+    'Elige el motivo. Toca afuera para cancelar.',
+    [last, ...reasons.slice(0, ANDROID_REASONS_PER_ALERT).map(toButton)],
+    { cancelable: true }
+  );
+};
 
 // Flujo compartido de reportar / bloquear (Apple 1.2 y UGC de Google Play).
 export function useModeration(currentUserId: string | null | undefined) {
@@ -15,10 +38,7 @@ export function useModeration(currentUserId: string | null | undefined) {
           Alert.alert('Error', 'No se pudo enviar el reporte. Intenta de nuevo.');
         }
       };
-      Alert.alert(title, 'Elige el motivo', [
-        ...REPORT_REASONS.map((reason) => ({ text: reason, onPress: () => send(reason) })),
-        { text: 'Cancelar', style: 'cancel' as const },
-      ]);
+      askReason(title, REPORT_REASONS, send);
     },
     [currentUserId]
   );
