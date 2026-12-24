@@ -10,7 +10,7 @@ import { NEARBY_KM } from '../utils/places';
 import type { LocationStatus } from './useUserLocation';
 
 import { logError } from '../services/monitoring';
-export type MapFriend = { id: string; name: string };
+export type MapFriend = { id: string; name: string; photo?: string };
 
 /**
  * Lugares y amigos del mapa. «Cerca» se mide desde el campus; sin campus, desde la ubicación del
@@ -102,7 +102,7 @@ export function useMapData(userLocation: Coords | null, locationStatus: Location
         if (cancelled) return;
         setFriends(
           profiles.flatMap((profile) =>
-            profile ? [{ id: profile.uid, name: profile.name || 'Usuario sin nombre' }] : []
+            profile ? [{ id: profile.uid, name: profile.name || 'Usuario sin nombre', photo: profile.photo }] : []
           )
         );
       })
@@ -132,7 +132,6 @@ export function useMapData(userLocation: Coords | null, locationStatus: Location
     currentUserId,
     friendIds,
     friends,
-    setFriends,
     fetchLocationsAgain: fetchLocations,
   };
 }

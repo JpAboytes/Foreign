@@ -12,7 +12,7 @@ import Field from '../ui/Field';
 
 interface ProfileEditFormProps {
   profile: UserProfile;
-  onSave: (updates: Partial<UserProfile>) => void;
+  onSave: (updates: Partial<UserProfile>) => Promise<void>;
   onCancel: () => void;
 }
 
@@ -32,13 +32,16 @@ export default function ProfileEditForm({
     profile.interests || []
   );
   
-  const handleSave = () => {
+  const [saving, setSaving] = useState(false);
+
+  const handleSave = async () => {
     if (!name.trim()) {
       alert('Por favor introduce tu nombre');
       return;
     }
     
-    onSave({
+    setSaving(true);
+    await onSave({
       name: name.trim(),
       campusId: campus.campusId,
       university: campus.university,
@@ -46,6 +49,7 @@ export default function ProfileEditForm({
       origin: origin.trim(),
       interests: selectedInterests
     });
+    setSaving(false);
   };
   
   return (
@@ -73,8 +77,8 @@ export default function ProfileEditForm({
       </AppText>
       <InterestChips testIDPrefix="edit-profile-interest" selected={selectedInterests} onChange={setSelectedInterests} />
       <View style={styles.buttons}>
-        <Button title="Cancelar" variant="secondary" onPress={onCancel} style={styles.button} />
-        <Button title="Guardar" onPress={handleSave} style={styles.button} />
+        <Button title="Cancelar" variant="secondary" disabled={saving} onPress={onCancel} style={styles.button} />
+        <Button title="Guardar" loading={saving} onPress={handleSave} style={styles.button} />
       </View>
     </ScrollView>
   );

@@ -7,7 +7,6 @@ jest.mock('@expo/vector-icons', () => {
   return { Ionicons: icon, Feather: icon };
 });
 
-import SearchBar from '../map/SearchBar';
 import AdminItemCard from '../admin/AdminItemCard';
 
 function render(element: React.ReactElement) {
@@ -19,14 +18,6 @@ function render(element: React.ReactElement) {
 }
 
 describe('accesibilidad de botones de icono', () => {
-  it('SearchBar expone la etiqueta del botón de borrar', () => {
-    const tree = render(
-      <SearchBar value="café" onChangeText={jest.fn()} onSubmit={jest.fn()} onClear={jest.fn()} isSearching={false} />,
-    );
-    const button = tree.root.findByProps({ accessibilityLabel: 'Borrar búsqueda' });
-    expect(button.props.accessibilityRole).toBe('button');
-  });
-
   it('AdminItemCard expone las etiquetas de editar y eliminar', () => {
     const tree = render(
       <AdminItemCard

@@ -1,165 +1,49 @@
 import React from 'react';
-import { 
-  View, 
-  StyleSheet, 
-  SafeAreaView, 
-  ActivityIndicator, 
-  Text,
-  RefreshControl,
-  ScrollView,
-  Alert,
-  Platform
-} from 'react-native';
-import { useRouter, useLocalSearchParams } from 'expo-router';
-import { useUser } from '../../../context/UserContext';
-import * as ImagePicker from 'expo-image-picker';
-import MaxWidthContainer from '../../../components/MaxWidthContainer';
-import ProfileHeader from '../../../components/profile/ProfileHeader';
-import ProfilePostsGrid from '../../../components/profile/ProfilePostsGrid';
-import ProfileEditForm from '../../../components/profile/ProfileEditForm';
-import { useProfile } from '../../../hooks/useProfile';
-import { Post } from '../../../services/postService';
+import { useNavigation, useRouter } from 'expo-router';
+import { DrawerActions } from 'expo-router/react-navigation';
+import { usePillTabBarHeight } from '../../../components/navigation/PillTabBar';
+import ProfileView from '../../../components/profile/ProfileView';
+import IconButton from '../../../components/ui/IconButton';
+import { useNotifications } from '../../../context/NotificationContext';
 
-
-import { logError } from '../../../services/monitoring';
+/** Tu perfil. La portada llega hasta arriba, así que los botones del encabezado van encima. */
 export default function ProfileScreen() {
-  const { uid } = useLocalSearchParams();
   const router = useRouter();
-  const { user, refreshProfile: refreshSessionProfile } = useUser();
-  const currentUserId = user?.id ?? null;
-  
-  // Si no hay uid en params, usar el currentUserId
-  const targetUserId = uid ? String(uid) : currentUserId || '';
-  
-  const {
-    profile,
-    posts,
-    friendStatus,
-    loading,
-    refreshing,
-    editing,
-    isOwnProfile,
-    setEditing,
-    refreshProfile,
-    updateProfile,
-    updatePhoto,
-    sendRequest,
-    acceptRequest,
-    rejectRequest,
-    removeFromFriends
-  } = useProfile(targetUserId, currentUserId);
+  const navigation = useNavigation();
+  const tabBarHeight = usePillTabBarHeight();
+  const { hasUnread } = useNotifications();
 
-  const handleSelectProfilePhoto = async () => {
-    if (!isOwnProfile) return;
-    
-    try {
-      const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ImagePicker.MediaTypeOptions.Images,
-        allowsEditing: true,
-        aspect: [1, 1],
-        quality: 0.8,
-      });
-      
-      if (!result.canceled && result.assets && result.assets.length > 0) {
-        updatePhoto(result.assets[0].uri);
-      }
-    } catch (error) {
-      logError('Error selecting image', error);
-      Alert.alert('Error', 'No se pudo seleccionar la imagen');
-    }
-  };
-  
-  const handleCreatePost = () => {
-    router.push('/extra/createPost');
-  };
-  
-  const handleViewPost = (post: Post) => {
-    router.push(`/extra/post?id=${post.id}`);
-  };
-  
-  if (loading && !refreshing) {
-    return (
-      <SafeAreaView style={styles.container}>
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color="#bb86fc" />
-          <Text style={styles.loadingText}>Cargando perfil...</Text>
-        </View>
-      </SafeAreaView>
-    );
-  }
-  
   return (
-    <SafeAreaView style={styles.container}>
-      <MaxWidthContainer>
-        <ScrollView 
-          contentContainerStyle={styles.scrollContent}
-          refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={refreshProfile} />
-          }
-        >
-          {editing && profile ? (
-            <ProfileEditForm 
-              profile={profile}
-              onSave={async (updates) => {
-                await updateProfile(updates);
-                await refreshSessionProfile();
-              }}
-              onCancel={() => setEditing(false)}
-            />
-          ) : (
-            <>
-              <ProfileHeader
-                profile={profile}
-                posts={posts}
-                isOwnProfile={isOwnProfile}
-                friendStatus={friendStatus}
-                onEdit={() => setEditing(true)}
-                onAddFriend={sendRequest}
-                onAcceptRequest={acceptRequest}
-                onRejectRequest={rejectRequest}
-                onRemoveFriend={removeFromFriends}
-                onSelectPhoto={handleSelectProfilePhoto}
-              />
-              
-              <Text style={styles.sectionTitle}>Publicaciones</Text>
-              
-              <ProfilePostsGrid
-                posts={posts}
-                onPostPress={handleViewPost}
-                onCreatePost={isOwnProfile ? handleCreatePost : undefined}
-                isOwnProfile={isOwnProfile}
-              />
-            </>
-          )}
-        </ScrollView>
-      </MaxWidthContainer>
-    </SafeAreaView>
+    <ProfileView
+      bottomSpace={tabBarHeight}
+      left={
+        <IconButton
+          testID="drawer-open"
+          icon="menu"
+          variant="glass"
+          accessibilityLabel="Abrir menú"
+          onPress={() => navigation.dispatch(DrawerActions.openDrawer())}
+        />
+      }
+      actions={
+        <>
+          <IconButton
+            testID="header-messages"
+            icon="chatbubble-outline"
+            variant="glass"
+            accessibilityLabel="Mensajes"
+            onPress={() => router.push('/extra/messages')}
+          />
+          <IconButton
+            testID="header-notifications"
+            icon="notifications-outline"
+            variant="glass"
+            badge={hasUnread}
+            accessibilityLabel={hasUnread ? 'Notificaciones, tienes nuevas' : 'Notificaciones'}
+            onPress={() => router.push('/extra/notifications')}
+          />
+        </>
+      }
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#121212',
-  },
-  scrollContent: {
-    padding: 16,
-    paddingBottom: Platform.OS === 'web' ? 40 : 20,
-  },
-  loadingContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  loadingText: {
-    color: '#fff',
-    marginTop: 12,
-    fontSize: 16,
-  },
-  sectionTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#fff',
-    marginBottom: 12,
-  },
-});

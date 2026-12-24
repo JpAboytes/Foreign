@@ -1,5 +1,8 @@
 import React from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { colors, radius, shadows, spacing } from '../../theme';
+import AppText from '../ui/AppText';
+import Button from '../ui/Button';
 
 interface Props {
   title?: string;
@@ -13,14 +16,10 @@ export default function MapNotice({ title, message, action, testID }: Props) {
   return (
     <View style={styles.card} testID={testID}>
       <View style={styles.text}>
-        {!!title && <Text style={styles.title}>{title}</Text>}
-        <Text style={styles.message}>{message}</Text>
+        {!!title && <AppText variant="headline">{title}</AppText>}
+        <AppText variant="detail">{message}</AppText>
       </View>
-      {action && (
-        <TouchableOpacity accessibilityRole="button" style={styles.button} onPress={action.onPress}>
-          <Text style={styles.buttonText}>{action.label}</Text>
-        </TouchableOpacity>
-      )}
+      {action && <Button title={action.label} variant="secondary" onPress={action.onPress} />}
     </View>
   );
 }
@@ -29,16 +28,12 @@ const styles = StyleSheet.create({
   card: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginHorizontal: 16,
-    padding: 14,
-    borderRadius: 14,
-    backgroundColor: '#1e1e1e',
-    borderWidth: 1,
-    borderColor: '#333',
+    gap: spacing.md,
+    marginHorizontal: spacing.lg,
+    padding: spacing.lg,
+    borderRadius: radius.photo,
+    backgroundColor: colors.surface,
+    boxShadow: shadows.floating,
   },
-  text: { flex: 1 },
-  title: { color: '#fff', fontSize: 16, fontWeight: '700', marginBottom: 4 },
-  message: { color: '#ccc', fontSize: 14, lineHeight: 19 },
-  button: { minHeight: 44, justifyContent: 'center', paddingLeft: 14 },
-  buttonText: { color: '#bb86fc', fontSize: 15, fontWeight: '700' },
+  text: { flex: 1, gap: spacing.xs },
 });

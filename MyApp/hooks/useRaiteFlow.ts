@@ -21,8 +21,7 @@ export type FriendRaiteRequest = {
 /** Flujo completo de "Pedir Raite" (enviar, cancelar, recibir y aceptar solicitudes). */
 export function useRaiteFlow(
   currentUserId: string | null,
-  userLocation: LatLng | null,
-  setFriends: (friends: any[]) => void
+  userLocation: LatLng | null
 ) {
   const router = useRouter();
   const params = useLocalSearchParams();
@@ -134,7 +133,7 @@ export function useRaiteFlow(
 
     setFriendSelectionModalVisible(false);
     setSelectedRaitePlace(null);
-    setFriends([]);
+    setSelectedFriends([]);
     setIsRaiteActive(false);
   };
 
@@ -158,7 +157,7 @@ export function useRaiteFlow(
         }
 
         setSelectedRaitePlace(null);
-        setRaisteConfirmModalVisible(true);
+        setRaisteConfirmModalVisible(false);
         setFriendSelectionModalVisible(false);
       }
 
