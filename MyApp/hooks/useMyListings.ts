@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import {
   deleteListing,
   listMyListings,
@@ -28,16 +28,22 @@ export function useMyListings(userId?: string | null) {
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
+  const lastLoad = useRef(0);
+
   const load = useCallback(async () => {
     if (!userId) return;
+    const request = ++lastLoad.current;
     try {
-      setListings(await listMyListings(userId));
+      const found = await listMyListings(userId);
+      if (request !== lastLoad.current) return;
+      setListings(found);
       setError(null);
     } catch (e) {
+      if (request !== lastLoad.current) return;
       logError('Error cargando mis anuncios', e);
       setError('No pudimos cargar tus anuncios. Revisa tu internet.');
     } finally {
-      setLoading(false);
+      if (request === lastLoad.current) setLoading(false);
     }
   }, [userId]);
 

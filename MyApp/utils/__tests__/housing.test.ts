@@ -59,7 +59,8 @@ describe('textos', () => {
     expect(joinLabels(['Agua', 'Luz', 'Internet'])).toBe('Agua, luz e internet');
   });
   it('escribe el borrador del chat', () => {
-    expect(contactDraft('Otay')).toBe('Hola, vi tu publicación en Otay. ¿Sigue disponible?');
+    expect(contactDraft('room', 'Otay')).toBe('Hola, vi tu publicación en Otay. ¿Sigue disponible?');
+    expect(contactDraft('seeking', 'Otay')).toBe('Hola, vi tu publicación en Otay. ¿Sigues buscando?');
   });
 });
 

@@ -153,17 +153,27 @@ const fetchSummaries = async (rows: { target_type: ReportTarget; target_id: stri
   return summaries;
 };
 
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
 // Anuncios de vivienda reportados: un admin también ve los ocultos. La descripción va completa,
 // porque lo que se reporta suele estar ahí.
 const fetchReportedListings = async (rows: { target_type: ReportTarget; target_id: string }[]) => {
-  const ids = [...new Set(rows.filter((r) => r.target_type === 'housing_listing').map((r) => r.target_id))];
+  // target_id es texto libre: un solo id que no sea UUID haría fallar la consulta de todos.
+  const ids = [
+    ...new Set(
+      rows
+        .filter((r) => r.target_type === 'housing_listing' && UUID.test(r.target_id))
+        .map((r) => r.target_id.toLowerCase())
+    ),
+  ];
   if (ids.length === 0) return new Map<string, { summary: string; hidden: boolean }>();
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from('housing_listings')
     .select('id, kind, zone, price_mxn, description, hidden_at')
     .in('id', ids);
+  if (error) throw error;
   return new Map(
-    (data ?? []).map((row) => {
+    data.map((row) => {
       const kind = row.kind as ListingKind;
       const title = `${LISTING_KIND_LABELS[kind]} en ${row.zone}, ${formatPrice(kind, row.price_mxn)}`;
       const description = row.description.trim();
@@ -193,7 +203,7 @@ export const listOpenReports = async (limit = 100): Promise<AdminReport[]> => {
   const names = new Map<string, string>(((reporters.data ?? []) as any[]).map((p) => [p.id, p.name]));
 
   return rows.map((r) => {
-    const listing = r.target_type === 'housing_listing' ? listings.get(r.target_id) : undefined;
+    const listing = r.target_type === 'housing_listing' ? listings.get(r.target_id.toLowerCase()) : undefined;
     return {
       id: r.id,
       reporterId: r.reporter_id,

@@ -83,9 +83,9 @@ describe('moderationService (cola de moderación)', () => {
     const report = (id: string, target_id: string) =>
       ({ id, reporter_id: 'u1', target_type: 'housing_listing', target_id, reason: 'Otro', status: 'open', created_at: 'd' });
     mockResults = {
-      reports: { data: [report('r1', 'l1'), report('r2', 'borrado')], error: null },
+      reports: { data: [report('r1', '11111111-1111-4111-8111-11111111AAAA'), report('r2', 'no-es-un-id')], error: null },
       housing_listings: {
-        data: [{ id: 'l1', kind: 'room', zone: 'La Mesa', price_mxn: 3900, description: 'Aparta hoy', hidden_at: 'x' }],
+        data: [{ id: '11111111-1111-4111-8111-11111111aaaa', kind: 'room', zone: 'La Mesa', price_mxn: 3900, description: 'Aparta hoy', hidden_at: 'x' }],
         error: null,
       },
     };
@@ -96,6 +96,10 @@ describe('moderationService (cola de moderación)', () => {
     });
     expect(second.targetSummary).toBeUndefined();
     expect(second.listingHidden).toBeUndefined();
+    expect(op('housing_listings', 'in')).toEqual(['id', ['11111111-1111-4111-8111-11111111aaaa']]);
+
+    mockResults.housing_listings = { data: null, error: { message: 'red' } };
+    await expect(listOpenReports()).rejects.toEqual({ message: 'red' });
   });
 
   it('listOpenReports no falla si el resumen no se puede obtener', async () => {

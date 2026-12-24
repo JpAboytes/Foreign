@@ -368,7 +368,7 @@ export default function ListingForm(props: Props) {
         <Button
           title={failedPhotos.length > 0 ? 'Reintentar' : listing ? 'Guardar cambios' : 'Publicar'}
           size="large"
-          loading={saving}
+          loading={saving || saved}
           onPress={submit}
           testID="listing-submit"
         />

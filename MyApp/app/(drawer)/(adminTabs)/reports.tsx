@@ -64,9 +64,9 @@ export default function ReportesModeracion() {
             }}
           />
         )}
-        <View style={styles.actions}>
-          {/* Un anuncio oculto no se descarta: se restaura, o quedaría oculto sin nadie que lo revise. */}
-          {!item.listingHidden && (
+        {/* El reporte de un anuncio oculto se cierra al restaurarlo o borrarlo; si no, quedaría oculto sin nadie que lo revise. */}
+        {!item.listingHidden && (
+          <View style={styles.actions}>
             <TouchableOpacity accessibilityRole="button"
               style={[styles.button, styles.dismiss, busy && styles.disabled]}
               disabled={busy}
@@ -74,15 +74,15 @@ export default function ReportesModeracion() {
             >
               <Text style={styles.dismissText}>Descartar</Text>
             </TouchableOpacity>
-          )}
-          <TouchableOpacity accessibilityRole="button"
-            style={[styles.button, styles.review, busy && styles.disabled]}
-            disabled={busy}
-            onPress={() => onResolve(item, 'reviewed')}
-          >
-            <Text style={styles.reviewText}>Revisado</Text>
-          </TouchableOpacity>
-        </View>
+            <TouchableOpacity accessibilityRole="button"
+              style={[styles.button, styles.review, busy && styles.disabled]}
+              disabled={busy}
+              onPress={() => onResolve(item, 'reviewed')}
+            >
+              <Text style={styles.reviewText}>Revisado</Text>
+            </TouchableOpacity>
+          </View>
+        )}
       </View>
     );
   };

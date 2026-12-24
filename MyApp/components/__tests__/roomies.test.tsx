@@ -21,6 +21,8 @@ jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({
 jest.mock('../ui/Skeleton', () => ({ __esModule: true, default: () => null, SkeletonGroup: () => null }));
 jest.mock('../ui/SelectField', () => () => null);
 jest.mock('../ui/DateField', () => () => null);
+const mockQueue = jest.fn<() => any>();
+jest.mock('../../hooks/useReportsQueue', () => ({ useReportsQueue: () => mockQueue() }));
 let mockUserId = 'yo';
 jest.mock('../../context/UserContext', () => ({
   useUser: () => ({ user: { id: mockUserId }, userProfile: { isAdmin: false } }),
@@ -37,7 +39,12 @@ jest.mock('../../services/adultConfirmationService', () => ({
   confirmAdult: () => mockConfirm(),
 }));
 const mockHabits = jest.fn<(...a: any[]) => Promise<any>>();
-jest.mock('../../services/roomieProfileService', () => ({ getMyHabits: (...a: any[]) => mockHabits(...a) }));
+const mockSaveHabits = jest.fn<(...a: any[]) => Promise<void>>();
+jest.mock('../../services/roomieProfileService', () => ({
+  getMyHabits: (...a: any[]) => mockHabits(...a),
+  saveMyHabits: (...a: any[]) => mockSaveHabits(...a),
+  deleteMyHabits: jest.fn(),
+}));
 const mockGetListing = jest.fn<(...a: any[]) => Promise<any>>();
 const mockMatches = jest.fn<(...a: any[]) => Promise<Map<string, any>>>();
 const mockSetHidden = jest.fn<(...a: any[]) => Promise<void>>();
@@ -69,6 +76,8 @@ jest.mock('../../services/housingService', () => {
 });
 
 import RoomieDetailScreen from '../../app/extra/roomieDetail';
+import RoomieHabitsScreen from '../../app/extra/roomieHabits';
+import ReportesModeracion from '../../app/(drawer)/(adminTabs)/reports';
 import { HousingRuleError, PhotoUploadError, type ListingInput } from '../../services/housingService';
 import ListingForm from '../roomies/ListingForm';
 import ReportedListingActions from '../roomies/ReportedListingActions';
@@ -266,5 +275,63 @@ describe('anuncio reportado (admin)', () => {
     await press(button);
     expect(mockSetHidden).toHaveBeenCalledWith('l1', next);
     expect(onChanged).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('reportes de anuncios', () => {
+  const queue = (listingHidden: boolean) => ({
+    reports: [{ id: 'r1', targetType: 'housing_listing', targetId: 'l1', reason: 'Otro', createdAt: '2026-12-24', listingHidden }],
+    loading: false, refreshing: false, error: null, reload: jest.fn(), refresh: jest.fn(), resolve: jest.fn(),
+  });
+  // La lista guarda elementos de React en sus props y no se puede pasar a JSON.
+  const shows = (label: string) => tree.root.findAll((node) => node.props.children === label).length > 0;
+  it('el reporte de un anuncio oculto solo se cierra restaurándolo o borrándolo', async () => {
+    mockQueue.mockReturnValue(queue(true));
+    await render(<ReportesModeracion />);
+    expect(find('report-listing-restore')).toBeDefined();
+    expect(shows('Revisado')).toBe(false);
+    expect(shows('Descartar')).toBe(false);
+  });
+  it('uno visible se puede marcar como revisado', async () => {
+    mockQueue.mockReturnValue(queue(false));
+    await render(<ReportesModeracion />);
+    expect(shows('Revisado')).toBe(true);
+  });
+});
+
+describe('mis hábitos', () => {
+  const answers = { schedule: 0, cleanliness: 0, guests: 0, noise: 0, smoking: 0, pets: 0 };
+  it('no deja salir mientras guarda y al terminar regresa una vez', async () => {
+    mockHabits.mockResolvedValue(answers);
+    let finish = () => {};
+    mockSaveHabits.mockReturnValue(new Promise<void>((resolve) => { finish = resolve; }));
+    await render(<RoomieHabitsScreen />);
+    await press('habits-save');
+    expect(mockPrevent!.active).toBe(true);
+    expect(mockRouter.back).not.toHaveBeenCalled();
+    await act(async () => finish());
+    expect(mockPrevent!.active).toBe(false);
+    expect(mockRouter.back).toHaveBeenCalledTimes(1);
+  });
+  it('si falla se queda y lo dice', async () => {
+    mockHabits.mockResolvedValue(answers);
+    mockSaveHabits.mockRejectedValue(new Error('red'));
+    await render(<RoomieHabitsScreen />);
+    await press('habits-save');
+    expect(mockPrevent!.active).toBe(false);
+    expect(mockRouter.back).not.toHaveBeenCalled();
+    expect(text()).toContain('No pudimos guardar tus respuestas');
+  });
+});
+
+describe('confirmación de 18+ con red lenta', () => {
+  it('si ya salió de la pantalla no abre el chat', async () => {
+    let answer = (_: boolean) => {};
+    mockHasConfirmed.mockReturnValue(new Promise<boolean>((resolve) => { answer = resolve; }));
+    await render(<RoomieDetailScreen />);
+    await act(async () => { find('roomie-contact')!.props.onPress(); });
+    await act(async () => tree.unmount());
+    await act(async () => answer(true));
+    expect(mockRouter.push).not.toHaveBeenCalled();
   });
 });

@@ -292,6 +292,9 @@ const assertCleanListing = (input: ListingInput): void => {
   assertCleanContent(input.description);
 };
 
+// Sin código no hubo respuesta: el anuncio pudo guardarse y borrar sus fotos lo dejaría roto.
+const wasRejected = (error: { code?: string }): boolean => !!error.code;
+
 export const createListing = async (userId: string, input: ListingInput): Promise<string> => {
   assertCleanListing(input);
   const { paths, uploaded } = await uploadDraftPhotos(userId, input.photos);
@@ -301,7 +304,7 @@ export const createListing = async (userId: string, input: ListingInput): Promis
     .select('id')
     .single();
   if (error) {
-    await discardPhotos(uploaded);
+    if (wasRejected(error)) await discardPhotos(uploaded);
     throw mapHousingError(error);
   }
   void track('housing_listing_created');
@@ -323,7 +326,7 @@ export const updateListing = async (
     .select('id')
     .single();
   if (error) {
-    await discardPhotos(uploaded);
+    if (wasRejected(error)) await discardPhotos(uploaded);
     throw mapHousingError(error);
   }
   await discardPhotos(listing.photos.map((photo) => photo.path).filter((path) => !paths.includes(path)));

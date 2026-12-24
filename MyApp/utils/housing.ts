@@ -166,4 +166,5 @@ export const validateListing = (
 };
 
 /** Borrador que se deja escrito en el chat; nunca se envía solo. */
-export const contactDraft = (zone: string): string => `Hola, vi tu publicación en ${zone}. ¿Sigue disponible?`;
+export const contactDraft = (kind: ListingKind, zone: string): string =>
+  `Hola, vi tu publicación en ${zone}. ${kind === 'seeking' ? '¿Sigues buscando?' : '¿Sigue disponible?'}`;

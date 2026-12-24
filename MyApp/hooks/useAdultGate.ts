@@ -1,26 +1,41 @@
 import { useCallback, useRef, useState } from 'react';
 import { Alert } from 'react-native';
+import { useFocusEffect } from 'expo-router';
 import { confirmAdult, hasConfirmedAdult } from '../services/adultConfirmationService';
 import { logError } from '../services/monitoring';
 
 /**
  * Pide la confirmación de 18+ una sola vez antes de `action`. `guard` la ejecuta de inmediato si ya se había
- * confirmado; si no, abre la hoja (`sheet`) y la ejecuta al confirmar.
+ * confirmado; si no, abre la hoja (`sheet`) y la ejecuta al confirmar. Si la persona ya salió de la pantalla, no
+ * hace nada.
  */
 export function useAdultGate(userId?: string | null) {
   const confirmed = useRef(false);
-  const checking = useRef(false);
+  const checkingRef = useRef(false);
+  const focused = useRef(true);
   const pending = useRef<(() => void) | null>(null);
+  const [checking, setChecking] = useState(false);
   const [visible, setVisible] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  useFocusEffect(
+    useCallback(() => {
+      focused.current = true;
+      return () => {
+        focused.current = false;
+      };
+    }, [])
+  );
+
   const guard = useCallback(
     async (action: () => void) => {
-      if (!userId || checking.current) return;
-      checking.current = true;
+      if (!userId || checkingRef.current) return;
+      checkingRef.current = true;
+      setChecking(true);
       try {
         confirmed.current ||= await hasConfirmedAdult(userId);
+        if (!focused.current) return;
         if (confirmed.current) {
           action();
           return;
@@ -30,9 +45,10 @@ export function useAdultGate(userId?: string | null) {
         setVisible(true);
       } catch (e) {
         logError('Error consultando la confirmación de edad', e);
-        Alert.alert('No pudimos continuar', 'Revisa tu conexión e inténtalo de nuevo.');
+        if (focused.current) Alert.alert('No pudimos continuar', 'Revisa tu conexión e inténtalo de nuevo.');
       } finally {
-        checking.current = false;
+        checkingRef.current = false;
+        setChecking(false);
       }
     },
     [userId]
@@ -50,7 +66,7 @@ export function useAdultGate(userId?: string | null) {
       await confirmAdult();
       confirmed.current = true;
       setVisible(false);
-      pending.current?.();
+      if (focused.current) pending.current?.();
       pending.current = null;
     } catch (e) {
       logError('Error guardando la confirmación de edad', e);
@@ -60,5 +76,5 @@ export function useAdultGate(userId?: string | null) {
     }
   }, []);
 
-  return { guard, sheet: { visible, saving, error, onConfirm, onClose } };
+  return { guard, checking, sheet: { visible, saving, error, onConfirm, onClose } };
 }

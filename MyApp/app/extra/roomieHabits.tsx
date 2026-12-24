@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { usePreventRemove, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import MaxWidthContainer from '../../components/MaxWidthContainer';
 import ErrorState from '../../components/common/ErrorState';
@@ -23,7 +23,11 @@ export default function RoomieHabitsScreen() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [done, setDone] = useState(false);
   const [error, setError] = useState('');
+
+  // Mientras se guarda no se sale: si falla, la persona no se enteraría.
+  usePreventRemove(saving && !done, () => {});
 
   const load = useCallback(async () => {
     if (!user) return;
@@ -47,16 +51,22 @@ export default function RoomieHabitsScreen() {
 
   const leave = () => (router.canGoBack() ? router.back() : router.replace('/extra/roomies'));
 
+  // Se sale después del render en el que ya se permite.
+  useEffect(() => {
+    if (done) leave();
+    // Solo al terminar.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [done]);
+
   const run = async (action: () => Promise<void>, failure: string) => {
     setSaving(true);
     setError('');
     try {
       await action();
-      leave();
+      setDone(true);
     } catch (e) {
       logError('Error guardando mis hábitos', e);
       setError(failure);
-    } finally {
       setSaving(false);
     }
   };

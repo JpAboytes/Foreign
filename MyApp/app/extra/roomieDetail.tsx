@@ -118,7 +118,7 @@ export default function RoomieDetailScreen() {
     user?.id,
     !!userProfile?.isAdmin
   );
-  const { guard, sheet } = useAdultGate(user?.id);
+  const { guard, checking, sheet } = useAdultGate(user?.id);
   const { openReportMenu, confirmBlock } = useModeration(user?.id);
 
   useFocusEffect(
@@ -129,7 +129,8 @@ export default function RoomieDetailScreen() {
 
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/extra/roomies'));
 
-  if (loading || error || !listing) {
+  // Si falla al actualizar, el anuncio que ya se veía se queda.
+  if (loading || !listing) {
     return (
       <View style={styles.screen}>
         <ScreenHeader title="Publicación" onBack={goBack} />
@@ -165,7 +166,7 @@ export default function RoomieDetailScreen() {
       trackListingContact();
       router.push({
         pathname: '/extra/chat',
-        params: { friendId: listing.ownerId, friendName: name, draft: contactDraft(listing.zone) },
+        params: { friendId: listing.ownerId, friendName: name, draft: contactDraft(listing.kind, listing.zone) },
       });
     });
 
@@ -230,7 +231,7 @@ export default function RoomieDetailScreen() {
             {!isOwn && (
               <>
                 {available && (
-                  <Button title={`Escribirle a ${firstName}`} size="large" onPress={contact} testID="roomie-contact" />
+                  <Button title={`Escribirle a ${firstName}`} size="large" loading={checking} onPress={contact} testID="roomie-contact" />
                 )}
                 <View style={styles.moderation}>
                   <Button

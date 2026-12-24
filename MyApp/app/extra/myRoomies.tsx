@@ -23,7 +23,7 @@ export default function MyRoomiesScreen() {
   const { bottom } = useSafeAreaInsets();
   const { user } = useUser();
   const { listings, loading, error, busyId, load, reload, run } = useMyListings(user?.id);
-  const { guard, sheet } = useAdultGate(user?.id);
+  const { guard, checking, sheet } = useAdultGate(user?.id);
 
   useFocusEffect(
     useCallback(() => {
@@ -81,7 +81,7 @@ export default function MyRoomiesScreen() {
           keyExtractor={(item) => item.id}
           extraData={busyId}
           renderItem={({ item }) => (
-            <MyListingCard listing={item} busy={busyId === item.id} onAction={(action) => onAction(item, action)} />
+            <MyListingCard listing={item} busy={busyId !== null} onAction={(action) => onAction(item, action)} />
           )}
           contentContainerStyle={[styles.list, { paddingBottom: bottom + spacing.xl }]}
           ListHeaderComponent={
@@ -90,11 +90,17 @@ export default function MyRoomiesScreen() {
                 {loading ? '' : `${active} de ${MAX_ACTIVE_LISTINGS} activas`}
               </AppText>
               <Button title="Mis hábitos" variant="secondary" onPress={() => router.push('/extra/roomieHabits')} />
+              {/* Si falla al actualizar, lo que ya se veía se queda. */}
+              {!!error && listings.length > 0 && (
+                <AppText variant="caption" color={colors.pink} accessibilityLiveRegion="polite">
+                  {error}
+                </AppText>
+              )}
             </View>
           }
           ListEmptyComponent={renderEmpty()}
           ListFooterComponent={
-            listings.length > 0 ? <Button title="Publicar" icon="add" size="large" onPress={publish} /> : undefined
+            listings.length > 0 ? <Button title="Publicar" icon="add" size="large" loading={checking} onPress={publish} /> : undefined
           }
         />
       </MaxWidthContainer>

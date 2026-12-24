@@ -149,10 +149,15 @@ describe('editar y borrar', () => {
     expect(calls('removePhotos')).toEqual([[['u1/a.jpg']]]);
     expect(mockLog.findIndex(([m]) => m === 'update')).toBeLessThan(mockLog.findIndex(([m]) => m === 'removePhotos'));
   });
-  it('si no se guarda, conserva las fotos anteriores', async () => {
-    mockResults.push({ error: { message: 'red' } });
+  it('si la base lo rechaza, conserva las fotos anteriores y borra las nuevas', async () => {
+    mockResults.push({ error: { code: '42501', message: 'x' } });
     await expect(updateListing('u1', listing, { ...input, photos: [{ uri: 'file://1' }] })).rejects.toBeDefined();
     expect(calls('removePhotos')).toEqual([[['u1/id1.jpg']]]);
+  });
+  it('sin respuesta de la base no borra fotos: pudo haberse guardado', async () => {
+    mockResults.push({ error: { code: '', message: 'red' } });
+    await expect(updateListing('u1', listing, { ...input, photos: [{ uri: 'file://1' }] })).rejects.toBeDefined();
+    expect(calls('removePhotos')).toEqual([]);
   });
   it('borra las fotos antes que el anuncio', async () => {
     mockResults.push({ data: { photo_paths: ['u1/a.jpg'] } });

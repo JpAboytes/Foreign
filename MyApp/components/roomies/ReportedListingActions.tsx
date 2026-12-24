@@ -44,7 +44,7 @@ export default function ReportedListingActions({ listingId, hidden, onChanged, o
     <View style={styles.container}>
       <AppText variant="caption" color={hidden ? colors.pink : colors.textMuted}>
         {hidden
-          ? 'Está oculto. Al restaurarlo vuelve a verse y se descartan sus reportes.'
+          ? 'Está oculto. Restáuralo para que vuelva a verse y se descarten sus reportes, o bórralo.'
           : 'Está visible para los demás.'}
       </AppText>
       <View style={styles.actions}>

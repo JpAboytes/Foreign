@@ -26,7 +26,7 @@ export default function RoomiesScreen() {
   const { user, userProfile, loading: userLoading } = useUser();
   const isGuest = !!user?.is_anonymous;
   const { campuses, loading: campusesLoading, error: campusesError, reload: reloadCampuses } = useCampuses();
-  const { guard, sheet } = useAdultGate(user?.id);
+  const { guard, checking, sheet } = useAdultGate(user?.id);
   const [filters, setFilters] = useState<RoomieFilters>({ ...NO_FILTERS, campusId: null });
   const [filtersOpen, setFiltersOpen] = useState(false);
 
@@ -171,6 +171,7 @@ export default function RoomiesScreen() {
             title="Publicar"
             icon="add"
             variant="light"
+            loading={checking}
             onPress={() => publish()}
             style={styles.publish}
             testID="roomies-publish"
