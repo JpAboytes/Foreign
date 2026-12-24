@@ -85,6 +85,6 @@ const styles = StyleSheet.create({
   back: { gap: spacing.md, paddingHorizontal: spacing.md, paddingTop: spacing.md, paddingBottom: spacing.sm },
   // Si el nombre y el botón no caben juntos, el botón baja.
   sender: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.md },
-  author: { flexGrow: 1, flexShrink: 1, flexBasis: 140, flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  author: { flexGrow: 1, flexShrink: 1, flexBasis: 128, flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   names: { flex: 1 },
 });
