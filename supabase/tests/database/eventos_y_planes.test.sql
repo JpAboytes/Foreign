@@ -4,7 +4,7 @@
 --   7 = cuenta anónima del mismo campus.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(146);
+select plan(153);
 
 create function public.__uid(l text) returns uuid language sql immutable as
   $$select (repeat(l, 8) || '-0000-4000-8000-000000000035')::uuid$$;
@@ -312,7 +312,24 @@ select public.__as('a');
 select is((select status from public.plans where id = public.__p('de C')), 'cancelled', 'quien iba lo ve cancelado');
 select public.__as('e');
 select ok(not public.__ve('de C'), 'los demás ya no lo ven');
+select public.__as('a');
+select is((select count(*)::int from public.my_plan_chats() where plan_id = public.__p('de C')), 0, 'el chat de un plan cancelado sale de Mensajes');
+
+-- Aviso perdido, tope de avisos y texto que se invierte
+select public.__escribe('de C 2', 'uno');
+select public.__as('c');
+select is(public.__avisos('c', 'plan_message', 'de C 2'), 1, 'C tiene un aviso');
+delete from public.notifications where user_id = public.__uid('c') and type = 'plan_message';
+select public.__as('a');
+select public.__escribe('de C 2', 'dos');
+select is(public.__avisos('c', 'plan_message', 'de C 2'), 1, 'si se borró, el siguiente mensaje vuelve a avisar');
+select public.__as('1');
+select public.cancel_plan((public.publish_plan('Bucle', 'food', 'L', now() + interval '1 day', 'America/Tijuana', 5, 'friends') ->> 'id')::uuid) from generate_series(1, 5);
+select is((select count(*)::int from public.plans where organizer_id = public.__uid('1') and title = 'Bucle'), 5, 'publicar y cancelar en bucle se puede');
+select is(public.publish_plan('ab' || chr(8238) || 'cd', 'food', 'L', now() + interval '1 day', 'America/Tijuana', 5, 'friends', 'x' || chr(8238) || 'y') ->> 'status', 'ok', 'acepta el título');
+select is((select title || '|' || details from public.plans where organizer_id = public.__uid('1') and title like 'ab%'), 'ab cd|xy', 'sin el control que invierte el texto');
 reset role;
+select is((select count(*)::int from public.notifications where user_id = public.__uid('a') and from_user_id = public.__uid('1') and type = 'plan_created'), 3, 'pero cada amigo recibe máximo 3 avisos al día');
 delete from auth.users where id = public.__uid('c');
 select is((select count(*)::int from public.plans where organizer_id = public.__uid('c')), 0, 'borrar la cuenta borra sus planes');
 select is(public.__avisos('a', 'plan_cancelled', 'de C 2'), 1, 'y avisa a quien iba al que seguía activo');

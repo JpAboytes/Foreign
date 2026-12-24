@@ -198,20 +198,28 @@ create trigger plan_attendees_count after insert or delete or update of status o
 -- p_from null = aviso del sistema, a nombre de quien lo recibe (ver private.notify_raite). Así van la cancelación, el
 -- cambio de hora o lugar y el recordatorio: si quien organiza borra su cuenta, nadie pierde el aviso.
 create function private.notify_plan(p_to uuid, p_from uuid, p_type text, p_plan_id uuid, p_text text)
-returns void language sql security definer set search_path = ''
+returns void language plpgsql security definer set search_path = ''
 as $$
+begin
   insert into public.notifications (user_id, from_user_id, type, content_id, content_text)
   select p_to, coalesce(p_from, p_to), p_type, p_plan_id::text, p_text
    where exists (select 1 from public.profiles where id = p_to);
+exception when foreign_key_violation then
+  -- Esa persona está borrando su cuenta en este momento: se queda sin aviso, pero lo demás sigue.
+  null;
+end;
 $$;
 -- Un turno por cuenta para publicar, confirmar, bloquear y borrar la cuenta.
 create function private.lock_plan_user(p_user_id uuid)
 returns void language sql security definer set search_path = ''
 as $$ select pg_advisory_xact_lock(hashtextextended('plan_user:' || p_user_id::text, 0)) $$;
--- En una línea y sin rellenos invisibles (ver publish_raite).
+-- En una línea, sin rellenos invisibles (ver publish_raite) ni controles de dirección de texto (ver clean_profile_name).
 create function private.clean_plan_line(p_text text)
 returns text language sql immutable set search_path = ''
-as $$ select btrim(regexp_replace(coalesce(p_text, ''), '[\s\u115F\u1160\u3164\uFFA0]+', ' ', 'g')) $$;
+as $$ select btrim(regexp_replace(coalesce(p_text, ''), '[\s[:cntrl:]\u115F\u1160\u3164\uFFA0\u2028-\u202E\u2066-\u2069]+', ' ', 'g')) $$;
+create function private.clean_plan_details(p_text text)
+returns text language sql immutable set search_path = ''
+as $$ select btrim(regexp_replace(coalesce(p_text, ''), '[\u202A-\u202E\u2066-\u2069]', '', 'g')) $$;
 
 -- Revisa lo que escribió quien organiza. Null = todo bien. Los textos llegan limpios.
 -- Los 14 días son de calendario en la zona del plan: el último día se puede elegir cualquier hora.
@@ -254,7 +262,7 @@ declare
   v_uid uuid := (select auth.uid());
   v_title text := private.clean_plan_line(p_title);
   v_place text := private.clean_plan_line(p_place);
-  v_details text := btrim(coalesce(p_details, ''));
+  v_details text := private.clean_plan_details(p_details);
   v_campus uuid;
   v_error text;
   v_id uuid;
@@ -279,7 +287,7 @@ begin
   returning id into v_id;
   insert into public.plan_attendees (plan_id, user_id) values (v_id, v_uid);
 
-  -- Solo a los amigos que pueden ver el plan.
+  -- Solo a los amigos que pueden ver el plan, y máximo 3 al día por amigo: publicar y cancelar muchas veces no es spam.
   perform private.notify_plan(p.id, v_uid, 'plan_created', v_id, private.display_name(v_uid) || ' armó un plan: ' || v_title)
      from public.profiles p
     where p.id in (
@@ -287,7 +295,10 @@ begin
               from public.friendships f
              where f.status = 'accepted' and v_uid in (f.requester_id, f.addressee_id))
       and (p_visibility = 'friends' or p.campus_id = v_campus)
-      and not private.is_blocked_pair(v_uid, p.id);
+      and not private.is_blocked_pair(v_uid, p.id)
+      and (select count(*) from public.notifications n
+            where n.user_id = p.id and n.from_user_id = v_uid and n.type = 'plan_created'
+              and n.created_at > now() - interval '24 hours') < 3;
   return jsonb_build_object('status', 'ok', 'id', v_id);
 end;
 $$;
@@ -306,7 +317,7 @@ declare
   v_uid uuid := (select auth.uid());
   v_title text := private.clean_plan_line(p_title);
   v_place text := private.clean_plan_line(p_place);
-  v_details text := btrim(coalesce(p_details, ''));
+  v_details text := private.clean_plan_details(p_details);
   v_plan public.plans;
   v_campus uuid;
   v_error text;
@@ -487,7 +498,7 @@ as $$
        order by x.created_at desc, x.id desc limit 1
     ) m on true
     left join public.profiles pr on pr.id = m.sender_id
-   where a.user_id = (select auth.uid()) and a.status = 'going' and p.starts_at + interval '24 hours' > now()
+   where a.user_id = (select auth.uid()) and a.status = 'going' and p.status = 'active' and p.starts_at + interval '24 hours' > now()
    order by coalesce(m.created_at, a.joined_at) desc, p.id;
 $$;
 
@@ -495,6 +506,8 @@ create function public.mark_plan_chat_read(p_plan_id uuid)
 returns void language plpgsql security definer set search_path = ''
 as $$
 begin
+  -- Primero el plan: borrar la cuenta de quien organiza también lo toma antes que sus filas.
+  perform 1 from public.plans where id = p_plan_id for key share;
   update public.plan_attendees set last_read_at = clock_timestamp(), chat_notified = false
    where plan_id = p_plan_id and user_id = (select auth.uid()) and status = 'going';
   update public.notifications set read = true
@@ -502,7 +515,23 @@ begin
 end;
 $$;
 
--- Un solo aviso por persona hasta que abra el chat. El orden fijo evita que dos mensajes a la vez se traben.
+-- RLS no espera a remove_attendee ni a leave_plan. Aquí sí: se toma el plan y se vuelve a revisar.
+create function private.check_plan_message()
+returns trigger language plpgsql security definer set search_path = ''
+as $$
+begin
+  perform 1 from public.plans where id = new.plan_id for share;
+  if not exists (select 1 from public.plan_attendees
+                  where plan_id = new.plan_id and user_id = new.sender_id and status = 'going') then
+    raise exception 'Ya no estás en este plan.' using errcode = '42501';
+  end if;
+  return new;
+end;
+$$;
+create trigger check_going before insert on public.plan_messages
+  for each row execute function private.check_plan_message();
+
+-- Un solo aviso por persona hasta que abra el chat, salvo que ese aviso se haya borrado. El orden fijo evita que dos mensajes a la vez se traben.
 create function private.notify_plan_message()
 returns trigger language plpgsql security definer set search_path = ''
 as $$
@@ -513,7 +542,10 @@ begin
   select title into v_title from public.plans where id = new.plan_id;
   for v_to in
     select a.user_id from public.plan_attendees a
-     where a.plan_id = new.plan_id and a.status = 'going' and a.user_id <> new.sender_id and not a.chat_notified
+     where a.plan_id = new.plan_id and a.status = 'going' and a.user_id <> new.sender_id
+       and (not a.chat_notified or not exists (
+             select 1 from public.notifications n
+              where n.user_id = a.user_id and n.type = 'plan_message' and n.content_id = new.plan_id::text))
        and not exists (select 1 from public.blocks b
                         where (b.blocker_id = a.user_id and b.blocked_id = new.sender_id)
                            or (b.blocker_id = new.sender_id and b.blocked_id = a.user_id))
@@ -716,7 +748,10 @@ $$;
 -- Permisos de ejecución
 -- ---------------------------------------------------------------------------
 revoke all on function private.count_plan_attendee(), private.notify_plan(uuid, uuid, text, uuid, text),
-  private.lock_plan_user(uuid), private.clean_plan_line(text),
+  private.lock_plan_user(uuid), private.clean_plan_line(text), private.clean_plan_details(text),
+  private.check_plan_message(), private.my_campus(), private.is_friend(uuid), private.is_going_to_plan(uuid),
+  private.is_plan_audience(uuid, uuid, text), private.is_plan_reported(uuid), private.is_plan_message_reported(uuid),
+  private.is_plan_chat_open(uuid),
   private.plan_input_error(text, text, text, timestamptz, text, text, int, text),
   private.notify_plan_cancelled(uuid, uuid, text), private.notify_plan_message(), private.send_plan_reminders(),
   private.on_plan_delete(), private.leave_plans_on_block(), private.lock_plans_on_user_delete()
