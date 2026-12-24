@@ -14,12 +14,13 @@ type Props = {
   inputTestID?: string;
   sendTestID?: string;
   autoFocus?: boolean;
+  maxLength?: number;
   style?: StyleProp<ViewStyle>;
 };
 
 /** Campo que crece con el texto y su botón de enviar: chat, preguntas, respuestas y comentarios. */
 export default function MessageBar({
-  label, placeholder, value, onChangeText, onSend, sendLabel, inputTestID, sendTestID, autoFocus, style,
+  label, placeholder, value, onChangeText, onSend, sendLabel, inputTestID, sendTestID, autoFocus, maxLength, style,
 }: Props) {
   return (
     <View style={[styles.bar, style]}>
@@ -32,6 +33,7 @@ export default function MessageBar({
           onChangeText={onChangeText}
           multiline
           autoFocus={autoFocus}
+          maxLength={maxLength}
           // En web un campo de varias líneas empieza con dos.
           rows={Platform.OS === 'web' ? 1 : undefined}
           testID={inputTestID}

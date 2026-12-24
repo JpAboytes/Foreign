@@ -38,7 +38,9 @@ export default function SwipeArea({ onNext, onPrevious, children }: Props) {
     onDeactivate: (event) => {
       'worklet';
       const { translationX, velocityX } = event;
-      const passed = !event.canceled && (Math.abs(translationX) > DISTANCE || Math.abs(velocityX) > VELOCITY);
+      // La velocidad cuenta solo hacia el mismo lado: regresar rápido es arrepentirse.
+      const fast = Math.sign(velocityX) === Math.sign(translationX) && Math.abs(velocityX) > VELOCITY;
+      const passed = !event.canceled && (Math.abs(translationX) > DISTANCE || fast);
       const change = translationX < 0 ? onNext : onPrevious;
       if (!passed || !change) {
         x.value = withTiming(0, { duration: motion.base });

@@ -1,40 +1,45 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
 import { Post, getPostById } from '../services/postService';
 import { getBlockedIds } from '../services/moderationService';
 import { logError } from '../services/monitoring';
 
-/** Una postal por su id. `post` queda en null sin `error` si la borraron o si su autor está bloqueado. */
+/**
+ * Una postal por su id. `post` queda en null sin `error` si la borraron o si su autor está bloqueado.
+ * Se vuelve a leer al regresar a la pantalla (pudo bloquear al autor en su perfil), sin mostrar la carga.
+ */
 export function usePost(postId: string | undefined, userId: string | undefined) {
   const [post, setPost] = useState<Post | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [attempt, setAttempt] = useState(0);
 
-  useEffect(() => {
+  const load = useCallback(async () => {
     if (!userId) return;
-    let active = true;
-    setLoading(true);
-    setError(null);
-    (async () => {
-      try {
-        const [loaded, blockedIds] = await Promise.all([
-          postId ? getPostById(postId) : Promise.resolve(null),
-          getBlockedIds(userId),
-        ]);
-        if (active) setPost(loaded && !blockedIds.includes(loaded.userId) ? loaded : null);
-      } catch (e) {
-        logError('Error al cargar la postal', e);
-        if (active) setError('No pudimos cargar la postal.');
-      } finally {
-        if (active) setLoading(false);
-      }
-    })();
-    return () => {
-      active = false;
-    };
-  }, [postId, userId, attempt]);
+    try {
+      const [loaded, blockedIds] = await Promise.all([
+        postId ? getPostById(postId) : Promise.resolve(null),
+        getBlockedIds(userId),
+      ]);
+      setPost(loaded && !blockedIds.includes(loaded.userId) ? loaded : null);
+      setError(null);
+    } catch (e) {
+      logError('Error al cargar la postal', e);
+      setError('No pudimos cargar la postal.');
+    } finally {
+      setLoading(false);
+    }
+  }, [postId, userId]);
 
-  const reload = useCallback(() => setAttempt((n) => n + 1), []);
+  useFocusEffect(
+    useCallback(() => {
+      load();
+    }, [load])
+  );
+
+  const reload = () => {
+    setLoading(true);
+    return load();
+  };
 
   return { post, loading, error, reload };
 }

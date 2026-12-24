@@ -21,17 +21,17 @@ type Props = {
 /** Postales de un mismo día: la de arriba completa y la siguiente asomada detrás. */
 export default function PostcardStack({ posts, currentUserId, onOpen }: Props) {
   const reduceMotion = useReducedMotion();
-  const [index, setIndex] = useState(0);
-  // Al actualizar la lista la pila puede traer menos postales.
-  const current = Math.min(index, posts.length - 1);
+  // Se guarda cuál y no en qué lugar va: al actualizar pueden entrar o salir postales.
+  const [currentId, setCurrentId] = useState<string>();
+  const current = Math.max(0, posts.findIndex(({ id }) => id === currentId));
   const post = posts[current];
   const behind = posts[current + 1] ?? (current > 0 ? posts[0] : undefined);
 
   const own = post.userId === currentUserId;
   const name = post.user?.name ?? 'Usuario';
   const origin = formatOrigin(post.user ?? {});
-  const next = current < posts.length - 1 ? () => setIndex(current + 1) : undefined;
-  const previous = current > 0 ? () => setIndex(current - 1) : undefined;
+  const next = current < posts.length - 1 ? () => setCurrentId(posts[current + 1].id) : undefined;
+  const previous = current > 0 ? () => setCurrentId(posts[current - 1].id) : undefined;
 
   return (
     <View style={styles.stack}>

@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Linking, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { CameraView, CameraType, useCameraPermissions } from 'expo-camera';
-import { useRouter } from 'expo-router';
+import { useNavigation, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import MaxWidthContainer from '../../components/MaxWidthContainer';
 import EmptyState from '../../components/common/EmptyState';
@@ -26,6 +26,7 @@ const CAPTION_MAX = 2000;
 /** Primero la foto; después la postal se ve como va a quedar mientras se escribe. */
 export default function CreatePostScreen() {
   const router = useRouter();
+  const navigation = useNavigation();
   const { bottom } = useSafeAreaInsets();
   const { user, userProfile } = useUser();
   const [permission, requestPermission] = useCameraPermissions();
@@ -35,14 +36,19 @@ export default function CreatePostScreen() {
   const [caption, setCaption] = useState('');
   const [sending, setSending] = useState(false);
   const camera = useRef<CameraView>(null);
+  const taking = useRef(false);
 
   const takePhoto = async () => {
+    if (taking.current) return;
+    taking.current = true;
     try {
       const taken = await camera.current?.takePictureAsync({ quality: 0.7 });
       if (taken) setPhoto(taken.uri);
     } catch (error) {
       logError('Error al tomar la foto', error);
       Alert.alert('Error', 'No pudimos tomar la foto. Intenta de nuevo.');
+    } finally {
+      taking.current = false;
     }
   };
 
@@ -61,6 +67,8 @@ export default function CreatePostScreen() {
     setSending(true);
     try {
       await createPost({ image: photo, caption: caption.trim(), userId: user.id }, photo);
+      // Si ya salió de aquí, no hay que cerrarle otra pantalla.
+      if (!navigation.isFocused()) return;
       if (router.canGoBack()) router.back();
       else router.replace('/feed');
     } catch (error) {
@@ -70,7 +78,12 @@ export default function CreatePostScreen() {
         return;
       }
       logError('Error al mandar la postal', error);
-      Alert.alert('No se pudo mandar', 'Tu foto y tu texto siguen aquí. Revisa tu conexión e inténtalo de nuevo.');
+      Alert.alert(
+        'No se pudo mandar tu postal',
+        navigation.isFocused()
+          ? 'Tu foto y tu texto siguen aquí. Revisa tu conexión e inténtalo de nuevo.'
+          : 'Revisa tu conexión y vuelve a mandarla.'
+      );
     }
   };
 
@@ -84,9 +97,12 @@ export default function CreatePostScreen() {
       return (
         <View style={[styles.permission, { paddingBottom: bottom + spacing.xl }]}>
           <EmptyState icon="camera-outline" message="Toma una foto de donde andas o elige una que ya tengas." />
-          {permission.canAskAgain && (
-            <Button testID="create-post-grant-permission" title="Usar la cámara" icon="camera-outline" onPress={requestPermission} />
-          )}
+          <Button
+            testID="create-post-grant-permission"
+            title={permission.canAskAgain ? 'Usar la cámara' : 'Permitir la cámara en Ajustes'}
+            icon="camera-outline"
+            onPress={permission.canAskAgain ? requestPermission : () => Linking.openSettings()}
+          />
           {gallery}
         </View>
       );

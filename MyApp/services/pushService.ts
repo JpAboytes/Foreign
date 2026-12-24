@@ -126,7 +126,7 @@ export const getRouteForPushData = (data: PushData | null | undefined): PushRout
   }
   if (type.startsWith('post_')) {
     return contentId
-      ? { pathname: '/(drawer)/(tabs)/feed', params: { showPostId: contentId } }
+      ? { pathname: '/extra/post', params: { id: contentId } }
       : null;
   }
   if (type.startsWith('forum_question_')) {

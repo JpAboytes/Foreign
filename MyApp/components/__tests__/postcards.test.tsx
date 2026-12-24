@@ -2,6 +2,8 @@ import React from 'react';
 import { describe, it, expect, jest, beforeEach } from '@jest/globals';
 import TestRenderer, { act } from 'react-test-renderer';
 
+const mockFocusAll = new Set<() => void>();
+const mockFocused = { current: true };
 const mockPush = jest.fn();
 const mockBack = jest.fn();
 const mockGetPost: any = jest.fn();
@@ -12,6 +14,11 @@ const mockDelete: any = jest.fn();
 const mockUser: any = { user: { id: 'yo' }, userProfile: { uid: 'yo', name: 'Sofía' } };
 
 jest.mock('expo-router', () => ({
+  useFocusEffect: (cb: any) => {
+    mockFocusAll.add(cb);
+    require('react').useEffect(cb, [cb]);
+  },
+  useNavigation: () => ({ isFocused: () => mockFocused.current }),
   useRouter: () => ({ push: mockPush, back: mockBack, canGoBack: () => true }),
   useLocalSearchParams: () => ({ id: 'p1', reply: '1' }),
 }));
@@ -58,6 +65,8 @@ const field = () => tree.root.findAllByProps({ testID: 'post-reply-input' })[0];
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockFocusAll.clear();
+  mockFocused.current = true;
   mockGetPost.mockReset().mockResolvedValue(post('p1'));
   mockBlocked.mockReset().mockResolvedValue([]);
   mockComments.mockReset().mockResolvedValue([]);
@@ -139,6 +148,25 @@ describe('Postal abierta', () => {
     await act(async () => { (alert.mock.calls[0][2] as any)[1].onPress(); });
     expect(mockDelete).toHaveBeenCalledWith('p1');
     expect(mockBack).toHaveBeenCalled();
+  });
+
+  it('al volver del perfil donde bloqueó al autor, la postal ya no se ve', async () => {
+    await mount();
+    expect(text()).toContain('texto p1');
+    mockBlocked.mockResolvedValue(['ana']);
+    await act(async () => { mockFocusAll.forEach((onFocus) => onFocus()); });
+    expect(text()).not.toContain('texto p1');
+  });
+
+  it('si salió mientras se borraba, no cierra otra pantalla', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    mockGetPost.mockResolvedValue(post('p1', 'yo'));
+    await mount();
+    await press('Borrar postal');
+    mockFocused.current = false;
+    await act(async () => { (alert.mock.calls[0][2] as any)[1].onPress(); });
+    expect(mockDelete).toHaveBeenCalled();
+    expect(mockBack).not.toHaveBeenCalled();
   });
 
   it('en la ajena se puede reportar y bloquear; al bloquear regresa', async () => {

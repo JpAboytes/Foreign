@@ -1,6 +1,6 @@
 import React from 'react';
 import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import MaxWidthContainer from '../../components/MaxWidthContainer';
 import EmptyState from '../../components/common/EmptyState';
@@ -26,16 +26,19 @@ import { formatOrigin } from '../../utils/profileOptions';
 
 /** Alto máximo de la foto, para que en tabletas no llene la pantalla. */
 const PHOTO_MAX = 520;
+/** Tope de la columna `comments.text`. */
+const REPLY_MAX = 1000;
 
 /** Una postal con sus respuestas. `reply=1` abre el teclado para contestar. */
 export default function PostScreen() {
   const router = useRouter();
+  const navigation = useNavigation();
   const { width } = useWindowDimensions();
   const { bottom } = useSafeAreaInsets();
   const { id, reply } = useLocalSearchParams<{ id: string; reply?: string }>();
   const { user, userProfile } = useUser();
   const { post, loading, error, reload } = usePost(id, user?.id);
-  const replies = useComments(post?.id, userProfile);
+  const replies = useComments(post?.id, user?.id, userProfile);
   const { openReportMenu, confirmBlock } = useModeration(user?.id);
 
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/feed'));
@@ -70,7 +73,8 @@ export default function PostScreen() {
         onPress: async () => {
           try {
             await deletePost(id);
-            goBack();
+            // Si ya salió de aquí, no hay que cerrarle otra pantalla.
+            if (navigation.isFocused()) goBack();
           } catch (e) {
             logError('Error al borrar la postal', e);
             Alert.alert('Error', 'No pudimos borrar la postal. Intenta de nuevo.');
@@ -160,6 +164,7 @@ export default function PostScreen() {
             sendLabel="Enviar respuesta"
             inputTestID="post-reply-input"
             sendTestID="post-reply-send"
+            maxLength={REPLY_MAX}
             autoFocus={reply === '1'}
           />
         </View>

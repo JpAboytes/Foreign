@@ -53,8 +53,8 @@ export default function NotificationsScreen() {
     } else if (item.type.startsWith('post_')) {
       // Navegar al post
       router.push({
-        pathname: '/(drawer)/(tabs)/feed',
-        params: { showPostId: item.contentId }
+        pathname: '/extra/post',
+        params: { id: item.contentId }
       });
     } else if (item.type.startsWith('forum_question_')) {
       // Navegar a la pregunta del foro
