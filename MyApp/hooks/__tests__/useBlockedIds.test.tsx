@@ -57,6 +57,17 @@ describe('useBlockedIds', () => {
     expect(ref.current.ready).toBe(true);
   });
 
+  it('no queda listo hasta leer los bloqueos de la cuenta que acaba de entrar', async () => {
+    const tree = await mount(null);
+    expect(ref.current.ready).toBe(true);
+    let resolve!: (ids: string[]) => void;
+    mockGet.mockReturnValue(new Promise((r) => { resolve = r; }));
+    await act(async () => { tree.update(<Harness userId="yo" />); });
+    expect(ref.current.ready).toBe(false);
+    await act(async () => { resolve(['b1']); });
+    expect(ref.current).toMatchObject({ ready: true, blockedIds: ['b1'] });
+  });
+
   it('conserva la lista si la lectura falla y la vacía sin sesión', async () => {
     const tree = await mount();
     mockGet.mockRejectedValueOnce(new Error('red'));
