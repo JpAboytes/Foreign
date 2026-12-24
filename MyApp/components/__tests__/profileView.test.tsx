@@ -12,6 +12,7 @@ const mockUpdate: any = jest.fn();
 const mockRemove: any = jest.fn();
 const mockUser: any = { user: { id: 'yo' }, refreshProfile: jest.fn(async () => undefined) };
 
+jest.mock('react-native-reanimated', () => ({ useReducedMotion: () => true }));
 jest.mock('expo-router', () => ({
   useFocusEffect: (cb: any) => require('react').useEffect(cb, [cb]),
   useRouter: () => ({ push: mockPush }),

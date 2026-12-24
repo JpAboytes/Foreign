@@ -47,6 +47,7 @@ export default function ProfileView({ userId, left, actions, bottomSpace = 0, on
   const view = useProfile(targetUserId, currentUserId);
   const { profile, posts, places, isOwnProfile } = view;
 
+  // El encabezado de las otras pestañas usa la foto de la sesión.
   const changePhoto = async () => {
     try {
       const result = await ImagePicker.launchImageLibraryAsync({
@@ -54,7 +55,7 @@ export default function ProfileView({ userId, left, actions, bottomSpace = 0, on
         allowsEditing: true,
         aspect: [1, 1],
       });
-      if (!result.canceled && result.assets?.length) view.updatePhoto(result.assets[0].uri);
+      if (!result.canceled && result.assets?.length) view.updatePhoto(result.assets[0].uri, refreshSessionProfile);
     } catch (error) {
       logError('Error selecting image', error);
       Alert.alert('Error', 'No se pudo seleccionar la imagen');

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { useRouter } from 'expo-router';
 import { Dimensions, Platform, StyleSheet, View } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
 import MapView, { Marker, PROVIDER_GOOGLE } from 'react-native-maps';
 import { useMapData } from '../../../hooks/useMapData';
 import { useMapFilters } from '../../../hooks/useMapFilters';
@@ -26,8 +27,7 @@ import Skeleton, { SkeletonGroup } from '../../../components/ui/Skeleton';
 import RaiteRouteOverlay from '../../../components/map/RaiteRouteOverlay';
 import PlaceDetailModal from '../../../components/map/PlaceDetailModal';
 import AddPlaceModal from '../../../components/map/AddPlaceModal';
-import FriendSelectionModal from '../../../components/map/FriendSelectionModal';
-import RaiteConfirmModal from '../../../components/map/RaiteConfirmModal';
+import RaiteRequestDialog from '../../../components/map/RaiteRequestDialog';
 import RaiteAlertModal from '../../../components/map/RaiteAlertModal';
 
 // Sin ubicación ni campus se muestra el país completo.
@@ -47,6 +47,7 @@ const regionAround = ({ latitude, longitude }: { latitude: number; longitude: nu
 export default function MapScreen() {
   const router = useRouter();
   const mapRef = useRef<MapView>(null);
+  const reduceMotion = useReducedMotion();
   const tabBarHeight = usePillTabBarHeight();
 
   const { location: userLocation, status: locationStatus, request: requestLocation } = useUserLocation();
@@ -73,8 +74,8 @@ export default function MapScreen() {
   // Si la ubicación llega con el mapa ya abierto («Activar»), se mueve hacia ella.
   const mapOpened = useRef(false);
   useEffect(() => {
-    if (userLocation && mapOpened.current) mapRef.current?.animateToRegion(regionAround(userLocation));
-  }, [userLocation]);
+    if (userLocation && mapOpened.current) mapRef.current?.animateToRegion(regionAround(userLocation), reduceMotion ? 0 : 500);
+  }, [userLocation, reduceMotion]);
 
   // Early return for web platform
   if (Platform.OS === 'web') {
@@ -180,7 +181,8 @@ export default function MapScreen() {
           }
         />
         {data.isLoading && <MapNotice testID="map-searching" message="Buscando lugares…" />}
-        {!userLocation && !data.campusFailed && (
+        {/* Con una tarjeta abierta no caben los dos en un teléfono chico. */}
+        {!userLocation && !data.campusFailed && !selectedPlace && (
           <MapNotice
             testID="map-location-notice"
             message={locationMessage}
@@ -259,20 +261,24 @@ export default function MapScreen() {
         error={add.error}
       />
 
-      <FriendSelectionModal
-        visible={raite.friendSelectionModalVisible}
+      <RaiteRequestDialog
+        step={
+          raite.friendSelectionModalVisible
+            ? 'friends'
+            : raite.raiteConfirmModalVisible && raite.selectedRaitePlace
+              ? 'destination'
+              : null
+        }
         friends={data.friends}
+        friendsStatus={data.friendsStatus}
+        onRetryFriends={data.reload}
         selectedFriends={raite.selectedFriends}
         onToggle={raite.toggleFriendSelection}
-        onCancel={() => raite.setFriendSelectionModalVisible(false)}
+        onConfirmDestination={raite.confirmRaiteRequest}
+        onCancelDestination={raite.cancelRaiteRequest}
+        onCloseDestination={raite.closeRaiteConfirm}
+        onCancelFriends={() => raite.setFriendSelectionModalVisible(false)}
         onSend={raite.sendRaiteRequest}
-      />
-
-      <RaiteConfirmModal
-        visible={raite.raiteConfirmModalVisible}
-        hasPlace={!!raite.selectedRaitePlace}
-        onCancel={raite.cancelRaiteRequest}
-        onConfirm={raite.confirmRaiteRequest}
       />
 
       <RaiteAlertModal

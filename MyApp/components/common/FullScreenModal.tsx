@@ -1,5 +1,6 @@
 import React from 'react';
 import { KeyboardAvoidingView, Modal, Platform, StyleSheet } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
 import { colors } from '../../theme';
 import ScreenHeader from '../navigation/ScreenHeader';
 
@@ -13,10 +14,11 @@ interface Props {
 
 /** Modal a pantalla completa con encabezado y botón de regresar (también el de Android). */
 export default function FullScreenModal({ visible, title, onClose, children, testID }: Props) {
+  const reduceMotion = useReducedMotion();
   return (
     <Modal
       visible={visible}
-      animationType="slide"
+      animationType={reduceMotion ? 'none' : 'slide'}
       onRequestClose={onClose}
       statusBarTranslucent
       navigationBarTranslucent

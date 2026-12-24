@@ -65,7 +65,7 @@ export default function ProfileCover({ profile, photo, onChangePhoto }: Props) {
         (origin || school) && (
           <View style={styles.place}>
             <Ionicons name={school ? 'school-outline' : 'location-outline'} size={18} color={colors.primary} />
-            <AppText variant="detail" style={styles.names}>{school ?? `De ${origin}`}</AppText>
+            <AppText variant="detail" style={styles.names}>{school || `De ${origin}`}</AppText>
           </View>
         )
       )}

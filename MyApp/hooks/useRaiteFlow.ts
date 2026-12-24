@@ -105,6 +105,12 @@ export function useRaiteFlow(
     setFriendSelectionModalVisible(true);
   };
 
+  /** Cierra la confirmación sin tocar un raite que ya se haya mandado. */
+  const closeRaiteConfirm = () => {
+    setRaisteConfirmModalVisible(false);
+    setSelectedRaitePlace(null);
+  };
+
   const cancelRaiteRequest = async () => {
     try {
       await cancelRaiteRequestRealtime();
@@ -134,7 +140,13 @@ export function useRaiteFlow(
     setFriendSelectionModalVisible(false);
     setSelectedRaitePlace(null);
     setSelectedFriends([]);
+    clearRaiteTimeout();
     setIsRaiteActive(false);
+  };
+
+  const clearRaiteTimeout = () => {
+    if (raiteTimeoutId) clearTimeout(raiteTimeoutId);
+    setRaiteTimeoutId(null);
   };
 
   const toggleRaiteMode = () => {
@@ -151,10 +163,8 @@ export function useRaiteFlow(
 
         setRaiteTimeoutId(timeoutId as unknown as number);
       } else {
-        if (raiteTimeoutId) {
-          clearTimeout(raiteTimeoutId);
-          setRaiteTimeoutId(null);
-        }
+        clearRaiteTimeout();
+        setSelectedFriends([]);
 
         setSelectedRaitePlace(null);
         setRaisteConfirmModalVisible(false);
@@ -207,6 +217,7 @@ export function useRaiteFlow(
     handleMapPress,
     confirmRaiteRequest,
     cancelRaiteRequest,
+    closeRaiteConfirm,
     toggleFriendSelection,
     sendRaiteRequest,
     toggleRaiteMode,

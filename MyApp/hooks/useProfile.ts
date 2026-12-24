@@ -110,12 +110,13 @@ export function useProfile(userId: string, currentUserId: string | null) {
   };
   
   // Actualizar foto de perfil
-  const updatePhoto = async (imageUri: string) => {
+  const updatePhoto = async (imageUri: string, onPhotoUpdated?: () => void) => {
     if (!currentUserId || !isOwnProfile) return;
     
     try {
       const photoURL = await updateProfilePhoto(currentUserId, imageUri);
       setProfile(prev => prev ? { ...prev, photo: photoURL } : prev);
+      onPhotoUpdated?.();
       Alert.alert('Éxito', 'Foto de perfil actualizada');
     } catch (error) {
       logError('Error actualizando foto', error);
