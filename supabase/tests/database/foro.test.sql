@@ -2,7 +2,7 @@
 --   A = quien consulta. B y C escriben; D está bloqueado por A.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(52);
+select plan(54);
 
 create function public.__uid(l text) returns uuid language sql immutable as
   $$select (repeat(l, 8) || '-0000-4000-8000-000000000034')::uuid$$;
@@ -84,6 +84,9 @@ select is(public.__busca('rentar', 'transporte'), '3', 'combina texto y categor�
 select is(public.__busca('¿?!'), '', 'solo signos no devuelve toda la lista');
 select is(public.__busca('renta'' | & ! :* ('), '2,3', 'los operadores de búsqueda se toman como texto');
 select is(public.__busca('para'), '2', 'una palabra vacía sola se busca tal cual');
+select is(public.__busca('para la'), '2', 'varias palabras vacías se buscan tal cual');
+select ok(private.search_excerpt('Uno dos tres cuatro https://www.ejemplo.com/groups/foraneos-monterrey/birria-barata aquí', private.search_query('birria', '|')) like '%birria%',
+  'una coincidencia dentro de un enlace largo se ve en el fragmento');
 select is(
   (select string_agg(left(w, n), ',')
    from unnest(array['universidad', 'comida', 'seguridad', 'estacionamiento', 'recomendaciones', 'viviendo', 'inscripción']) w,
@@ -98,7 +101,7 @@ select ok(private.search_excerpt(repeat(repeat('x', 50) || ' ', 9) || 'birria ' 
 -- Datos de cada fila
 select results_eq(
   $$select match_rank, answer_excerpt, author_name, category, answer_count from public.search_forum('bicicleta')$$,
-  $$values (1, '… seis siete ocho, conviene rentar bicicleta y listo', 'Caro', 'transporte', 1::bigint)$$,
+  $$values (1, '… ocho, conviene rentar bicicleta y listo', 'Caro', 'transporte', 1::bigint)$$,
   'la coincidencia en una respuesta trae el fragmento');
 select ok((select answer_excerpt is null and match_rank = 0 from public.search_forum('zzforo depa')), 'la coincidencia en la pregunta no trae fragmento');
 select public.__as('d');

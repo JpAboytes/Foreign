@@ -85,13 +85,17 @@ declare
   stem tsquery;
   term tsquery;
   result tsquery;
+  only_stopwords boolean;
 begin
+  if words = array[''] then
+    return null;
+  end if;
+  only_stopwords := numnode(plainto_tsquery('pg_catalog.spanish'::regconfig, array_to_string(words, ' '))) = 0;
   for i in 1..n loop
-    continue when words[i] = '';
     stem := plainto_tsquery('pg_catalog.spanish'::regconfig, words[i]);
     if numnode(stem) = 0 then
-      continue when n > 1;
-      term := (words[i] || ':*')::tsquery;
+      continue when not only_stopwords;
+      term := (words[i] || case when i = n then ':*' else '' end)::tsquery;
     elsif i = n then
       term := stem || (words[i] || ':*')::tsquery;
     else
@@ -117,8 +121,8 @@ set search_path = ''
 as $$
   with words as (
     -- Un enlace largo no debe dejar fuera la coincidencia.
-    select case when char_length(w) > 30 then left(w, 30) || '…' else w end as w, i, private.search_vector(w) @@ p_query as is_hit
-    from regexp_split_to_table(btrim(p_text), '\s+') with ordinality as t(w, i)
+    select case when char_length(w) > 30 and not is_hit then left(w, 30) || '…' else w end as w, i, is_hit
+    from (select w, i, private.search_vector(w) @@ p_query as is_hit from regexp_split_to_table(btrim(p_text), '\s+') with ordinality as t(w, i)) x
   ),
   hit as (
     select coalesce(min(i) filter (where is_hit), 1) as i, max(i) as total from words
@@ -128,7 +132,7 @@ as $$
     || case when max(words.i) < min(hit.total) or char_length(string_agg(w, ' ')) > 200 then ' …' else '' end
   from words
   cross join hit
-  where words.i between hit.i - 5 and hit.i + 18;
+  where words.i between hit.i - 3 and hit.i + 18;
 $$;
 
 revoke all on function private.search_normalize(text) from public, anon;
