@@ -44,8 +44,8 @@ describe('useBlockedIds', () => {
     mockGet.mockReturnValue(new Promise((r) => { resolve = r; }));
     await mount();
     act(() => ref.current.addBlocked('b9'));
-    await act(async () => { resolve([]); });
-    expect(ref.current.blockedIds).toEqual(['b9']);
+    await act(async () => { resolve(['b1']); });
+    expect(ref.current.blockedIds).toEqual(['b1', 'b9']);
   });
 
   it('queda listo al terminar la primera lectura, aunque falle', async () => {
@@ -83,6 +83,25 @@ describe('useBlockedIds', () => {
     mockGet.mockRejectedValueOnce(new Error('red'));
     await act(async () => { tree.update(<Harness userId="b" />); });
     expect(ref.current).toMatchObject({ ready: true, blockedIds: [] });
+  });
+
+  it('al reenfocar durante la primera lectura, espera a la última', async () => {
+    const resolvers: ((ids: string[]) => void)[] = [];
+    mockGet.mockImplementation(() => new Promise((r) => { resolvers.push(r); }));
+    await mount();
+    await act(async () => { mockFocus.current(); });
+    await act(async () => { resolvers[0]([]); });
+    expect(ref.current.ready).toBe(false);
+    await act(async () => { resolvers[1](['b1']); });
+    expect(ref.current).toMatchObject({ ready: true, blockedIds: ['b1'] });
+  });
+
+  it('al regresar a una cuenta anterior, vuelve a esperar sus bloqueos', async () => {
+    const tree = await mount('a');
+    mockGet.mockReturnValue(new Promise(() => {}));
+    await act(async () => { tree.update(<Harness userId="b" />); });
+    await act(async () => { tree.update(<Harness userId="a" />); });
+    expect(ref.current).toMatchObject({ ready: false, blockedIds: [] });
   });
 
   it('conserva la lista si la lectura falla y la vacía sin sesión', async () => {

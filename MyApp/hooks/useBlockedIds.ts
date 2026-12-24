@@ -11,17 +11,21 @@ import { logError } from '../services/monitoring';
 export function useBlockedIds(userId: string | null | undefined) {
   const [blockedIds, setBlockedIds] = useState<string[]>([]);
   const [readyFor, setReadyFor] = useState<string | null>();
-  // Una respuesta anterior al último bloqueo (o de otra cuenta) se descarta.
-  const lastRequest = useRef(0);
+  // Solo cuenta la última lectura: la de otra cuenta o de un enfoque anterior se descarta.
+  const lastRead = useRef(0);
   const account = useRef<string | null>(null);
+  // Bloqueados mientras hay una lectura en curso, que puede no incluirlos.
+  const added = useRef<string[]>([]);
 
   useFocusEffect(
     useCallback(() => {
-      const request = ++lastRequest.current;
+      const read = ++lastRead.current;
+      added.current = [];
       const current = userId || null;
       if (account.current !== current) {
         account.current = current;
         setBlockedIds([]);
+        setReadyFor(undefined);
       }
       if (!userId) {
         setReadyFor(null);
@@ -29,17 +33,17 @@ export function useBlockedIds(userId: string | null | undefined) {
       }
       getBlockedIds(userId)
         .then((ids) => {
-          if (request === lastRequest.current) setBlockedIds(ids);
+          if (read === lastRead.current) setBlockedIds([...new Set([...ids, ...added.current])]);
         })
         .catch((error) => logError('Error obteniendo usuarios bloqueados', error))
         .finally(() => {
-          if (account.current === userId) setReadyFor(userId);
+          if (read === lastRead.current) setReadyFor(userId);
         });
     }, [userId])
   );
 
   const addBlocked = useCallback((id: string) => {
-    lastRequest.current++;
+    added.current.push(id);
     setBlockedIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
   }, []);
   return { blockedIds, addBlocked, ready: readyFor === (userId || null) };
