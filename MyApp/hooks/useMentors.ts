@@ -13,7 +13,7 @@ const matchesSearch = (mentor: Mentor, term: string) =>
 
 export function useMentors(userUniversity?: string) {
   const { user } = useUser();
-  const { blockedIds } = useBlockedIds(user?.id);
+  const { blockedIds, ready: blocksReady } = useBlockedIds(user?.id);
   const [mentors, setMentors] = useState<Mentor[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -79,7 +79,8 @@ export function useMentors(userUniversity?: string) {
   
   return {
     mentors: filteredMentors,
-    loading,
+    // Espera a los bloqueos para no mostrar un momento a quien ya bloqueó.
+    loading: loading || !blocksReady,
     refreshing,
     error,
     reload,

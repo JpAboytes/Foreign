@@ -9,9 +9,9 @@ jest.mock('../../services/mentorService', () => ({
   getMentorsByUniversity: (...a: any[]) => mockByUni(...a),
 }));
 
-const mockBlocked: { ids: string[] } = { ids: [] };
+const mockBlocked: { ids: string[]; ready: boolean } = { ids: [], ready: true };
 jest.mock('../../context/UserContext', () => ({ useUser: () => ({ user: { id: 'yo' } }) }));
-jest.mock('../useBlockedIds', () => ({ useBlockedIds: () => ({ blockedIds: mockBlocked.ids }) }));
+jest.mock('../useBlockedIds', () => ({ useBlockedIds: () => ({ blockedIds: mockBlocked.ids, ready: mockBlocked.ready }) }));
 jest.mock('../../services/supabase/client', () => ({ supabase: {} }));
 
 import { useMentors } from '../useMentors';
@@ -51,6 +51,7 @@ describe('useMentors: error y reintento', () => {
 describe('useMentors: bloqueados y filtros', () => {
   beforeEach(() => {
     mockBlocked.ids = [];
+    mockBlocked.ready = true;
     mockGetMentors.mockReset().mockResolvedValue([{ uid: 'm1', name: 'Ana' }, { uid: 'm2', name: 'Beto', topics: ['Becas'] }]);
     mockByUni.mockReset().mockResolvedValue([{ uid: 'm1', name: 'Ana' }]);
     jest.spyOn(console, 'error').mockImplementation(() => {});
@@ -60,6 +61,11 @@ describe('useMentors: bloqueados y filtros', () => {
   it('no muestra a mentores bloqueados', async () => {
     mockBlocked.ids = ['m1'];
     expect(uids(await mount())).toEqual(['m2']);
+  });
+
+  it('sigue cargando hasta conocer los bloqueos', async () => {
+    mockBlocked.ready = false;
+    expect((await mount()).current!.loading).toBe(true);
   });
 
   it('busca por nombre o tema', async () => {

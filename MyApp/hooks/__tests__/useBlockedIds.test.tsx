@@ -48,6 +48,15 @@ describe('useBlockedIds', () => {
     expect(ref.current.blockedIds).toEqual(['b9']);
   });
 
+  it('queda listo al terminar la primera lectura, aunque falle', async () => {
+    let reject!: (e: Error) => void;
+    mockGet.mockReturnValue(new Promise((_, r) => { reject = r; }));
+    await mount();
+    expect(ref.current.ready).toBe(false);
+    await act(async () => { reject(new Error('red')); });
+    expect(ref.current.ready).toBe(true);
+  });
+
   it('conserva la lista si la lectura falla y la vacía sin sesión', async () => {
     const tree = await mount();
     mockGet.mockRejectedValueOnce(new Error('red'));
