@@ -63,7 +63,9 @@ export default function FriendRequestScreen() {
     } catch (error) {
       logError('Error enviando solicitud', error);
       if ((error as { code?: string })?.code === '23505') {
-        Alert.alert('Solicitud pendiente', 'Ya enviaste una solicitud a este usuario.');
+        // Puede que la otra persona te haya agregado mientras veías la lista: al recargar sale «Aceptar».
+        Alert.alert('Solicitud pendiente', 'Ya hay una solicitud entre ustedes.');
+        await fetchUsers();
       } else {
         Alert.alert('Error', 'No se pudo enviar la solicitud.');
       }

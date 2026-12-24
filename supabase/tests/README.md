@@ -38,6 +38,9 @@ base, quién ve cada anuncio (bloqueos, cuentas anónimas, vencidos, ocultos), p
 ningún cliente (ni un admin) inserte avisos, que likes, comentarios, foro, amistad, chat y solicitudes de raite sigan avisando
 y encolando su push, y que cada quien lea, marque y borre solo los suyos.
 
+`supabase/tests/database/amistad_cruzada.test.sql` prueba `20261224000039_una_solicitud_por_pareja.sql`: que dos personas no
+puedan tener dos solicitudes cruzadas, ni otra solicitud si ya son amigas, y que se puedan volver a agregar después.
+
 ## Seed
 
 `supabase/seed.sql` (solo local/CI) crea los usuarios de Maestro `e2e.usuario@foreign.test` y `e2e.amigo@foreign.test`
