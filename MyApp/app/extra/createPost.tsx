@@ -1,5 +1,5 @@
-import React, { useRef, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Linking, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Alert, AppState, KeyboardAvoidingView, Linking, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { CameraView, CameraType, useCameraPermissions } from 'expo-camera';
 import { useNavigation, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -29,7 +29,7 @@ export default function CreatePostScreen() {
   const navigation = useNavigation();
   const { bottom } = useSafeAreaInsets();
   const { user, userProfile } = useUser();
-  const [permission, requestPermission] = useCameraPermissions();
+  const [permission, requestPermission, readPermission] = useCameraPermissions();
   const [facing, setFacing] = useState<CameraType>('back');
   const [cameraReady, setCameraReady] = useState(false);
   const [photo, setPhoto] = useState<string | null>(null);
@@ -37,6 +37,16 @@ export default function CreatePostScreen() {
   const [sending, setSending] = useState(false);
   const camera = useRef<CameraView>(null);
   const taking = useRef(false);
+
+  // Al volver de los ajustes del teléfono puede que ya haya permiso.
+  const denied = permission?.granted === false;
+  useEffect(() => {
+    if (!denied) return;
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void readPermission();
+    });
+    return () => subscription.remove();
+  }, [denied, readPermission]);
 
   const takePhoto = async () => {
     if (taking.current) return;
@@ -67,8 +77,13 @@ export default function CreatePostScreen() {
     setSending(true);
     try {
       await createPost({ image: photo, caption: caption.trim(), userId: user.id }, photo);
-      // Si ya salió de aquí, no hay que cerrarle otra pantalla.
-      if (!navigation.isFocused()) return;
+      // Si ya salió de aquí, no hay que cerrarle otra pantalla: al volver la encuentra lista para otra postal.
+      if (!navigation.isFocused()) {
+        setSending(false);
+        setPhoto(null);
+        setCaption('');
+        return;
+      }
       if (router.canGoBack()) router.back();
       else router.replace('/feed');
     } catch (error) {

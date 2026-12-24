@@ -116,7 +116,7 @@ export default function PostScreen() {
 
   const renderBody = () => {
     if (loading) return <CardListSkeleton testID="post-loading" label="Cargando postal" height={480} count={1} />;
-    if (error) return <ErrorState message={error} onRetry={reload} />;
+    if (error && !post) return <ErrorState message={error} onRetry={reload} />;
     if (!post) {
       return (
         <View style={styles.gone}>
