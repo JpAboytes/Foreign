@@ -38,6 +38,10 @@ base, quién ve cada anuncio (bloqueos, cuentas anónimas, vencidos, ocultos), p
 ningún cliente (ni un admin) inserte avisos, que likes, comentarios, foro, amistad, chat y solicitudes de raite sigan avisando
 y encolando su push, y que cada quien lea, marque y borre solo los suyos.
 
+`supabase/tests/database/raites_bloqueos.test.sql` prueba `20261224000037_raites_respetan_bloqueos.sql`: con un bloqueo en
+cualquier dirección, el destinatario o quien aceptó no lee la solicitud de raite (ni la ubicación) ni puede aceptarla, el
+solicitante sigue viendo la suya, pedir raite no da error y al desbloquear vuelve a verse.
+
 ## Seed
 
 `supabase/seed.sql` (solo local/CI) crea los usuarios de Maestro `e2e.usuario@foreign.test` y `e2e.amigo@foreign.test`
