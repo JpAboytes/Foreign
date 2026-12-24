@@ -33,9 +33,8 @@ describe('getSortFieldForCategory', () => {
   it('cae al campo por defecto de la categoría', () => {
     expect(getSortFieldForCategory('users', 'specialty')).toBe('name');
     expect(getSortFieldForCategory('users', 'email')).toBe('email');
-    expect(getSortFieldForCategory('mentors', 'specialty')).toBe('name');
     expect(getSortFieldForCategory('posts', 'name')).toBe('caption');
-    expect(getSortFieldForCategory('forums', 'authorName')).toBe('title');
+    expect(getSortFieldForCategory('forums', 'email')).toBe('title');
     expect(getSortFieldForCategory('locations', 'createdAt')).toBe('createdAt');
   });
 });
@@ -45,6 +44,12 @@ describe('getSortOptions', () => {
     for (const c of ['users', 'mentors', 'posts', 'locations', 'forums'] as const) {
       expect(getSortOptions(c).some((o) => o.id === 'createdAt')).toBe(true);
     }
+  });
+});
+
+describe('opciones de orden', () => {
+  it.each(['users', 'mentors', 'posts', 'locations', 'forums'] as const)('cada opción de %s ordena por su propio campo', (c) => {
+    for (const { id } of getSortOptions(c)) expect(getSortFieldForCategory(c, id)).toBe(id);
   });
 });
 

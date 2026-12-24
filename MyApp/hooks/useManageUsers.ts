@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert } from 'react-native';
 import {
   listAdminItems,
@@ -11,74 +11,105 @@ import { filterAdminItems, getSortFieldForCategory, type AdminSortOrder } from '
 
 import { logError } from '../services/monitoring';
 /** Estado y acciones del panel de administración (listar, buscar, ordenar, eliminar). */
-export function useManageUsers() {
-  const [activeCategory, setActiveCategory] = useState<AdminCategoryConfig>(ADMIN_CATEGORIES[0]);
+export function useManageUsers(initialCategoryId?: string) {
+  const [activeCategory, setActiveCategory] = useState<AdminCategoryConfig>(
+    () => ADMIN_CATEGORIES.find((c) => c.id === initialCategoryId) ?? ADMIN_CATEGORIES[0]
+  );
   const [items, setItems] = useState<AdminItem[]>([]);
-  const [filteredItems, setFilteredItems] = useState<AdminItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [sortOrder, setSortOrder] = useState<AdminSortOrder>('asc');
   const [sortBy, setSortBy] = useState('name');
+  // Solo cuenta la última carga: un mentor y su usuario comparten id, así que mostrar la respuesta
+  // tardía de otra categoría haría que «Eliminar» borrara la cuenta en vez del rol.
+  const lastRequest = useRef(0);
+  const currentCategory = useRef(activeCategory);
+  const loadingRef = useRef(true);
 
-  useEffect(() => {
-    fetchItems();
-  }, [activeCategory]);
-
-  useEffect(() => {
-    const filtered = filterAdminItems(items, activeCategory.id, searchQuery);
-    setFilteredItems(sortAdminItems(filtered, getSortFieldForCategory(activeCategory.id, sortBy), sortOrder));
-  }, [searchQuery, items, activeCategory, sortBy, sortOrder]);
-
-  const fetchItems = async () => {
-    try {
+  const load = useCallback(async (category: AdminCategoryConfig, { silent = false, notify = false } = {}) => {
+    const request = ++lastRequest.current;
+    if (!silent) {
+      loadingRef.current = true;
       setLoading(true);
       setError(null);
-      setSearchQuery('');
-      const itemsList = await listAdminItems(activeCategory.id);
-      setItems(itemsList);
-      setFilteredItems(sortAdminItems(itemsList, getSortFieldForCategory(activeCategory.id, sortBy), sortOrder));
-    } catch (error) {
-      logError(`Error fetching ${activeCategory.name}`, error);
-      setItems([]);
-      setError(`No se pudieron cargar los ${activeCategory.name.toLowerCase()}. Revisa tu conexión e inténtalo de nuevo.`);
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
     }
+    try {
+      const itemsList = await listAdminItems(category.id);
+      if (request !== lastRequest.current) return;
+      setItems(itemsList);
+      setError(null);
+    } catch (error) {
+      logError(`Error fetching ${category.id}`, error);
+      if (request !== lastRequest.current) return;
+      if (silent) {
+        // La lista anterior sigue en pantalla; solo se avisa si la persona pidió actualizar.
+        if (notify) Alert.alert('Error', 'No se pudo actualizar la lista. Inténtalo de nuevo.');
+        return;
+      }
+      setItems([]);
+      setError(`No se pudieron cargar ${category.article} ${category.name.toLowerCase()}. Revisa tu conexión e inténtalo de nuevo.`);
+    } finally {
+      if (request === lastRequest.current) {
+        loadingRef.current = false;
+        setLoading(false);
+        setRefreshing(false);
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    load(activeCategory);
+  }, [activeCategory, load]);
+
+  const filteredItems = sortAdminItems(
+    filterAdminItems(items, activeCategory.id, searchQuery),
+    getSortFieldForCategory(activeCategory.id, sortBy),
+    sortOrder
+  );
+
+  const selectCategory = (category: AdminCategoryConfig) => {
+    if (category.id === activeCategory.id) return;
+    currentCategory.current = category;
+    loadingRef.current = true;
+    setItems([]);
+    setSearchQuery('');
+    setLoading(true);
+    setActiveCategory(category);
   };
 
   const onRefresh = () => {
     setRefreshing(true);
-    fetchItems();
+    load(activeCategory, { silent: true, notify: true });
   };
 
+  /** Vuelve a pedir la lista sin quitarla de la pantalla (p. ej. al regresar de editar). */
+  const refreshSilently = useCallback(() => {
+    if (!loadingRef.current) load(currentCategory.current, { silent: true });
+  }, [load]);
+
   const handleDeleteItem = (itemId: string) => {
-    const singular = activeCategory.name.slice(0, -1);
-    Alert.alert(
-      'Confirmar eliminación',
-      `¿Estás seguro que deseas eliminar este ${singular.toLowerCase()}? Esta acción no se puede deshacer.`,
-      [
-        { text: 'Cancelar', style: 'cancel' as const },
-        {
-          text: 'Eliminar',
-          style: 'destructive' as const,
-          onPress: async () => {
-            try {
-              await deleteAdminItem(activeCategory.id, itemId);
-              const updatedItems = items.filter((item) => item.id !== itemId);
-              setItems(updatedItems);
-              setFilteredItems(updatedItems);
-              Alert.alert('Éxito', `${singular} eliminado correctamente`);
-            } catch (error) {
-              logError(`Error deleting ${singular}`, error);
-              Alert.alert('Error', `No se pudo eliminar el ${singular.toLowerCase()}`);
+    const { id: categoryId, deleteTexts } = activeCategory;
+    Alert.alert(deleteTexts.title, deleteTexts.message, [
+      { text: 'Cancelar', style: 'cancel' as const },
+      {
+        text: deleteTexts.action,
+        style: 'destructive' as const,
+        onPress: async () => {
+          try {
+            await deleteAdminItem(categoryId, itemId);
+            if (currentCategory.current.id === categoryId) {
+              setItems((current) => current.filter((item) => item.id !== itemId));
             }
-          },
+            Alert.alert('Listo', deleteTexts.done);
+          } catch (error) {
+            logError(`Error deleting ${categoryId}`, error);
+            Alert.alert('Error', deleteTexts.failed);
+          }
         },
-      ]
-    );
+      },
+    ]);
   };
 
   const toggleSortOrder = () => setSortOrder((o) => (o === 'asc' ? 'desc' : 'asc'));
@@ -86,13 +117,14 @@ export function useManageUsers() {
   return {
     categories: ADMIN_CATEGORIES,
     activeCategory,
-    setActiveCategory,
+    setActiveCategory: selectCategory,
     items,
     filteredItems,
     loading,
     refreshing,
     error,
-    reload: fetchItems,
+    reload: () => load(activeCategory),
+    refreshSilently,
     searchQuery,
     setSearchQuery,
     sortOrder,

@@ -48,6 +48,24 @@ export default function StackHome() {
       />
 
       <Stack.Screen
+        name="manageMentors"
+        options={{
+          headerTitle: "Gestión de mentores",
+        }}
+      />
+      <Stack.Screen
+        name="addMentor"
+        options={{
+          headerTitle: "Agregar mentor",
+        }}
+      />
+      <Stack.Screen
+        name="editItem"
+        options={{
+          headerTitle: "Editar",
+        }}
+      />
+      <Stack.Screen
         name="reports"
         options={{
           headerTitle: "Reportes",
