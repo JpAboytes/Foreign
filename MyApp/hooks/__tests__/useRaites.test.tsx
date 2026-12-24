@@ -120,6 +120,22 @@ describe('useRaiteSafety', () => {
     expect(mockFns.confirmAdult).not.toHaveBeenCalled();
   });
 
+  it('si ya se vio todo, espera a que la acción termine para que el botón siga ocupado', async () => {
+    mockFns.hasConfirmedAdult.mockResolvedValue(true);
+    mockFns.hasSeenRaiteTips.mockResolvedValue(true);
+    let finish = () => {};
+    const action = () => new Promise<void>((resolve) => (finish = resolve));
+    const ref = mount(() => useRaiteSafety('u1'));
+    let done = false;
+    await act(async () => {
+      void ref.current.guard(action).then(() => (done = true));
+    });
+    expect(done).toBe(false);
+    await act(async () => finish());
+    expect(done).toBe(true);
+    expect(ref.current.sheet.visible).toBe(false);
+  });
+
   it('cerrar olvida la acción, y si no se guarda no continúa', async () => {
     mockFns.hasConfirmedAdult.mockResolvedValue(false);
     mockFns.confirmAdult.mockRejectedValue(new Error('sin red'));

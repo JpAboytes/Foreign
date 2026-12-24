@@ -20,6 +20,7 @@ import InterestChips from '../../components/profile/InterestChips';
 import { useUser } from '../../context/UserContext';
 import { updateUserProfile } from '../../services/profileService';
 import { ObjectionableContentError } from '../../utils/contentFilter';
+import { PROFILE_NAME_MAX_LENGTH } from '../../utils/profileLimits';
 
 import { logError } from '../../services/monitoring';
 
@@ -120,7 +121,7 @@ export default function CompleteProfileScreen() {
                 onChangeText={setName}
                 placeholder="Nombre completo"
                 placeholderTextColor="#aaa"
-                maxLength={100}
+                maxLength={PROFILE_NAME_MAX_LENGTH}
               />
             </View>
           )}
@@ -137,9 +138,9 @@ export default function CompleteProfileScreen() {
 
           <View style={styles.notice}>
             <Ionicons name="information-circle-outline" size={20} color="#aaa" />
-            {/* El interruptor de Configuración llega con «Foráneos como tú». */}
             <Text style={styles.noticeText}>
-              Otros estudiantes verán tu campus, tu estado y tus intereses.
+              Otros estudiantes verán tu campus, tu estado y tus intereses. Puedes dejar de aparecer en
+              sugerencias desde Configuración.
             </Text>
           </View>
 

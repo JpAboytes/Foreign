@@ -16,12 +16,14 @@ import { useRouter, useFocusEffect } from 'expo-router';
 import { useUser } from '../../../context/UserContext';
 import MaxWidthContainer from '../../../components/MaxWidthContainer';
 import FriendsSlider from '../../../components/feed/FriendsSlider';
+import SuggestionsCarousel from '../../../components/suggestions/SuggestionsCarousel';
 import PostDetailModal from '../../../components/feed/PostDetailModal';
 import ErrorState from '../../../components/common/ErrorState';
 import EmptyState from '../../../components/common/EmptyState';
 import HometownRaite from '../../../components/raites/HometownRaite';
 import { formatOrigin } from '../../../utils/profileOptions';
 import { usePosts } from '../../../hooks/usePosts';
+import { useSuggestions } from '../../../hooks/useSuggestions';
 import { useComments } from '../../../hooks/useComments';
 import { Post } from '../../../services/postService';
 
@@ -51,6 +53,8 @@ export default function FeedScreen() {
     handleDeletePost,
     handleAuthorBlocked
   } = usePosts(currentUserData);
+
+  const suggestions = useSuggestions();
 
   const {
     comments,
@@ -82,6 +86,11 @@ export default function FeedScreen() {
       }
     }, [currentUserData, fetchPosts])
   );
+
+  const refreshAll = () => {
+    refreshPosts();
+    suggestions.refresh();
+  };
 
   // Ir al detalle del post
   const goToPostDetail = (post: Post) => {
@@ -143,10 +152,12 @@ export default function FeedScreen() {
           ListHeaderComponent={
             <>
               <HometownRaite userId={user?.is_anonymous ? null : user?.id} home={formatOrigin(currentUserData ?? {})} />
-              <FriendsSlider
-                friendPosts={friendPosts}
-                onPressItem={goToPostDetail}
+              <SuggestionsCarousel {...suggestions} />
+              <FriendsSlider 
+                friendPosts={friendPosts} 
+                onPressItem={goToPostDetail} 
               />
+              <Text style={styles.sectionTitle} accessibilityRole="header">De tu universidad</Text>
             </>
           }
           ListEmptyComponent={
@@ -159,7 +170,7 @@ export default function FeedScreen() {
           style={styles.container}
           contentContainerStyle={styles.contentContainer}
           refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={refreshPosts} />
+            <RefreshControl refreshing={refreshing} onRefresh={refreshAll} />
           }
         />
         )}
@@ -205,6 +216,12 @@ const styles = StyleSheet.create({
   contentContainer: {
     padding: 16,
     paddingBottom: Platform.OS === 'web' ? 80 : 16,
+  },
+  sectionTitle: {
+    color: '#fff',
+    fontSize: 18,
+    fontWeight: '700',
+    marginBottom: 8,
   },
   postRow: {
     justifyContent: 'space-between',

@@ -4,6 +4,7 @@ import { updateEditableItem } from '../../../services/adminService';
 import { useEditableItem } from '../../../hooks/useEditableItem';
 import ErrorState from '../../../components/common/ErrorState';
 import { ObjectionableContentError } from '../../../utils/contentFilter';
+import { PROFILE_NAME_MAX_LENGTH } from '../../../utils/profileLimits';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 
 import { logError } from '../../../services/monitoring';
@@ -84,7 +85,7 @@ export default function EditItem() {
     <View style={styles.container}>
       {/* Campos comunes */}
       <Text style={styles.label}>Nombre</Text>
-      <TextInput style={styles.input} value={name} onChangeText={setName} />
+      <TextInput style={styles.input} value={name} onChangeText={setName} maxLength={PROFILE_NAME_MAX_LENGTH} />
 
       {/* Solo para mentores */}
       {category === 'mentors' && (

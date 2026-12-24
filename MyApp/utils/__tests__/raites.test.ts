@@ -64,6 +64,14 @@ describe('lugares', () => {
     expect(placeTimeZone('Ciudad Juárez')).toBe('America/Denver');
     expect(placeTimeZone('Jalisco')).toBe('America/Mexico_City');
     expect(placeTimeZone('Mi casa')).toBeNull();
+    expect(placeTimeZone('Cd. Obregón')).toBe('America/Hermosillo');
+    expect(placeTimeZone('Mexicali centro')).toBe('America/Tijuana');
+    expect(placeTimeZone('Nogales Veracruz')).toBe('America/Mexico_City');
+    expect(placeTimeZone('Loreto Baja California Sur')).toBe('America/Mazatlan');
+    expect(placeTimeZone('San Luis Potosí centro')).toBe('America/Mexico_City');
+    expect(placeTimeZone('San Felipe')).toBe('America/Tijuana');
+    expect(placeTimeZone('Cancún')).toBe('America/Cancun');
+    expect(placeTimeZone('Reynosa')).toBe('America/Matamoros');
   });
 
   it('reconoce un raite a la tierra de la persona', () => {

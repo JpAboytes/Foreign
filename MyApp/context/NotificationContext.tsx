@@ -10,7 +10,6 @@ import {
 import {
   Notification,
   NotificationType,
-  createNotification as createNotificationRecord,
   getNotifications,
   markAllNotificationsRead,
   markNotificationRead,
@@ -86,7 +85,6 @@ interface NotificationContextType {
   fetchNotifications: () => Promise<void>;
   markAllAsRead: () => Promise<void>;
   markAsRead: (notificationId: string) => Promise<void>;
-  createNotification: (data: Omit<Notification, 'id' | 'read' | 'timestamp'>) => Promise<void>;
 }
 
 const NotificationContext = createContext<NotificationContextType>({
@@ -99,7 +97,6 @@ const NotificationContext = createContext<NotificationContextType>({
   fetchNotifications: async () => {},
   markAllAsRead: async () => {},
   markAsRead: async () => {},
-  createNotification: async () => {},
 });
 
 export const useNotifications = () => useContext(NotificationContext);
@@ -143,15 +140,6 @@ export const NotificationProvider: React.FC<{children: React.ReactNode}> = ({ ch
   const messageNotifications = buildMessageNotifications(allNotifications);
   const hasUnread = systemNotifications.some(n => !n.read) || messageNotifications.length > 0;
 
-  // Crear una notificación (la tabla exige que el emisor sea el usuario autenticado)
-  const createNotification = async (data: Omit<Notification, 'id' | 'read' | 'timestamp'>) => {
-    try {
-      await createNotificationRecord(data);
-    } catch (error) {
-      logError('Error al crear notificación', error);
-    }
-  };
-
   // Recarga las notificaciones del usuario actual
   const fetchNotifications = useCallback(async () => {
     const currentId = userIdRef.current;
@@ -193,8 +181,13 @@ export const NotificationProvider: React.FC<{children: React.ReactNode}> = ({ ch
   // Marcar una notificación específica como leída
   const markAsRead = async (notificationId: string) => {
     try {
-      await markNotificationRead(notificationId);
-      setAllNotifications(prev => prev.map(n => (n.id === notificationId ? { ...n, read: true } : n)));
+      // La lista agrupa por tipo y contenido: abrir el grupo lee todos sus avisos.
+      const opened = allNotifications.find(n => n.id === notificationId);
+      const ids = allNotifications
+        .filter(n => !n.read && n.type === opened?.type && n.contentId === opened?.contentId)
+        .map(n => n.id);
+      await Promise.all(ids.map(markNotificationRead));
+      setAllNotifications(prev => prev.map(n => (ids.includes(n.id) ? { ...n, read: true } : n)));
     } catch (error) {
       logError('Error al marcar notificación como leída', error);
     }
@@ -262,8 +255,7 @@ export const NotificationProvider: React.FC<{children: React.ReactNode}> = ({ ch
       reload,
       fetchNotifications,
       markAllAsRead,
-      markAsRead,
-      createNotification
+      markAsRead
     }}>
       {children}
     </NotificationContext.Provider>

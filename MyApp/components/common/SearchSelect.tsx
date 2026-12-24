@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
-  Modal,
   StyleSheet,
   Text,
   TextInput,
@@ -12,6 +11,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ErrorState from './ErrorState';
+import FullScreenModal from './FullScreenModal';
 import { matchesSearch } from '../../utils/profileOptions';
 
 export interface SelectOption {
@@ -90,83 +90,60 @@ export default function SearchSelect({
         <Ionicons name="chevron-down" size={20} color="#aaa" />
       </TouchableOpacity>
 
-      <Modal
-        visible={open}
-        animationType="slide"
-        onRequestClose={close}
-        statusBarTranslucent
-        navigationBarTranslucent
-      >
-        <View style={[styles.sheet, { paddingTop: insets.top }]}>
-          <View style={styles.header}>
-            <TouchableOpacity
-              testID={testID && `${testID}-close`}
-              accessibilityRole="button"
-              accessibilityLabel="Regresar"
-              style={styles.headerButton}
-              onPress={close}
-            >
-              <Ionicons name="arrow-back" size={24} color="#fff" />
-            </TouchableOpacity>
-            <Text style={styles.headerTitle} accessibilityRole="header">{title}</Text>
-            <View style={styles.headerButton} />
-          </View>
-
-          <View style={styles.searchBox}>
-            <Ionicons name="search" size={20} color="#aaa" />
-            <TextInput
-              testID={testID && `${testID}-search`}
-              accessibilityLabel={searchPlaceholder}
-              style={styles.searchInput}
-              value={search}
-              onChangeText={setSearch}
-              placeholder={searchPlaceholder}
-              placeholderTextColor="#aaa"
-              autoCorrect={false}
-            />
-          </View>
-
-          <FlatList
-            data={loading || error ? [] : visible}
-            keyExtractor={(option) => option.key}
-            keyboardShouldPersistTaps="handled"
-            automaticallyAdjustKeyboardInsets
-            contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + 20 }]}
-            renderItem={({ item }) => {
-              const selected = item.key === selectedKey;
-              return (
-                <TouchableOpacity
-                  testID={testID && `${testID}-option-${item.key}`}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected }}
-                  style={styles.option}
-                  onPress={() => {
-                    onSelect(item.key);
-                    close();
-                  }}
-                >
-                  {icon && <Ionicons name={icon} size={22} color="#bb86fc" />}
-                  <View style={styles.optionText}>
-                    <Text style={styles.optionTitle}>{item.title}</Text>
-                    {!!item.subtitle && <Text style={styles.optionSubtitle}>{item.subtitle}</Text>}
-                  </View>
-                  {selected && <Ionicons name="checkmark" size={22} color="#bb86fc" />}
-                </TouchableOpacity>
-              );
-            }}
-            ListEmptyComponent={
-              loading ? (
-                <ActivityIndicator size="large" color="#bb86fc" style={styles.loader} />
-              ) : error ? (
-                <ErrorState message={error} onRetry={() => onRetry?.()} />
-              ) : (
-                <Text style={styles.empty}>No encontramos resultados.</Text>
-              )
-            }
-            ListFooterComponent={footer ? <>{footer}</> : undefined}
+      <FullScreenModal visible={open} title={title} onClose={close} testID={testID && `${testID}-modal`}>
+        <View style={styles.searchBox}>
+          <Ionicons name="search" size={20} color="#aaa" />
+          <TextInput
+            testID={testID && `${testID}-search`}
+            accessibilityLabel={searchPlaceholder}
+            style={styles.searchInput}
+            value={search}
+            onChangeText={setSearch}
+            placeholder={searchPlaceholder}
+            placeholderTextColor="#aaa"
+            autoCorrect={false}
           />
         </View>
-      </Modal>
+
+        <FlatList
+          data={loading || error ? [] : visible}
+          keyExtractor={(option) => option.key}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + 20 }]}
+          renderItem={({ item }) => {
+            const selected = item.key === selectedKey;
+            return (
+              <TouchableOpacity
+                testID={testID && `${testID}-option-${item.key}`}
+                accessibilityRole="button"
+                accessibilityState={{ selected }}
+                style={styles.option}
+                onPress={() => {
+                  onSelect(item.key);
+                  close();
+                }}
+              >
+                {icon && <Ionicons name={icon} size={22} color="#bb86fc" />}
+                <View style={styles.optionText}>
+                  <Text style={styles.optionTitle}>{item.title}</Text>
+                  {!!item.subtitle && <Text style={styles.optionSubtitle}>{item.subtitle}</Text>}
+                </View>
+                {selected && <Ionicons name="checkmark" size={22} color="#bb86fc" />}
+              </TouchableOpacity>
+            );
+          }}
+          ListEmptyComponent={
+            loading ? (
+              <ActivityIndicator size="large" color="#bb86fc" style={styles.loader} />
+            ) : error ? (
+              <ErrorState message={error} onRetry={() => onRetry?.()} />
+            ) : (
+              <Text style={styles.empty}>No encontramos resultados.</Text>
+            )
+          }
+          ListFooterComponent={footer ? <>{footer}</> : undefined}
+        />
+      </FullScreenModal>
     </View>
   );
 }
@@ -187,17 +164,6 @@ const styles = StyleSheet.create({
   },
   value: { flex: 1, color: '#fff', fontSize: 16, marginRight: 8 },
   placeholder: { color: '#aaa' },
-  sheet: { flex: 1, backgroundColor: '#121212' },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    minHeight: 56,
-    paddingHorizontal: 6,
-    backgroundColor: '#1e1e1e',
-  },
-  headerButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  headerTitle: { color: '#fff', fontSize: 18, fontWeight: '700' },
   searchBox: {
     flexDirection: 'row',
     alignItems: 'center',

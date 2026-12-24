@@ -1,6 +1,7 @@
 import { supabase } from './supabase/client';
 import { assertCleanContent, mapServerContentError } from '../utils/contentFilter';
 import { uploadImageToSupabase } from './imageService';
+import { boundingBox } from '../utils/geo';
 import type { Tables } from '../types/supabase';
 
 import { logError } from './monitoring';
@@ -8,6 +9,15 @@ import { logError } from './monitoring';
 export interface LocationCoords {
   latitude: number;
   longitude: number;
+}
+
+// Quién ve el lugar; la base lo hace cumplir con RLS.
+export type PlaceVisibility = 'community' | 'friends';
+
+export interface PlaceAuthor {
+  name: string;
+  photo?: string;
+  university?: string;
 }
 
 export interface MapLocation {
@@ -20,6 +30,8 @@ export interface MapLocation {
   imageUrl: string;
   imageUrls?: string[];
   createdBy: string;
+  author?: PlaceAuthor;
+  visibility: PlaceVisibility;
   rating: Array<{ userId: string; stars: number }>;
   createdAt: any;
 }
@@ -29,15 +41,17 @@ interface CreateLocationInput {
   description: string;
   coords: LocationCoords;
   types: string[];
+  visibility?: PlaceVisibility;
   rating: number;
   images?: string[];
 }
 
 // Lugar con sus calificaciones en una sola consulta.
-const LOCATION_SELECT = '*, map_location_ratings(user_id, stars)';
+const LOCATION_SELECT = '*, map_location_ratings(user_id, stars), author:profiles!map_locations_created_by_fkey(name, photo_url, university)';
 
 type LocationRow = Tables<'map_locations'> & {
   map_location_ratings: { user_id: string; stars: number }[];
+  author?: { name: string; photo_url: string | null; university: string | null } | null;
 };
 
 export const toMapLocation = (row: LocationRow): MapLocation => ({
@@ -50,6 +64,14 @@ export const toMapLocation = (row: LocationRow): MapLocation => ({
   imageUrl: row.image_urls[0] ?? '',
   imageUrls: row.image_urls,
   createdBy: row.created_by,
+  author: row.author
+    ? {
+        name: row.author.name || 'Usuario sin nombre',
+        photo: row.author.photo_url ?? undefined,
+        university: row.author.university ?? undefined,
+      }
+    : undefined,
+  visibility: row.visibility === 'friends' ? 'friends' : 'community',
   rating: row.map_location_ratings.map((r) => ({ userId: r.user_id, stars: r.stars })),
   createdAt: row.created_at,
 });
@@ -89,6 +111,7 @@ export const createLocation = async (
         latitude: location.coords.latitude,
         longitude: location.coords.longitude,
         types: location.types,
+        visibility: location.visibility ?? 'community',
         image_urls: imageUrls,
       })
       .select('id')
@@ -164,6 +187,38 @@ export const getFriendsLocations = async (
     return await fetchLocations((q) => q.in('created_by', [userId, ...friendIds]));
   } catch (error) {
     logError('Error getting friends locations', error);
+    throw error;
+  }
+};
+
+// Tope por consulta cuando no hay un centro con el cual acotar.
+const MAX_PLACES = 500;
+
+// Lugares alrededor de `center` más los de `authorIds` (el usuario y sus amigos), estén donde estén.
+// RLS ya deja fuera los de bloqueados y los «Solo amigos» de quien no es amigo.
+export const getMapPlaces = async (
+  center: LocationCoords | null,
+  radiusKm: number,
+  authorIds: string[]
+): Promise<MapLocation[]> => {
+  try {
+    const box = center && boundingBox(center, radiusKm);
+    const [nearby, fromAuthors] = await Promise.all([
+      fetchLocations((q) =>
+        box
+          ? q
+              .gte('latitude', box.minLatitude)
+              .lte('latitude', box.maxLatitude)
+              .gte('longitude', box.minLongitude)
+              .lte('longitude', box.maxLongitude)
+              .limit(MAX_PLACES)
+          : q.limit(MAX_PLACES)
+      ),
+      authorIds.length ? fetchLocations((q) => q.in('created_by', authorIds).limit(MAX_PLACES)) : [],
+    ]);
+    return [...new Map([...nearby, ...fromAuthors].map((place) => [place.id, place])).values()];
+  } catch (error) {
+    logError('Error obteniendo los lugares del mapa', error);
     throw error;
   }
 };

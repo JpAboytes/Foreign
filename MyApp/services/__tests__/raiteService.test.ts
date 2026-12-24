@@ -143,7 +143,7 @@ describe('subscribeToRaitesForMe', () => {
     const off = subscribeToRaitesForMe('u1', cb);
     await flush();
     expect(cb).toHaveBeenCalledTimes(1);
-    expect(mockChannel).toHaveBeenCalledWith('raites-for-u1');
+    expect(mockChannel).toHaveBeenCalledWith(expect.stringMatching(/^raites-for-u1-\d+$/));
     expect(mockChannelOn.mock.calls[0].slice(0, 2)).toEqual([
       'postgres_changes', { event: '*', schema: 'public', table: 'raite_requests' },
     ]);
@@ -152,6 +152,15 @@ describe('subscribeToRaitesForMe', () => {
     expect(cb).toHaveBeenCalledTimes(2);
     off();
     expect(mockRemoveChannel).toHaveBeenCalled();
+  });
+
+  it('dos mapas montados a la vez usan canales distintos', () => {
+    mockResults.raite_requests = { data: [], error: null };
+    mockChannel.mockClear();
+    subscribeToRaitesForMe('u1', jest.fn());
+    subscribeToRaitesForMe('u1', jest.fn());
+    const [[first], [second]] = mockChannel.mock.calls;
+    expect(first).not.toBe(second);
   });
 
   it('no llama al callback y registra el error si falla la consulta', async () => {

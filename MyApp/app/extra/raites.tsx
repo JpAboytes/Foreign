@@ -6,6 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import MaxWidthContainer from '../../components/MaxWidthContainer';
 import EmptyState from '../../components/common/EmptyState';
 import ErrorState from '../../components/common/ErrorState';
+import Notice from '../../components/raites/Notice';
 import RaiteCard from '../../components/raites/RaiteCard';
 import AppText from '../../components/ui/AppText';
 import Button from '../../components/ui/Button';
@@ -64,8 +65,9 @@ export default function RaitesScreen() {
   }, [tab, available, mine, city, day]);
 
   // El mapa ya sabe marcar el destino y elegir amigos; el número hace que cada toque vuelva a empezar.
+  // `dismissTo` regresa al mapa que ya está abierto; `navigate` montaría otro encima.
   const askFriends = () =>
-    router.navigate({ pathname: '/(drawer)/(tabs)/map', params: { askRaite: String(Date.now()) } });
+    router.dismissTo({ pathname: '/(drawer)/(tabs)/map', params: { askRaite: String(Date.now()) } });
   const publish = () => router.push('/extra/publishRaite');
 
   if (isGuest) {
@@ -196,6 +198,9 @@ export default function RaitesScreen() {
                 </View>
               )}
               {friendsRow}
+              {!!error && (
+                <Notice icon="alert-circle-outline" tone="bad" title={error} testID="raites-refresh-error" />
+              )}
             </View>
           }
           renderSectionHeader={({ section }) =>

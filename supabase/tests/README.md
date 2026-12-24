@@ -13,6 +13,11 @@ o «Culiacán»), los triggers `content_filter_check` de cada tabla y que `authe
 (`20261208000026_notify_admins_on_report.sql`): cada admin recibe una notificación `report_created` (y su push en
 `push_queue`), los usuarios normales no, el admin que reporta no se avisa a sí mismo y el texto no incluye el motivo.
 
+`supabase/tests/database/avisos_bloqueos_y_remitente.test.sql` prueba `20261223000033_avisos_bloqueos_y_remitente.sql`: que no
+haya avisos ni push entre personas con bloqueo (salvo reportes y avisos del sistema), que una solicitud de raite avise una vez
+a cada amigo aunque venga repetido, el título y el cuerpo del push de cada tipo, y el nombre de perfil de máximo 60
+caracteres en una sola línea.
+
 `supabase/tests/database/comunidad.test.sql` prueba `20261223000028_comunidad_dia_uno.sql`: alta con campus y estado,
 quién lee y edita `campuses`, orden, motivos y exclusiones de `suggest_people`, y que un lugar «Solo amigos» (y sus
 calificaciones) no llegue a quien no es amigo ni entre usuarios con bloqueo.
@@ -28,6 +33,10 @@ una sola sesión, así que no cubre dos aceptaciones al mismo tiempo.
 `supabase/tests/database/roomies.test.sql` prueba `20261223000030_roomies_vivienda.sql`: 18+ y máximo 3 activas en la
 base, quién ve cada anuncio (bloqueos, cuentas anónimas, vencidos, ocultos), privacidad de los hábitos, los niveles de
 `roommate_match`, fotos privadas y ocultar al tercer reporte.
+
+`supabase/tests/database/notificaciones_solo_servidor.test.sql` prueba `20261223000032_notificaciones_solo_servidor.sql`: que
+ningún cliente (ni un admin) inserte avisos, que likes, comentarios, foro, amistad, chat y solicitudes de raite sigan avisando
+y encolando su push, y que cada quien lea, marque y borre solo los suyos.
 
 ## Seed
 

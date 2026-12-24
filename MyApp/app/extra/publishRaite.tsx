@@ -51,7 +51,8 @@ export default function PublishRaiteScreen() {
   const [publishedId, setPublishedId] = useState<string | null>(null);
 
   // La hora es la del lugar de salida; si no lo conocemos, la del teléfono.
-  const timeZone = placeTimeZone(origin) ?? deviceTimeZone();
+  const originZone = placeTimeZone(origin);
+  const timeZone = originZone ?? deviceTimeZone();
   const dayOptions = useMemo(
     () =>
       departureDays(timeZone).map((value, i) => ({
@@ -64,8 +65,11 @@ export default function PublishRaiteScreen() {
   const [leaving, setLeaving] = useState(false);
   const dirty = !!(origin.trim() || destination.trim() || notes.trim());
   usePreventRemove(dirty && !publishedId && !leaving, ({ repeat }) => {
-    Alert.alert('¿Salir sin publicar?', 'Se borrará lo que escribiste.', [
-      { text: 'Seguir escribiendo', style: 'cancel' },
+    const [title, message, stay] = saving
+      ? ['Tu raite se está publicando', 'Si sales ahora, revisa en «Mis raites» si quedó publicado.', 'Esperar']
+      : ['¿Salir sin publicar?', 'Se borrará lo que escribiste.', 'Seguir escribiendo'];
+    Alert.alert(title, message, [
+      { text: stay, style: 'cancel' },
       {
         text: 'Salir',
         style: 'destructive',
@@ -85,6 +89,7 @@ export default function PublishRaiteScreen() {
   const clearDeparture = () => setErrors((current) => ({ ...current, departure: undefined }));
 
   const send = async () => {
+    submitting.current = true;
     setSaving(true);
     try {
       setPublishedId(
@@ -105,6 +110,7 @@ export default function PublishRaiteScreen() {
         logError('Error publicando el raite', error);
       }
     } finally {
+      submitting.current = false;
       setSaving(false);
     }
   };
@@ -200,7 +206,11 @@ export default function PublishRaiteScreen() {
               testID="publish-departure-help"
             >
               {errors.departure ??
-                (origin.trim() && placeTimeZone(origin) ? `Hora de ${origin.trim()}` : 'Hora del lugar de donde sales')}
+                (!origin.trim()
+                  ? 'Hora del lugar de donde sales'
+                  : originZone
+                    ? `Hora de ${origin.trim()}`
+                    : 'Usamos la hora de tu teléfono. Si allá es otra, agrega el estado: «San Felipe, Baja California».')}
             </AppText>
           </View>
           <View style={styles.seats}>

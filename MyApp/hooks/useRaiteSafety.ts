@@ -7,21 +7,21 @@ const CONNECTION_ERROR = 'No se pudo. Revisa tu conexión e inténtalo de nuevo.
 
 /**
  * Antes de la primera publicación o solicitud muestra «Antes de viajar». `guard(acción)` la ejecuta de una vez si ya
- * se vio y se declaró la mayoría de edad; si no, la guarda y la retoma al continuar.
+ * se vio y se declaró la mayoría de edad, y espera a que termine; si no, la guarda y la retoma al continuar.
  */
 export function useRaiteSafety(userId: string | null | undefined) {
   const [visible, setVisible] = useState(false);
   const [needsAdult, setNeedsAdult] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const pending = useRef<(() => void) | null>(null);
+  const pending = useRef<(() => unknown) | null>(null);
 
   const guard = useCallback(
-    async (action: () => void) => {
+    async (action: () => unknown) => {
       if (!userId) return;
       const [adult, seen] = await Promise.all([hasConfirmedAdult(userId), hasSeenRaiteTips(userId)]);
       if (adult && seen) {
-        action();
+        await action();
         return;
       }
       pending.current = action;
@@ -40,7 +40,7 @@ export function useRaiteSafety(userId: string | null | undefined) {
       if (needsAdult) await confirmAdult();
       await markRaiteTipsSeen(userId);
       setVisible(false);
-      pending.current?.();
+      void pending.current?.();
       pending.current = null;
     } catch (e) {
       logError('Error guardando la declaración de edad', e);

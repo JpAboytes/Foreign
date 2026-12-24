@@ -301,7 +301,7 @@ export default function RaiteDetailScreen() {
                   size="large"
                   loading={busy}
                   disabled={state === 'full'}
-                  onPress={() => attempt(() => guard(() => void attempt(request)))}
+                  onPress={() => attempt(() => guard(() => attempt(request)))}
                   testID="raite-request"
                 />
               </>

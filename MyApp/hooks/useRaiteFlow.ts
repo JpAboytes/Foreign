@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Alert } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import type { LatLng } from 'react-native-maps';
@@ -21,8 +21,7 @@ export type FriendRaiteRequest = {
 /** Flujo completo de "Pedir Raite" (enviar, cancelar, recibir y aceptar solicitudes). */
 export function useRaiteFlow(
   currentUserId: string | null,
-  userLocation: LatLng | null,
-  setFriends: (friends: any[]) => void
+  userLocation: LatLng | null
 ) {
   const router = useRouter();
   const params = useLocalSearchParams();
@@ -134,7 +133,7 @@ export function useRaiteFlow(
 
     setFriendSelectionModalVisible(false);
     setSelectedRaitePlace(null);
-    setFriends([]);
+    setSelectedFriends([]);
     setIsRaiteActive(false);
   };
 
@@ -167,10 +166,15 @@ export function useRaiteFlow(
   };
 
   // La pantalla Raites abre el mapa con `askRaite` para marcar el destino; cada toque trae un valor distinto.
-  const askRaite = params?.askRaite;
+  // Sin ubicación no se puede pedir, así que espera a que llegue.
+  const askedAt = params?.askRaite as string | undefined;
+  const startedAt = useRef<string | undefined>(undefined);
+  const waitingForLocation = !!askedAt && !userLocation && startedAt.current !== askedAt;
   useEffect(() => {
-    if (askRaite && !isRaiteActive) toggleRaiteMode();
-  }, [askRaite]);
+    if (!askedAt || !userLocation || startedAt.current === askedAt) return;
+    startedAt.current = askedAt;
+    if (!isRaiteActive) toggleRaiteMode();
+  }, [askedAt, userLocation]);
 
   const handleAcceptRaite = async () => {
     if (!selectedFriendRaite || !currentUserId) return;
@@ -206,6 +210,8 @@ export function useRaiteFlow(
     setRaiteAlertModalVisible,
     selectedFriendRaite,
     isRaiteActive,
+    askedAt,
+    waitingForLocation,
     selectedRaitePlace,
     raiteConfirmModalVisible,
     friendSelectionModalVisible,
