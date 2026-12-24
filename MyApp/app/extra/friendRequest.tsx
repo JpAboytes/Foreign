@@ -15,7 +15,8 @@ import CardListSkeleton from '../../components/ui/CardListSkeleton';
 import { colors, spacing } from '../../theme';
 
 export default function FriendRequestScreen() {
-  const { currentUserId, users, friends, pendingRequests, loading, error, fetchUsers, reload } = useFriendSearch();
+  const { currentUserId, users, friends, pendingRequests, sentRequests, loading, error, fetchUsers, reload } =
+    useFriendSearch();
   const [refreshing, setRefreshing] = useState(false);
   const [loadingStates, setLoadingStates] = useState<Record<string, boolean>>({});
 
@@ -25,6 +26,12 @@ export default function FriendRequestScreen() {
       ...prev,
       [userId]: isLoading
     }));
+  };
+
+  const statusOf = (userId: string) => {
+    if (friends.includes(userId)) return 'friend';
+    if (pendingRequests.includes(userId)) return 'pending';
+    return sentRequests.includes(userId) ? 'sent' : 'none';
   };
 
   // Refrescar
@@ -129,9 +136,7 @@ export default function FriendRequestScreen() {
             <FriendSearchRow
               name={item.name || 'Sin nombre'}
               photo={item.photo}
-              status={
-                friends.includes(item.id) ? 'friend' : pendingRequests.includes(item.id) ? 'pending' : 'none'
-              }
+              status={statusOf(item.id)}
               busy={loadingStates[item.id] || false}
               onAdd={() => sendFriendRequest(item.id)}
               onAccept={() => acceptFriendRequest(item.id)}
