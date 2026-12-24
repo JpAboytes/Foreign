@@ -78,7 +78,12 @@ export function useAuth(): [AuthState, AuthActions] {
     } catch (error) {
       logError('Error refreshing user state', error);
       if (sessionUserId.current !== user.id) return null;
-      setState(prev => ({ ...prev, user, isLoading: false }));
+      // Se conserva el perfil ya cargado solo si es de la misma cuenta.
+      setState(prev =>
+        prev.user?.id === user.id
+          ? { ...prev, user, isLoading: false }
+          : { user, userProfile: null, isLoading: false, isAdmin: false }
+      );
       return null;
     }
   }, []);
@@ -201,6 +206,7 @@ export function useAuth(): [AuthState, AuthActions] {
         if (!state.user) throw new Error('No hay usuario autenticado');
         setState(prev => ({ ...prev, isLoading: true }));
         await AuthService.acceptTerms(state.user.id);
+        if (sessionUserId.current !== state.user.id) return; // la sesión terminó mientras se guardaba
         const profile = await refreshUserState(state.user);
         router.replace(profile?.isAdmin ? '/(drawer)/(adminTabs)' : '/(drawer)/(tabs)/feed');
       } catch (error: any) {
