@@ -1,6 +1,6 @@
 # Store listing: en-US (DRAFT)
 
-Status: draft for owner review. Nothing has been sent to App Store Connect or Play Console. Features are described only as they exist in the code on 2026-11-28. Character counts were computed with a script (Python `len()`).
+Status: draft for owner review. Nothing has been sent to App Store Connect or Play Console. Features are described only as they exist in the code on 2026-11-28, plus community (2026-12-23). Character counts were computed with a script (Python `len()`).
 
 | Field | Store | Limit | Characters |
 |---|---|---|---|
@@ -9,7 +9,7 @@ Status: draft for owner review. Nothing has been sent to App Store Connect or Pl
 | Short description | Google | 80 | 75 |
 | Promotional text | Apple | 170 | 121 |
 | Keywords | Apple | 100 | 96 |
-| Full description | Apple and Google | 4000 | 1799 |
+| Full description | Apple and Google | 4000 | 2081 |
 
 ## Name
 ```
@@ -43,8 +43,11 @@ Share posts with text and images, like and comment on what other students post.
 Questions and answers forum
 Ask what you need to know (where to rent, how to get around, paperwork, life in the city) and answer to help the ones who arrive after you. You can like and comment on answers.
 
+Students like you
+Find people from your campus, your home state or with your same interests, and see what you have in common before adding them. If you would rather not appear in suggestions, turn it off in Settings.
+
 Recommendations map
-Discover and add places: universities, restaurants, housing, entertainment, transport and more. Rate places, add photos and search for spots near you. The map uses your location only while the app is open, and you can use the app without granting the permission.
+Discover what the community recommends near your campus: food, housing, transport, fun and more. Add your own places with photos and a rating, and choose whether the whole community or only your friends can see them. The map uses your location only while the app is open, and you can use the app without granting the permission.
 
 Mentors
 Meet mentors who have been through the same thing, check their topics and availability and message them in chat.
@@ -59,7 +62,7 @@ Notifications
 Stay on top of comments, messages, friend requests and other activity, inside the app and with optional push notifications.
 
 Your profile
-Add your name, university, hometown, interests and a profile photo. Sign in with email, Google or Apple.
+Add your name, campus, home state, interests and a profile photo. Sign in with email, Google or Apple.
 
 A SAFER COMMUNITY
 

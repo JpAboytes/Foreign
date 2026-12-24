@@ -8,6 +8,7 @@ import OriginStatePicker from '../profile/OriginStatePicker';
 import InterestChips from '../profile/InterestChips';
 import { UserProfile } from '../../services/userService';
 import { TERMS_URL, PRIVACY_URL } from '../../services/auth';
+import { PROFILE_NAME_MAX_LENGTH } from '../../utils/profileLimits';
 import { colors, spacing, touchTarget } from '../../theme';
 import AppText from '../ui/AppText';
 import Button from '../ui/Button';
@@ -93,6 +94,7 @@ export default function SignupForm({
         label="Nombre completo"
         value={name}
         onChangeText={setName}
+        maxLength={PROFILE_NAME_MAX_LENGTH}
         autoComplete="name"
       />
       <OriginStatePicker testID="signup-origin" value={originState} onChange={setOriginState} />
