@@ -9,6 +9,10 @@ no nombres de políticas, así que pasa con o sin `20261114000020_merge_permissi
 acentos, leetspeak, letras repetidas, separadores, plurales y frases; limpios y falsos positivos como «computadora»
 o «Culiacán»), los triggers `content_filter_check` de cada tabla y que `authenticated` no pueda leer la lista.
 
+`supabase/tests/database/fotos_storage.test.sql` prueba `20261224000038_leer_fotos_propias.sql`: que cada quien suba, reemplace
+y borre fotos solo en su carpeta, que un admin borre las de `post-images` y que nadie más pueda listarlas. No usa la API de
+Storage, solo las políticas que esta aplica.
+
 `supabase/tests/database/report_admin_notifications.test.sql` prueba el aviso a administradores al crear un reporte
 (`20261208000026_notify_admins_on_report.sql`): cada admin recibe una notificación `report_created` (y su push en
 `push_queue`), los usuarios normales no, el admin que reporta no se avisa a sí mismo y el texto no incluye el motivo.
@@ -37,10 +41,6 @@ base, quién ve cada anuncio (bloqueos, cuentas anónimas, vencidos, ocultos), p
 `supabase/tests/database/notificaciones_solo_servidor.test.sql` prueba `20261223000032_notificaciones_solo_servidor.sql`: que
 ningún cliente (ni un admin) inserte avisos, que likes, comentarios, foro, amistad, chat y solicitudes de raite sigan avisando
 y encolando su push, y que cada quien lea, marque y borre solo los suyos.
-
-`supabase/tests/database/fotos_storage.test.sql` prueba `20261224000038_leer_fotos_propias.sql`: que cada quien suba, reemplace
-y borre fotos solo en su carpeta, que un admin borre las de `post-images` y que nadie más pueda listarlas. No usa la API de
-Storage, solo las políticas que esta aplica.
 
 ## Seed
 
