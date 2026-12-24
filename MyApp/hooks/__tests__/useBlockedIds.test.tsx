@@ -1,0 +1,59 @@
+import React from 'react';
+import { describe, it, expect, beforeEach, jest } from '@jest/globals';
+import TestRenderer, { act } from 'react-test-renderer';
+
+const mockGet: any = jest.fn();
+const mockFocus: { current: () => void } = { current: () => {} };
+jest.mock('expo-router', () => ({
+  useFocusEffect: (cb: any) => {
+    mockFocus.current = cb;
+    require('react').useEffect(cb, [cb]);
+  },
+}));
+jest.mock('../../services/moderationService', () => ({ getBlockedIds: (...a: any[]) => mockGet(...a) }));
+
+import { useBlockedIds } from '../useBlockedIds';
+
+const ref: { current: ReturnType<typeof useBlockedIds> } = { current: null as any };
+function Harness({ userId }: { userId: string | null }) {
+  ref.current = useBlockedIds(userId);
+  return null;
+}
+const mount = async (userId: string | null = 'yo') => {
+  let tree!: TestRenderer.ReactTestRenderer;
+  await act(async () => { tree = TestRenderer.create(<Harness userId={userId} />); });
+  return tree;
+};
+
+beforeEach(() => {
+  mockGet.mockReset().mockResolvedValue(['b1']);
+  jest.spyOn(console, 'error').mockImplementation(() => {});
+});
+
+describe('useBlockedIds', () => {
+  it('vuelve a leer los bloqueos al regresar a la pantalla', async () => {
+    await mount();
+    expect(ref.current.blockedIds).toEqual(['b1']);
+    mockGet.mockResolvedValue(['b1', 'b2']);
+    await act(async () => { mockFocus.current(); });
+    expect(ref.current.blockedIds).toEqual(['b1', 'b2']);
+  });
+
+  it('una lectura anterior al bloqueo no lo deshace', async () => {
+    let resolve!: (ids: string[]) => void;
+    mockGet.mockReturnValue(new Promise((r) => { resolve = r; }));
+    await mount();
+    act(() => ref.current.addBlocked('b9'));
+    await act(async () => { resolve([]); });
+    expect(ref.current.blockedIds).toEqual(['b9']);
+  });
+
+  it('conserva la lista si la lectura falla y la vacía sin sesión', async () => {
+    const tree = await mount();
+    mockGet.mockRejectedValueOnce(new Error('red'));
+    await act(async () => { mockFocus.current(); });
+    expect(ref.current.blockedIds).toEqual(['b1']);
+    await act(async () => { tree.update(<Harness userId={null} />); });
+    expect(ref.current.blockedIds).toEqual([]);
+  });
+});
