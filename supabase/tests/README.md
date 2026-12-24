@@ -13,6 +13,11 @@ o «Culiacán»), los triggers `content_filter_check` de cada tabla y que `authe
 (`20261208000026_notify_admins_on_report.sql`): cada admin recibe una notificación `report_created` (y su push en
 `push_queue`), los usuarios normales no, el admin que reporta no se avisa a sí mismo y el texto no incluye el motivo.
 
+`supabase/tests/database/avisos_bloqueos_y_remitente.test.sql` prueba `20261223000033_avisos_bloqueos_y_remitente.sql`: que no
+haya avisos ni push entre personas con bloqueo (salvo reportes y avisos del sistema), que una solicitud de raite avise una vez
+a cada amigo aunque venga repetido, el título y el cuerpo del push de cada tipo, y el nombre de perfil de máximo 60
+caracteres en una sola línea.
+
 `supabase/tests/database/comunidad.test.sql` prueba `20261223000028_comunidad_dia_uno.sql`: alta con campus y estado,
 quién lee y edita `campuses`, orden, motivos y exclusiones de `suggest_people`, y que un lugar «Solo amigos» (y sus
 calificaciones) no llegue a quien no es amigo ni entre usuarios con bloqueo.

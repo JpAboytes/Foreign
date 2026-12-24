@@ -4,6 +4,7 @@ import CampusPicker, { CampusValue } from './CampusPicker';
 import OriginStatePicker from './OriginStatePicker';
 import InterestChips from './InterestChips';
 import { UserProfile } from '../../services/userService';
+import { PROFILE_NAME_MAX_LENGTH } from '../../utils/profileLimits';
 import { spacing } from '../../theme';
 import AppText from '../ui/AppText';
 import Button from '../ui/Button';
@@ -52,7 +53,13 @@ export default function ProfileEditForm({
       <AppText variant="headline" accessibilityRole="header">
         Información personal
       </AppText>
-      <Field label="Nombre completo" value={name} onChangeText={setName} placeholder="Tu nombre" />
+      <Field
+        label="Nombre completo"
+        value={name}
+        onChangeText={setName}
+        maxLength={PROFILE_NAME_MAX_LENGTH}
+        placeholder="Tu nombre"
+      />
       <CampusPicker testID="edit-profile-campus" value={campus} onChange={setCampus} />
       <OriginStatePicker testID="edit-profile-state" value={originState} onChange={setOriginState} />
       <Field
