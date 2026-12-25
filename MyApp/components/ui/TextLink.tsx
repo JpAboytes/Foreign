@@ -9,15 +9,17 @@ type Props = {
   /** `link` si abre una página web. */
   role?: 'button' | 'link';
   disabled?: boolean;
+  /** Si el texto solo no basta para el lector de pantalla. */
+  accessibilityLabel?: string;
   testID?: string;
 };
 
 /** Acción secundaria escrita como texto morado. */
-export default function TextLink({ title, onPress, role = 'button', disabled = false, testID }: Props) {
+export default function TextLink({ title, onPress, role = 'button', disabled = false, accessibilityLabel, testID }: Props) {
   return (
     <Pressable
       accessibilityRole={role}
-      accessibilityLabel={title}
+      accessibilityLabel={accessibilityLabel ?? title}
       accessibilityState={{ disabled }}
       testID={testID}
       disabled={disabled}

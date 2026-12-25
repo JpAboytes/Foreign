@@ -80,6 +80,8 @@ export default function MapScreen() {
 
   // «Pedir raite» desde Raites necesita la ubicación. Mientras el mapa apenas la está pidiendo, no se pide dos veces.
   useEffect(() => {
+    // Una tarjeta abierta esconde el aviso de ubicación.
+    if (raite.askedAt) place.clearPlace();
     if (raite.waitingForLocation && locationStatus !== 'loading') void requestLocation();
     // Solo al llegar desde Raites: si la persona dice que no, queda el aviso con «Activar».
     // eslint-disable-next-line react-hooks/exhaustive-deps

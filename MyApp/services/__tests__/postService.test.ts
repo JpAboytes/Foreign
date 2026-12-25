@@ -26,6 +26,8 @@ jest.mock('../supabase/client', () => {
 const callsOf = (m: string) => mockCalls.filter((c) => c.m === m).map((c) => c.a);
 const mockUpload = jest.fn<(...a: any[]) => Promise<string>>();
 jest.mock('../imageService', () => ({ uploadImageToSupabase: (...a: any[]) => mockUpload(...a) }));
+const mockRemove = jest.fn<(...a: any[]) => Promise<void>>();
+jest.mock('../postImageCleanup', () => ({ removePostImages: (...a: any[]) => mockRemove(...a) }));
 const mockTrack = jest.fn<(...a: any[]) => Promise<void>>();
 jest.mock('../analyticsService', () => ({ track: (...a: any[]) => mockTrack(...a) }));
 
@@ -199,15 +201,19 @@ describe('postService', () => {
       expect(mockTrack).not.toHaveBeenCalled();
     });
 
-    it('deletePost borra por id', async () => {
+    it('deletePost borra por id, y también la foto', async () => {
+      mockResult = { data: { user_id: 'u1', image_url: 'http://x/p.jpg' }, error: null };
       await deletePost('p1');
+      expect(mockRemove).toHaveBeenCalledWith('u1', ['http://x/p.jpg']);
       expect(callsOf('from')).toEqual([['posts']]);
       expect(callsOf('eq')).toEqual([['id', 'p1']]);
     });
 
-    it('deletePost lanza en error', async () => {
+    it('deletePost lanza en error y no toca la foto', async () => {
+      mockRemove.mockClear();
       mockResult = { data: null, error: { message: 'rls' } };
       await expect(deletePost('p1')).rejects.toEqual({ message: 'rls' });
+      expect(mockRemove).not.toHaveBeenCalled();
     });
   });
 });

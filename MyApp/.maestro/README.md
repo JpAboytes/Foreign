@@ -62,4 +62,4 @@ maestro test .maestro/02_login.yaml         # un solo flujo
 Los flujos 01 y 06 dependen entre sí (06 borra la cuenta que crea 01). Los flujos 03 a 05 usan el usuario compartido.
 
 ## testIDs
-Los flujos usan `testID` estables (`login-email`, `signup-submit`, `forum-question-send`, `chat-send`, `settings-delete-confirm`, etc.). No los renombres sin actualizar los flujos.
+Los flujos usan `testID` estables (`login-email`, `signup-submit`, `new-question-submit`, `chat-send`, `settings-delete-confirm`, etc.). No los renombres sin actualizar los flujos.
