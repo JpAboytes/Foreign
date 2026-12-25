@@ -3,3 +3,6 @@
  * Apagado hasta tener el envío de códigos y la revisión legal; mientras tanto el botón sigue en el mapa.
  */
 export const raitesEnabled = (): boolean => process.env.EXPO_PUBLIC_RAITES_ENABLED === 'true';
+
+/** Eventos y planes. Se enciende cuando el chat del plan y los textos de privacidad estén listos. */
+export const plansEnabled = (): boolean => process.env.EXPO_PUBLIC_PLANES_ENABLED === 'true';

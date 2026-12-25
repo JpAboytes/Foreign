@@ -20,6 +20,12 @@ export type NotificationType =
   | 'raite_seat_rejected'
   | 'raite_seat_cancelled'
   | 'raite_trip_cancelled'
+  | 'plan_created'
+  | 'plan_joined'
+  | 'plan_updated'
+  | 'plan_cancelled'
+  | 'plan_reminder'
+  | 'plan_message'
   | 'report_created';
 
 export interface Notification {
