@@ -8,6 +8,7 @@ const mockPosts: any = jest.fn();
 const mockStatus: any = jest.fn();
 const mockPlaces: any = jest.fn();
 const mockFriendIds: any = jest.fn();
+const mockSendRequest: any = jest.fn();
 jest.mock('../../services/mapService', () => ({ getLocationsByUser: (...a: any[]) => mockPlaces(...a) }));
 jest.mock('expo-router', () => ({ useFocusEffect: (cb: any) => require('react').useEffect(cb, [cb]) }));
 jest.mock('../../services/profileService', () => ({
@@ -16,7 +17,7 @@ jest.mock('../../services/profileService', () => ({
   checkFriendshipStatus: (...a: any[]) => mockStatus(...a),
   updateUserProfile: jest.fn(),
   updateProfilePhoto: jest.fn(),
-  sendFriendRequest: jest.fn(),
+  sendFriendRequest: (...a: any[]) => mockSendRequest(...a),
   acceptFriendRequest: jest.fn(),
   rejectFriendRequest: jest.fn(),
   removeFriend: jest.fn(),
@@ -100,6 +101,17 @@ describe('useProfile: carga, error y reintento', () => {
     expect(ref.current!.error).toBeNull();
     expect(ref.current!.profile).toEqual({ name: 'Ana' });
     expect(ref.current!.places).toEqual([]);
+  });
+
+  it('si ya había una solicitud entre los dos, lo dice y muestra cómo contestarla', async () => {
+    mockProfile.mockResolvedValue({ name: 'Ana' });
+    const { ref, done } = mount();
+    await done;
+    mockSendRequest.mockRejectedValueOnce({ code: '23505' });
+    mockStatus.mockResolvedValue({ isFriend: false, isPending: false, isRequested: true });
+    await act(async () => ref.current!.sendRequest());
+    expect(ref.current!.friendStatus.isRequested).toBe(true);
+    expect(alertSpy).toHaveBeenCalledWith('Solicitud pendiente', 'Ya hay una solicitud entre ustedes.');
   });
 
   it('cuenta amigos solo en el perfil propio', async () => {

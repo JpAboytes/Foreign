@@ -133,6 +133,16 @@ export function useProfile(userId: string, currentUserId: string | null) {
       setFriendStatus(prev => ({ ...prev, isPending: true }));
       Alert.alert('Solicitud enviada', 'Se ha enviado una solicitud de amistad');
     } catch (error) {
+      if ((error as { code?: string })?.code === '23505') {
+        // La otra persona pudo mandarla con este perfil abierto: los botones cambian a los que tocan.
+        const status = await checkFriendshipStatus(currentUserId, userId).catch(() => null);
+        if (status) setFriendStatus(status);
+        Alert.alert(
+          status?.isFriend ? 'Ya son amigos' : 'Solicitud pendiente',
+          status?.isFriend ? 'Ya estaban conectados.' : 'Ya hay una solicitud entre ustedes.'
+        );
+        return;
+      }
       logError('Error enviando solicitud', error);
       Alert.alert('Error', 'No se pudo enviar la solicitud de amistad');
     }

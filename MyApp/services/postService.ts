@@ -1,4 +1,5 @@
 import { supabase } from './supabase/client';
+import { removePostImages } from './postImageCleanup';
 import { uploadImageToSupabase } from './imageService';
 import { track } from './analyticsService';
 import { assertCleanContent, mapServerContentError } from '../utils/contentFilter';
@@ -166,9 +167,15 @@ export const createPost = async (postData: PostInput, imageUri: string): Promise
 
 // Eliminar una publicación (RLS: solo el autor o un admin)
 export const deletePost = async (postId: string): Promise<void> => {
-  const { error } = await supabase.from('posts').delete().eq('id', postId);
+  const { data, error } = await supabase
+    .from('posts')
+    .delete()
+    .eq('id', postId)
+    .select('user_id, image_url')
+    .maybeSingle();
   if (error) {
     logError("Error deleting post", error);
     throw error;
   }
+  if (data) await removePostImages(data.user_id, [data.image_url]);
 };
