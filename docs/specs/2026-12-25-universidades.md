@@ -140,7 +140,7 @@ En revisión no lleva fila: basta la píldora «En revisión · Solo tú lo ves�
 | Estado | Texto |
 |---|---|
 | Falta un dato en la solicitud | «Escribe el nombre de tu universidad.», «Escribe tu campus.», «Escribe la ciudad.», «Elige el estado.», «Escribe tu correo o marca la opción de abajo.» |
-| Dominio ya aprobado al solicitar | Aviso «Tu universidad ya está en Foreign» / «Con ese correo puedes verificarte ahora.» / Cancelar, Verificar |
+| Dominio ya aprobado y el campus ya existe, al solicitar | Aviso «Tu universidad ya está en Foreign» / «Con ese correo puedes verificarte ahora.» / Cancelar, Verificar |
 | Correo personal en Verifica tu correo | «Ese correo es personal. Usa el que te dio tu universidad.» |
 | Tope diario de códigos | «Hoy ya no podemos mandar más códigos. Inténtalo mañana.» |
 | Contenido no permitido | El mensaje que ya usa el filtro de la app |
@@ -149,6 +149,8 @@ En revisión no lleva fila: basta la píldora «En revisión · Solo tú lo ves�
 | Error al cargar Tu solicitud | «No pudimos cargar tu solicitud.» / Reintentar |
 | Verificado y lejos de vencer | «Vence el 25 de diciembre de 2027», sin «Renovar mi correo» |
 | Correo verificado al renovar | Aviso «Correo renovado» / «Tu insignia de CETYS dura otros 12 meses.» |
+| Activar o unir sin un campus que alguien pidió | El aviso de confirmar agrega: «1 persona se quedará sin campus y tendrá que elegirlo.» |
+| Universidad activada, pero quedaste sin campus | Notificación «Tu universidad ya está en Foreign. Elige tu campus.», que abre Editar perfil |
 | Coordenadas mal escritas | «Pega la latitud y la longitud, como 31.8650, -116.6210.» |
 | Dominio de otra universidad | «Ese dominio ya es de UABC.» |
 | Otra persona ya resolvió la solicitud | Aviso «Esta solicitud ya se resolvió» / Entendido, y se recarga la lista |
@@ -160,6 +162,8 @@ En revisión no lleva fila: basta la píldora «En revisión · Solo tú lo ves�
 - Los avisos usan `Alert` de `utils/alerts`, con títulos y botones de una o dos palabras para que quepan en un renglón. Los errores de un campo van junto al campo, no en un aviso.
 - El correo confirmado de la cuenta sale ya escrito si su dominio no es personal, y el botón dice «Mandar solicitud» en vez de «Enviar código».
 - Si alguien pide un campus que falta en una universidad ya registrada, la solicitud se resuelve con Unir → Crear otro campus, que pide nombre, ciudad, estado y ubicación.
+- Un dominio ya aprobado no bloquea la solicitud: si el campus pedido falta, sigue su curso. Solo si el campus ya existe se ofrece verificar el correo.
+- Renovar antes de que venza siempre pide código, aunque el correo ya esté confirmado en la cuenta.
 - «Hace 2 días» se pinta de rosa a las 48 horas. Las solicitudes van de la más antigua a la más nueva.
 - Rechazar propone un texto según el motivo y se puede editar; es lo que lee la persona.
 - Vencido, Raites muestra solo los raites propios y los lugares aceptados. No hay pestañas, buscador ni «Publicar raite».
@@ -181,6 +185,8 @@ En revisión no lleva fila: basta la píldora «En revisión · Solo tú lo ves�
 - **Android:** atrás cierra primero la hoja o el aviso; en la solicitud con datos, pide confirmar.
 - **iOS:** el gesto de regresar pide la misma confirmación.
 - **En las dos:** el teclado no tapa el campo activo ni el botón final. Estado se elige con el buscador que ya usa «¿De qué estado eres?».
+
+**Datos:** el contrato de las funciones está en el [PR 168](https://github.com/JpAboytes/Foreign/pull/168).
 
 ## Reparto y orden
 
