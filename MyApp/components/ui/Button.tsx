@@ -8,6 +8,8 @@ import AppText from './AppText';
 const VARIANTS = {
   primary: { backgroundColor: colors.primary, color: colors.onLight },
   secondary: { backgroundColor: colors.surfaceRaised, color: colors.text },
+  /** Flotando sobre fotos o tarjetas que ya tienen botones morados. */
+  light: { backgroundColor: colors.text, color: colors.onLight },
   /** Sobre el papel claro de una postal. */
   dark: { backgroundColor: colors.background, color: colors.text },
   /** Para lo que no se puede deshacer. */

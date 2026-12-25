@@ -144,6 +144,20 @@ describe('getRouteForPushData', () => {
       getRouteForPushData({ type: 'forum_answer_like', content_id: 'a1', related_content_id: 'q1' })
     ).toEqual({ pathname: '/extra/questionDetail', params: { questionId: 'q1', scrollToAnswerId: 'a1' } });
   });
+  it.each(['raite_seat_requested', 'raite_seat_accepted', 'raite_seat_rejected', 'raite_seat_cancelled', 'raite_trip_cancelled'])(
+    '%s abre el detalle del raite',
+    (type) => {
+      expect(getRouteForPushData({ type, content_id: 't1' })).toEqual({
+        pathname: '/extra/raiteDetail',
+        params: { raiteId: 't1' },
+      });
+    }
+  );
+  it('raite_request sigue abriendo el mapa', () => {
+    expect(getRouteForPushData({ type: 'raite_request', content_id: 'x', from_user_id: 'u2' })?.pathname).toBe(
+      '/(drawer)/(tabs)/map'
+    );
+  });
   it('report_created lleva a la cola de moderación de admin', () => {
     expect(getRouteForPushData({ type: 'report_created', content_id: 'r1', from_user_id: 'u9' })).toEqual({
       pathname: '/(drawer)/(adminTabs)/reports',

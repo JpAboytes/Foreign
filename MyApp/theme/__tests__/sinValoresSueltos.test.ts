@@ -23,6 +23,7 @@ const REDESIGNED = [
   'components/notifications',
   'components/suggestions',
   'components/common/Avatar.tsx',
+  'components/roomies',
   'components/common/EmptyState.tsx',
   'components/common/ErrorState.tsx',
   'components/common/FullScreenModal.tsx',
@@ -35,6 +36,11 @@ const REDESIGNED = [
   'app/(drawer)/settings/index.tsx',
   'app/(drawer)/(tabs)/_layout.tsx',
   'app/(drawer)/(tabs)/feed.tsx',
+  'components/raites',
+  'app/extra/raites.tsx',
+  'app/extra/raiteDetail.tsx',
+  'app/extra/publishRaite.tsx',
+  'app/extra/verifyUniversity.tsx',
   'app/(drawer)/(tabs)/forum.tsx',
   'app/(drawer)/(tabs)/mentor.tsx',
   'app/+not-found.tsx',
@@ -55,6 +61,11 @@ const REDESIGNED = [
   'app/extra/questionDetail.tsx',
   'app/extra/receivedChats.tsx',
   'app/extra/suggestions.tsx',
+  'app/extra/roomies.tsx',
+  'app/extra/roomieDetail.tsx',
+  'app/extra/publishRoomie.tsx',
+  'app/extra/myRoomies.tsx',
+  'app/extra/roomieHabits.tsx',
 ];
 
 const LOOSE_VALUES = [

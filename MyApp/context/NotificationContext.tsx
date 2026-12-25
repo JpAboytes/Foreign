@@ -181,8 +181,13 @@ export const NotificationProvider: React.FC<{children: React.ReactNode}> = ({ ch
   // Marcar una notificación específica como leída
   const markAsRead = async (notificationId: string) => {
     try {
-      await markNotificationRead(notificationId);
-      setAllNotifications(prev => prev.map(n => (n.id === notificationId ? { ...n, read: true } : n)));
+      // La lista agrupa por tipo y contenido: abrir el grupo lee todos sus avisos.
+      const opened = allNotifications.find(n => n.id === notificationId);
+      const ids = allNotifications
+        .filter(n => !n.read && n.type === opened?.type && n.contentId === opened?.contentId)
+        .map(n => n.id);
+      await Promise.all(ids.map(markNotificationRead));
+      setAllNotifications(prev => prev.map(n => (ids.includes(n.id) ? { ...n, read: true } : n)));
     } catch (error) {
       logError('Error al marcar notificación como leída', error);
     }

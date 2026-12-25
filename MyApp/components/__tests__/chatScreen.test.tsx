@@ -5,9 +5,10 @@ import TestRenderer, { act } from 'react-test-renderer';
 
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
+const mockParams: { friendId: string; friendName: string; draft?: string } = { friendId: 'diego', friendName: 'Diego' };
 jest.mock('expo-router', () => ({
   useRouter: () => ({ back: jest.fn() }),
-  useLocalSearchParams: () => ({ friendId: 'diego', friendName: 'Diego' }),
+  useLocalSearchParams: () => mockParams,
 }));
 jest.mock('../../hooks/useAuth', () => ({ useAuth: () => [{ user: { id: 'yo' }, isLoading: false }] }));
 jest.mock('../../hooks/useBlockedIds', () => ({ useBlockedIds: () => ({ blockedIds: [], addBlocked: jest.fn() }) }));
@@ -88,5 +89,17 @@ describe('pantalla de chat', () => {
     await act(async () => button('chat-send').props.onPress());
     expect(tree.root.findAllByProps({ testID: 'chat-input' })[0]!.props.value).toBe('Hola');
     expect(alert).toHaveBeenCalledWith('No se pudo enviar', expect.any(String));
+  });
+
+  it('un borrador queda escrito, pero no se envía solo', async () => {
+    mockParams.draft = 'Hola, vi tu publicación en Otay. ¿Sigue disponible?';
+    let draftTree!: TestRenderer.ReactTestRenderer;
+    await act(async () => {
+      draftTree = TestRenderer.create(<ChatScreen />);
+    });
+    expect(draftTree.root.findAllByProps({ testID: 'chat-input' })[0]!.props.value).toBe(mockParams.draft);
+    expect(mockSend).not.toHaveBeenCalled();
+    act(() => draftTree.unmount());
+    delete mockParams.draft;
   });
 });

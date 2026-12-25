@@ -21,6 +21,19 @@ describe('notificationText', () => {
     expect(notificationText({ type: 'message', userName: 'Ana', unreadCount: 4 }).action).toBe('te ha enviado 4 mensajes');
   });
 
+  it('usa el texto de la base en los raites y cuenta a quienes pidieron lugar', () => {
+    const contentText = 'Ana pidió un lugar en tu raite a Hermosillo';
+    const type = 'raite_seat_requested';
+    expect(notificationText({ type, contentText, senders: [{ name: 'Ana' }] })).toEqual({ action: contentText });
+    expect(notificationText({ type, contentText, senders: [{ name: 'Ana' }, { name: 'Luis' }] })).toEqual({
+      name: 'Ana',
+      action: 'y 1 más pidieron lugar en tu raite',
+    });
+    expect(notificationText({ type: 'raite_trip_cancelled', contentText: 'Se canceló el raite' })).toEqual({
+      action: 'Se canceló el raite',
+    });
+  });
+
   it('no nombra a nadie en reportes ni en tipos desconocidos', () => {
     expect(notificationText({ type: 'report_created', fromUserName: 'Ana' })).toEqual({ action: 'Nuevo reporte por revisar' });
     expect(notificationText({ type: 'otra_cosa', fromUserName: 'Ana' })).toEqual({ action: 'Nueva notificación' });

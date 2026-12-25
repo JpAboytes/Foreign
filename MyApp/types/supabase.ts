@@ -333,26 +333,60 @@ export type Database = {
           },
         ]
       }
+      forum_categories: {
+        Row: {
+          icon: string
+          is_active: boolean
+          name: string
+          position: number
+          slug: string
+        }
+        Insert: {
+          icon: string
+          is_active?: boolean
+          name: string
+          position?: number
+          slug: string
+        }
+        Update: {
+          icon?: string
+          is_active?: boolean
+          name?: string
+          position?: number
+          slug?: string
+        }
+        Relationships: []
+      }
       forum_questions: {
         Row: {
+          category: string
           created_at: string
           id: string
           title: string
           user_id: string
         }
         Insert: {
+          category?: string
           created_at?: string
           id?: string
           title: string
           user_id: string
         }
         Update: {
+          category?: string
           created_at?: string
           id?: string
           title?: string
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "forum_questions_category_fkey"
+            columns: ["category"]
+            isOneToOne: false
+            referencedRelation: "forum_categories"
+            referencedColumns: ["slug"]
+          },
           {
             foreignKeyName: "forum_questions_user_id_fkey"
             columns: ["user_id"]
@@ -678,6 +712,159 @@ export type Database = {
           {
             foreignKeyName: "notifications_user_id_fkey"
             columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      plan_attendees: {
+        Row: {
+          chat_notified: boolean
+          joined_at: string
+          last_read_at: string
+          plan_id: string
+          status: string
+          user_id: string
+        }
+        Insert: {
+          chat_notified?: boolean
+          joined_at?: string
+          last_read_at?: string
+          plan_id: string
+          status?: string
+          user_id: string
+        }
+        Update: {
+          chat_notified?: boolean
+          joined_at?: string
+          last_read_at?: string
+          plan_id?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "plan_attendees_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "plans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "plan_attendees_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      plan_messages: {
+        Row: {
+          created_at: string
+          id: string
+          plan_id: string
+          sender_id: string
+          text: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          plan_id: string
+          sender_id?: string
+          text: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          plan_id?: string
+          sender_id?: string
+          text?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "plan_messages_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "plans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "plan_messages_sender_id_fkey"
+            columns: ["sender_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      plans: {
+        Row: {
+          attendee_count: number
+          campus_id: string | null
+          capacity: number
+          category: string
+          created_at: string
+          details: string
+          id: string
+          organizer_id: string
+          place: string
+          reminded_at: string | null
+          starts_at: string
+          starts_tz: string
+          status: string
+          time_set_at: string
+          title: string
+          visibility: string
+        }
+        Insert: {
+          attendee_count?: number
+          campus_id?: string | null
+          capacity: number
+          category: string
+          created_at?: string
+          details?: string
+          id?: string
+          organizer_id: string
+          place: string
+          reminded_at?: string | null
+          starts_at: string
+          starts_tz: string
+          status?: string
+          time_set_at?: string
+          title: string
+          visibility?: string
+        }
+        Update: {
+          attendee_count?: number
+          campus_id?: string | null
+          capacity?: number
+          category?: string
+          created_at?: string
+          details?: string
+          id?: string
+          organizer_id?: string
+          place?: string
+          reminded_at?: string | null
+          starts_at?: string
+          starts_tz?: string
+          status?: string
+          time_set_at?: string
+          title?: string
+          visibility?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "plans_campus_id_fkey"
+            columns: ["campus_id"]
+            isOneToOne: false
+            referencedRelation: "campuses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "plans_organizer_id_fkey"
+            columns: ["organizer_id"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -1199,11 +1386,45 @@ export type Database = {
         Args: { p_hidden: boolean; p_listing_id: string }
         Returns: undefined
       }
+      cancel_plan: { Args: { p_plan_id: string }; Returns: Json }
       cancel_raite: { Args: { p_raite_id: string }; Returns: Json }
       cancel_raite_seat: { Args: { p_raite_id: string }; Returns: Json }
       confirm_university_verification: { Args: { p_code: string }; Returns: Json }
       delete_my_account: { Args: never; Returns: undefined }
       is_admin: { Args: never; Returns: boolean }
+      join_plan: {
+        Args: { p_accept_blocked?: boolean; p_plan_id: string }
+        Returns: Json
+      }
+      leave_plan: { Args: { p_plan_id: string }; Returns: Json }
+      mark_plan_chat_read: { Args: { p_plan_id: string }; Returns: undefined }
+      my_plan_chats: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          category: string
+          last_at: string
+          last_sender_id: string
+          last_sender_name: string
+          last_text: string
+          plan_id: string
+          starts_at: string
+          title: string
+          unread: number
+        }[]
+      }
+      publish_plan: {
+        Args: {
+          p_capacity: number
+          p_category: string
+          p_details?: string
+          p_place: string
+          p_starts_at: string
+          p_starts_tz: string
+          p_title: string
+          p_visibility?: string
+        }
+        Returns: Json
+      }
       publish_raite: {
         Args: {
           p_departs_at: string
@@ -1213,6 +1434,10 @@ export type Database = {
           p_origin: string
           p_seats: number
         }
+        Returns: Json
+      }
+      remove_attendee: {
+        Args: { p_plan_id: string; p_user_id: string }
         Returns: Json
       }
       renew_housing_listing: { Args: { p_listing_id: string }; Returns: string }
@@ -1231,6 +1456,28 @@ export type Database = {
           similar_habits: string[]
         }[]
       }
+      search_forum: {
+        Args: {
+          p_after_created_at?: string
+          p_after_id?: string
+          p_after_rank?: number
+          p_category?: string
+          p_limit?: number
+          p_query?: string
+        }
+        Returns: {
+          answer_count: number
+          answer_excerpt: string
+          author_id: string
+          author_name: string
+          author_photo_url: string
+          category: string
+          created_at: string
+          id: string
+          match_rank: number
+          title: string
+        }[]
+      }
       suggest_people: {
         Args: { p_limit?: number }
         Returns: {
@@ -1244,6 +1491,20 @@ export type Database = {
           shared_interests: string[]
           university: string
         }[]
+      }
+      update_plan: {
+        Args: {
+          p_capacity: number
+          p_category: string
+          p_details?: string
+          p_place: string
+          p_plan_id: string
+          p_starts_at: string
+          p_starts_tz: string
+          p_title: string
+          p_visibility: string
+        }
+        Returns: Json
       }
     }
     Enums: {

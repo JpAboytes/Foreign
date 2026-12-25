@@ -6,18 +6,24 @@ import MaxWidthContainer from '../../../components/MaxWidthContainer';
 import ErrorState from '../../../components/common/ErrorState';
 import InviteCard from '../../../components/feed/InviteCard';
 import PostcardStack from '../../../components/feed/PostcardStack';
+import RaiteCard from '../../../components/raites/RaiteCard';
 import SuggestionRow from '../../../components/suggestions/SuggestionRow';
 import CardListSkeleton from '../../../components/ui/CardListSkeleton';
 import RouteStop from '../../../components/ui/RouteStop';
 import TextLink from '../../../components/ui/TextLink';
+import { useHometownRaite } from '../../../hooks/useHometownRaite';
 import { usePosts } from '../../../hooks/usePosts';
 import { useSuggestions } from '../../../hooks/useSuggestions';
 import type { Post } from '../../../services/postService';
+import type { RaiteTrip } from '../../../services/raiteTripService';
 import { colors, spacing } from '../../../theme';
+import { raitesEnabled } from '../../../utils/features';
 import { DayOfPosts, groupByDay, suggestionTitle } from '../../../utils/itinerary';
+import { formatOrigin } from '../../../utils/profileOptions';
 
 type Stop =
   | { kind: 'day'; key: string; title: string; day: DayOfPosts }
+  | { kind: 'raite'; key: string; title: string; trip: RaiteTrip }
   | { kind: 'empty' | 'suggestion' | 'profile'; key: string; title: string };
 
 export default function FeedScreen() {
@@ -26,6 +32,12 @@ export default function FeedScreen() {
   const { posts, refreshing, loading, error, fetchPosts, reload, refreshPosts } = usePosts(userProfile);
   const { suggestions, requests, refresh: refreshSuggestions, add } = useSuggestions();
   const suggestion = suggestions[0];
+  // null si no hay raite, si falta verificar el correo o si raites está apagado.
+  const hometownRaite = useHometownRaite(
+    user?.is_anonymous ? null : user?.id,
+    formatOrigin(userProfile ?? {}),
+    raitesEnabled()
+  );
   const needsCampus = !!userProfile && !userProfile.campusId;
   const needsState = !!userProfile && !userProfile.originState;
 
@@ -45,11 +57,12 @@ export default function FeedScreen() {
     const [latest, ...older] = groupByDay(posts).map((day): Stop => ({ kind: 'day', key: day.key, title: day.title, day }));
     return [
       latest ?? { kind: 'empty', key: 'empty', title: 'Todavía no hay postales' },
+      ...(hometownRaite ? [{ kind: 'raite', key: 'raite', title: 'Hay raite a tu tierra', trip: hometownRaite } as const] : []),
       ...(suggestion ? [{ kind: 'suggestion', key: 'suggestion', title: suggestionTitle(suggestion) } as const] : []),
       ...(needsCampus || needsState ? [{ kind: 'profile', key: 'profile', title: 'Completa tu ruta' } as const] : []),
       ...older,
     ];
-  }, [posts, suggestion, needsCampus, needsState]);
+  }, [posts, hometownRaite, suggestion, needsCampus, needsState]);
 
   const openPost = (post: Post, reply: boolean) =>
     router.push({ pathname: '/extra/post', params: { id: post.id, ...(reply && { reply: '1' }) } });
@@ -66,6 +79,14 @@ export default function FeedScreen() {
             message="Una foto de donde andas y una línea bastan."
             actionLabel="Mandar postal"
             onPress={() => router.push('/extra/createPost')}
+          />
+        );
+      case 'raite':
+        return (
+          <RaiteCard
+            trip={stop.trip}
+            testID="home-raite-card"
+            onPress={() => router.push({ pathname: '/extra/raiteDetail', params: { raiteId: stop.trip.id } })}
           />
         );
       case 'suggestion':

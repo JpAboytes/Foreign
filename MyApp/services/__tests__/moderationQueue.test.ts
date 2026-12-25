@@ -79,6 +79,42 @@ describe('moderationService (cola de moderación)', () => {
     expect(op('messages', 'in')).toEqual(['id', ['m1']]);
   });
 
+  it('listOpenReports dice qué anuncio de vivienda es y si está oculto', async () => {
+    const report = (id: string, target_id: string) =>
+      ({ id, reporter_id: 'u1', target_type: 'housing_listing', target_id, reason: 'Otro', status: 'open', created_at: 'd' });
+    mockResults = {
+      reports: { data: [report('r1', '11111111-1111-4111-8111-11111111AAAA'), report('r2', 'no-es-un-id')], error: null },
+      housing_listings: {
+        data: [{ id: '11111111-1111-4111-8111-11111111aaaa', kind: 'room', zone: 'La Mesa', price_mxn: 3900, description: 'Aparta hoy', hidden_at: 'x' }],
+        error: null,
+      },
+    };
+    const [first, second] = await listOpenReports();
+    expect(first).toMatchObject({
+      targetSummary: 'Tengo cuarto en La Mesa, $3,900 al mes. Aparta hoy',
+      listingHidden: true,
+    });
+    expect(second.targetSummary).toBeUndefined();
+    expect(second.listingHidden).toBeUndefined();
+    expect(op('housing_listings', 'in')).toEqual(['id', ['11111111-1111-4111-8111-11111111aaaa']]);
+
+    mockResults.housing_listings = { data: null, error: { message: 'red' } };
+    await expect(listOpenReports()).rejects.toEqual({ message: 'red' });
+  });
+
+  it('listOpenReports muestra ruta y notas completas de los raites reportados', async () => {
+    const notes = `Cobro 500. ${'x'.repeat(300)}`;
+    const report = (id: string, target_id: string) =>
+      ({ id, reporter_id: 'u1', target_type: 'raite', target_id, reason: 'Otro', status: 'open', created_at: 'd' });
+    mockResults = {
+      reports: { data: [report('r1', 't1'), report('r2', 'borrado')], error: null },
+      raites: { data: [{ id: 't1', origin: 'Mexicali', destination: 'Tijuana', notes }], error: null },
+    };
+    const [first, second] = await listOpenReports();
+    expect(first.targetSummary).toBe(`Mexicali a Tijuana. Notas: ${notes}`);
+    expect(second.targetSummary).toBeUndefined();
+  });
+
   it('listOpenReports no falla si el resumen no se puede obtener', async () => {
     mockResults = {
       reports: {
