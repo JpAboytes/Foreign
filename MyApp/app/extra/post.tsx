@@ -21,7 +21,7 @@ import type { ReportTarget } from '../../services/moderationService';
 import { logError } from '../../services/monitoring';
 import { deletePost } from '../../services/postService';
 import { colors, spacing } from '../../theme';
-import { postStamp } from '../../utils/itinerary';
+import { postDay } from '../../utils/itinerary';
 import { formatOrigin } from '../../utils/profileOptions';
 
 /** Alto máximo de la foto, para que en tabletas no llene la pantalla. */
@@ -136,8 +136,7 @@ export default function PostScreen() {
             image={post.image}
             text={post.caption}
             photoHeight={Math.min(width * 1.1, PHOTO_MAX)}
-            author={{ name: authorName, photo: post.user?.photo, detail: route }}
-            stamp={postStamp(post)}
+            author={{ name: authorName, photo: post.user?.photo, detail: [postDay(post), route].filter(Boolean).join(' · ') }}
             action={
               !own && (
                 <Button
