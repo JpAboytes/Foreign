@@ -57,6 +57,9 @@ base, quién ve cada anuncio (bloqueos, cuentas anónimas, vencidos, ocultos), p
 ningún cliente (ni un admin) inserte avisos, que likes, comentarios, foro, amistad, chat y solicitudes de raite sigan avisando
 y encolando su push, y que cada quien lea, marque y borre solo los suyos.
 
+`supabase/tests/database/foto_en_planes.test.sql` prueba `20261225000043_foto_en_planes.sql`: que la foto sea opcional y de quien
+organiza, que solo la abra quien puede ver el plan (y un admin con un reporte abierto), y cambiarla, quitarla o dejarla.
+
 `supabase/tests/database/eventos_y_planes.test.sql` prueba `20261223000035_eventos_y_planes.sql`: qué valida la base al publicar
 y editar, quién ve cada plan, su lista y su chat, cupo, expulsión, bloqueos entre asistentes y con quien organiza, avisos y
 recordatorio, cierre del chat a las 24 horas, reportes y borrado de cuenta. pgTAP corre en una sola sesión, así que no cubre

@@ -1,4 +1,5 @@
 import { supabase } from './supabase/client';
+import { signPlanPhotos } from './planService';
 import { track } from './analyticsService';
 import { formatPrice, LISTING_KIND_LABELS, type ListingKind } from '../utils/housing';
 
@@ -116,6 +117,8 @@ export interface AdminReport {
   createdAt: string;
   // Resumen del contenido reportado, si es posible obtenerlo (los mensajes solo los puede leer un admin mientras el reporte siga abierto).
   targetSummary?: string;
+  /** Foto de un plan reportado: enlace temporal. */
+  targetPhoto?: { path: string; url: string };
   /** Solo en anuncios de vivienda que aún existen: si está oculto. */
   listingHidden?: boolean;
 }
@@ -142,6 +145,7 @@ const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 // Resúmenes por tipo; si una consulta falla o el contenido ya no existe, simplemente no hay resumen.
 const fetchSummaries = async (rows: { target_type: ReportTarget; target_id: string }[]) => {
   const summaries = new Map<string, string>();
+  const planPhotos = new Map<string, { path: string; url: string }>();
   await Promise.all(
     (Object.keys(SUMMARY_SOURCES) as ReportTarget[]).map(async (type) => {
       const source = SUMMARY_SOURCES[type];
@@ -170,13 +174,18 @@ const fetchSummaries = async (rows: { target_type: ReportTarget; target_id: stri
     ...new Set(rows.filter((r) => r.target_type === 'plan' && UUID.test(r.target_id)).map((r) => r.target_id)),
   ];
   if (planIds.length > 0) {
-    const { data } = await supabase.from('plans').select('id, title, place, details').in('id', planIds);
+    const { data } = await supabase.from('plans').select('id, title, place, details, photo_path').in('id', planIds);
     for (const plan of data ?? []) {
       const details = plan.details.trim();
       summaries.set(`plan:${plan.id}`, `${plan.title}, en ${plan.place}${details ? `. Detalles: ${details}` : ''}`);
     }
+    const urls = await signPlanPhotos((data ?? []).flatMap((plan) => plan.photo_path ?? []));
+    for (const { id, photo_path: path } of data ?? []) {
+      const url = path && urls.get(path);
+      if (url) planPhotos.set(id, { path, url });
+    }
   }
-  return summaries;
+  return { summaries, planPhotos };
 };
 
 // Anuncios de vivienda reportados: un admin también ve los ocultos. La descripción va completa,
@@ -219,7 +228,7 @@ export const listOpenReports = async (limit = 100): Promise<AdminReport[]> => {
   if (rows.length === 0) return [];
 
   const reporterIds = [...new Set(rows.map((r) => r.reporter_id as string))];
-  const [summaries, listings, reporters] = await Promise.all([
+  const [{ summaries, planPhotos }, listings, reporters] = await Promise.all([
     fetchSummaries(rows),
     fetchReportedListings(rows),
     supabase.from('profiles').select('id, name').in('id', reporterIds),
@@ -238,6 +247,7 @@ export const listOpenReports = async (limit = 100): Promise<AdminReport[]> => {
       status: r.status,
       createdAt: r.created_at,
       targetSummary: listing?.summary ?? summaries.get(`${r.target_type}:${r.target_id}`),
+      targetPhoto: r.target_type === 'plan' ? planPhotos.get(r.target_id) : undefined,
       listingHidden: listing?.hidden,
     };
   });

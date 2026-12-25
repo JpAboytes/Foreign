@@ -74,11 +74,13 @@ export const uploadImageToSupabase = async (
   }
 };
 
+export type PrivateBucket = 'housing-photos' | 'plan-photos';
+
 // Subir imagen a un bucket privado. No hay URL pública: se piden enlaces temporales por ruta.
 // Va sin upsert porque el bucket no permite reemplazar archivos; el path debe ser único.
 export const uploadPrivateImage = async (
   uri: string,
-  bucket: 'housing-photos',
+  bucket: PrivateBucket,
   path: string,
   processOptions: { width?: number; quality?: number } = {}
 ): Promise<void> => {

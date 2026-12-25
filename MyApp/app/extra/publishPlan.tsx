@@ -37,7 +37,7 @@ function PublishPlanScreen() {
         <PlanForm
           hasCampus={hasCampus}
           guard={guard}
-          onSave={publishPlan}
+          onSave={(input) => publishPlan(user?.id ?? '', input)}
           onSaved={(id) =>
             router.replace({ pathname: '/extra/planDetail', params: { planId: id, published: '1' } })
           }
@@ -73,7 +73,7 @@ function PublishPlanScreen() {
     );
   }
   const save = async (input: PlanInput) => {
-    await updatePlan(plan.id, input);
+    await updatePlan(plan.organizer.id, plan, input);
     return plan.id;
   };
   return (

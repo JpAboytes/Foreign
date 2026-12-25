@@ -809,6 +809,7 @@ export type Database = {
           details: string
           id: string
           organizer_id: string
+          photo_path: string | null
           place: string
           reminded_at: string | null
           starts_at: string
@@ -827,6 +828,7 @@ export type Database = {
           details?: string
           id?: string
           organizer_id: string
+          photo_path?: string | null
           place: string
           reminded_at?: string | null
           starts_at: string
@@ -845,6 +847,7 @@ export type Database = {
           details?: string
           id?: string
           organizer_id?: string
+          photo_path?: string | null
           place?: string
           reminded_at?: string | null
           starts_at?: string
@@ -1417,6 +1420,7 @@ export type Database = {
           p_capacity: number
           p_category: string
           p_details?: string
+          p_photo_path?: string
           p_place: string
           p_starts_at: string
           p_starts_tz: string
@@ -1497,6 +1501,7 @@ export type Database = {
           p_capacity: number
           p_category: string
           p_details?: string
+          p_photo_path?: string
           p_place: string
           p_plan_id: string
           p_starts_at: string

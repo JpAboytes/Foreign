@@ -5,6 +5,7 @@ import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAnnouncement } from '../../hooks/useAnnouncement';
 import { logError } from '../../services/monitoring';
+import { PhotoUploadError } from '../../services/privatePhotoService';
 import { PlanError, type Plan, type PlanCategory, type PlanInput, type PlanVisibility } from '../../services/planService';
 import { colors, spacing } from '../../theme';
 import { planDayLabel, planDays, suggestedStart, zonedParts } from '../../utils/planDates';
@@ -19,6 +20,7 @@ import ChoiceGroup from '../ui/ChoiceGroup';
 import Field from '../ui/Field';
 import IconButton from '../ui/IconButton';
 import SelectField from '../ui/SelectField';
+import PlanPhotoField, { type PlanFormPhoto } from './PlanPhotoField';
 
 const MIN_CAPACITY = 2;
 const MAX_CAPACITY = 30;
@@ -27,7 +29,7 @@ const VISIBILITIES = [
   { value: 'friends', label: 'Solo mis amigos' },
 ] as const;
 
-type Errors = Partial<Record<'title' | 'category' | 'place' | 'start' | 'capacity' | 'visibility' | 'form', string>>;
+type Errors = Partial<Record<'title' | 'category' | 'place' | 'start' | 'capacity' | 'visibility' | 'photo' | 'form', string>>;
 
 /** En qué campo se muestra cada rechazo del servidor; los demás van junto al botón. */
 const ERROR_FIELDS: Partial<Record<PlanError['status'], keyof Errors>> = {
@@ -37,6 +39,7 @@ const ERROR_FIELDS: Partial<Record<PlanError['status'], keyof Errors>> = {
   too_far: 'start',
   capacity_too_low: 'capacity',
   campus_required: 'visibility',
+  invalid_photo: 'photo',
 };
 
 type Props = {
@@ -66,6 +69,7 @@ export default function PlanForm({ plan, hasCampus, onSave, onSaved, guard = sav
     capacity: plan?.capacity ?? 8,
     visibility: (plan?.visibility ?? null) as PlanVisibility | null,
     details: plan?.details ?? '',
+    photo: (plan?.photo ?? null) as PlanFormPhoto | null,
   }));
   const [values, setValues] = useState(initial);
   const [errors, setErrors] = useState<Errors>({});
@@ -132,6 +136,11 @@ export default function PlanForm({ plan, hasCampus, onSave, onSaved, guard = sav
   }, [savedId]);
 
   const showError = (error: unknown) => {
+    if (error instanceof PhotoUploadError) {
+      const problem = 'No se subió la foto. Inténtalo otra vez o quítala.';
+      setErrors({ photo: problem, form: problem });
+      return;
+    }
     if (!isExpectedPlanError(error)) logError('Error guardando el plan', error);
     const field = error instanceof PlanError ? ERROR_FIELDS[error.status] : undefined;
     setErrors({ [field ?? 'form']: planErrorMessage(error) });
@@ -183,6 +192,7 @@ export default function PlanForm({ plan, hasCampus, onSave, onSaved, guard = sav
       capacity: values.capacity,
       visibility,
       details: values.details.trim(),
+      photo: values.photo && ('path' in values.photo ? { path: values.photo.path } : { uri: values.photo.uri }),
     };
     submitting.current = true;
     setSaving(true);
@@ -218,6 +228,10 @@ export default function PlanForm({ plan, hasCampus, onSave, onSaved, guard = sav
             maxLength={80}
             testID="plan-form-title"
           />
+          <View style={styles.group}>
+            <PlanPhotoField photo={values.photo} onChange={(value) => change('photo', value, 'photo')} />
+            <Problem text={errors.photo} />
+          </View>
           <View style={styles.group}>
             <ChoiceGroup
               label="Categoría"

@@ -54,7 +54,7 @@ const fetchMessages = async (planId: string, limit: number): Promise<PlanMessage
 
 // El plan se vuelve a leer con cada mensaje: así se sabe si todavía voy, si cambió la hora o si se canceló.
 const fetchPlanChat = async (planId: string, userId: string, limit: number): Promise<PlanChat> => {
-  const [plan, messages] = await Promise.all([getPlan(planId, userId), fetchMessages(planId, limit)]);
+  const [plan, messages] = await Promise.all([getPlan(planId, userId, { withPhoto: false }), fetchMessages(planId, limit)]);
   // Un admin puede leer mensajes reportados de un plan al que no va: eso se ve en Reportes, no aquí.
   return { plan, messages: plan?.myStatus === 'going' ? messages : [] };
 };

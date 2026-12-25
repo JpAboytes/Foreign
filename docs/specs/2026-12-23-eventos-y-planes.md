@@ -146,6 +146,21 @@ El backend de planes espera al de comunidad, que crea los campus. Con los demás
 - **Legal:** los términos ya cubren encuentros entre personas, pero falta su revisión legal y definir la edad mínima de la app. Lo decide Jp.
 - **iPhone:** la validación necesita la cuenta de Apple Developer.
 
+## Foto del plan
+
+La pidió Jp el 2026-12-25, después de probar la app en su Android.
+
+- Quien organiza puede agregar una foto al armar o editar el plan. Es opcional: sin ella sale la ilustración de la categoría.
+- Se ve en la tarjeta (Planes, Mis planes y «Planes de hoy») y en el detalle.
+- Se guarda en el bucket privado `plan-photos` y se abre con enlaces temporales. La ve quien puede ver el plan, y un admin solo si el plan tiene un reporte abierto; la cola de reportes la muestra.
+- Al cambiarla, quitarla, borrar el plan como admin o borrar la cuenta, se borra el archivo.
+
+Criterios:
+
+20. Un plan se puede publicar con y sin foto; al editarlo se puede cambiar o quitar, y la foto anterior deja de existir.
+21. Quien no puede ver el plan no puede abrir su foto, ni consultando la base directamente.
+22. Si la foto no se sube, el plan no se publica, no se pierde lo escrito y se puede quitar la foto y seguir.
+
 ## Diseño
 
 [Maquetas](https://claude.ai/artifact/GTQkkYmTe6Dk4XDWxRmw9E) con el estilo del [rediseño](2026-12-23-rediseno.md). Los datos son de ejemplo.
