@@ -53,8 +53,20 @@ describe('deleteMyAccount', () => {
 
   it('no borra nada si la contraseña es incorrecta', async () => {
     mockGetUser.mockResolvedValue({ data: { user: emailUser } });
-    mockSignInWithPassword.mockResolvedValue({ error: new Error('bad') });
+    mockSignInWithPassword.mockResolvedValue({
+      error: Object.assign(new Error('Invalid login credentials'), { code: 'invalid_credentials' }),
+    });
     await expect(deleteMyAccount('mal')).rejects.toThrow('Contraseña incorrecta.');
+    expect(mockInvoke).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['sin internet', new Error('Network request failed')],
+    ['con demasiados intentos', Object.assign(new Error('rate limit'), { code: 'over_request_rate_limit' })],
+  ])('%s no dice que la contraseña es incorrecta ni borra nada', async (_caso, error) => {
+    mockGetUser.mockResolvedValue({ data: { user: emailUser } });
+    mockSignInWithPassword.mockResolvedValue({ error });
+    await expect(deleteMyAccount('secreto')).rejects.toThrow('No pudimos verificar tu contraseña');
     expect(mockInvoke).not.toHaveBeenCalled();
   });
 
