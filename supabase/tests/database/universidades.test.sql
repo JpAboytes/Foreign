@@ -3,7 +3,7 @@
 --   2 = igual, pero confirmada sin que saliera un correo; 3 = entra con Google; 6 = admin.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(128);
+select plan(130);
 
 create function public.__uid(l text) returns uuid language sql immutable as
   $$select (repeat(l, 8) || '-0000-4000-8000-000000000044')::uuid$$;
@@ -267,10 +267,27 @@ select is(public.__verif('b') || ' ' || coalesce(public.__insignia('6', 'b'), 's
 select public.__as('b');
 select is((select count(*)::int from public.raites), 0, 'y los raites');
 
+-- Una verificación más nueva con otro correo no se cambia al solicitar
+reset role;
+delete from public.university_requests where user_id = public.__uid('1');
+update public.university_verifications set university = 'CETYS', email = 'uno@cetys.edu.mx', verified_at = now() where user_id = public.__uid('1');
+insert into public.university_domains (domain, university) values ('upc.test', 'UP Colima');
+set local role authenticated;
+select is(public.__solicita('1', 'UP Colima', 'Colima', 'cuenta1@upc.test') || ' ' || public.__insignia('6', '1'), 'campus_exists CETYS',
+  'solicitar no cambia una verificación más nueva');
+select public.__as('6');
+delete from public.university_domains where domain = 'upc.test';
+
 -- Volver a aprobar el dominio con otra universidad
 select is(public.__solicita('b', 'Uni Corregida', 'Centro', 'beto@upc.test'), 'in_review', 'B vuelve a pedirla con el correo que ya probó');
+reset role;
+update public.university_verifications set expiry_reminders = 1 where user_id = public.__uid('b');
+set local role authenticated;
 select is(public.__activa('b', 'UCO', 'Uni Corregida', '[{"campus":"Centro","city":"Colima","state":"Colima","latitude":19.24,"longitude":-103.72}]')
   || ' ' || public.__verif('b') || ' ' || public.__insignia('6', 'b'), 'ok verified UCO', 'y queda verificada con la nueva');
+reset role;
+select is((select expiry_reminders::int from public.university_verifications where user_id = public.__uid('b')), 1, 'sin repetir avisos de vencimiento');
+set local role authenticated;
 
 -- Rechazar
 select is(public.__solicita('f', 'Uni Falsa', 'Centro', 'fer@falsa.test') || ' ' || public.__pide('f', 'fer@falsa.test') || ' ' || public.__confirma('f'),

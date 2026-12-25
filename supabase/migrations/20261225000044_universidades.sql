@@ -329,8 +329,13 @@ begin
   -- Se pide antes de mirar el dominio: si un admin lo está activando ahora mismo, se espera a que termine.
   if v_email is not null then
     perform private.lock_university_domain(split_part(v_email, '@', 2));
-    -- Dominio ya aprobado y correo probado con la cuenta: queda verificada aunque además pida un campus.
-    if private.account_email_proof(v_uid, v_email) is not null then perform public.verify_with_account_email(); end if;
+    -- Dominio ya aprobado y correo probado con la cuenta: queda verificada aunque además pida un campus. Si tiene una
+    -- verificación vigente más nueva con otro correo, se queda esa.
+    v_proof := private.account_email_proof(v_uid, v_email);
+    if v_proof is not null and not exists (select 1 from public.university_verifications
+        where user_id = v_uid and email <> v_email and verified_at >= v_proof and private.current_university(v_uid) is not null) then
+      perform public.verify_with_account_email();
+    end if;
   end if;
 
   -- Si el campus ya está pero el dominio no, la solicitud sirve para sumar ese dominio.
@@ -665,7 +670,7 @@ begin
      and not exists (select 1 from public.university_verifications o where o.email = r.email and o.user_id <> r.user_id)
   on conflict (user_id) do update
     set university = excluded.university, email = excluded.email, verified_at = greatest(v.verified_at, excluded.verified_at),
-        expiry_reminders = 0
+        expiry_reminders = case when v.verified_at < excluded.verified_at then 0 else v.expiry_reminders end
     -- El mismo correo sí se actualiza: su verificación pudo quedar con la universidad de antes de retirar el dominio.
     where v.verified_at < excluded.verified_at or v.email = excluded.email;
 
