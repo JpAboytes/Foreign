@@ -8,6 +8,7 @@ const mockRefresh: any = jest.fn();
 const mockUser: { current: any } = { current: null };
 
 const mockRouter = { back: mockBack, replace: jest.fn(), canGoBack: () => true };
+jest.mock('react-native-reanimated', () => ({ useReducedMotion: () => true }));
 jest.mock('expo-router', () => ({ useRouter: () => mockRouter }));
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),

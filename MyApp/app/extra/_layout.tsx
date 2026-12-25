@@ -17,12 +17,11 @@ export default function ExtraLayout() {
       {/* Las pantallas con campo de texto abajo llevan su propio encabezado para que el teclado no tape el campo. */}
       <Stack.Screen name="messages" options={{ title: 'Mensajes' }} />
       <Stack.Screen name="notifications" options={{ title: 'Notificaciones' }} />
-      <Stack.Screen name="friendProfile" options={{ title: 'Perfil' }} />
+      <Stack.Screen name="friendProfile" options={{ title: 'Perfil', headerShown: false }} />
       <Stack.Screen name="suggestions" options={{ title: 'Foráneos como tú' }} />
       <Stack.Screen name="chat" options={{ title: 'Chat', headerShown: false }} />
       <Stack.Screen name="createPost" options={{ title: 'Nueva postal', headerShown: false }} />
       <Stack.Screen name="post" options={{ title: 'Postal', headerShown: false }} />
-      <Stack.Screen name="editProfile" options={{ title: 'Editar perfil' }} />
       <Stack.Screen name="completeProfile" options={{ title: 'Completa tu perfil', headerShown: false }} />
       <Stack.Screen name="questionDetail" options={{ title: 'Pregunta', headerShown: false }} />
       <Stack.Screen name="answerDetail" options={{ title: 'Respuesta', headerShown: false }} />

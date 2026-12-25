@@ -9,7 +9,7 @@ import { useUser } from '../../../context/UserContext';
 import PillTabBar from '../../../components/navigation/PillTabBar';
 import TabHeader from '../../../components/navigation/TabHeader';
 import IconButton from '../../../components/ui/IconButton';
-import { useCampusCity } from '../../../hooks/useCampusCity';
+import { useCampus } from '../../../hooks/useCampus';
 import { longDate } from '../../../utils/itinerary';
 import { useNotifications } from '../../../context/NotificationContext';
 
@@ -18,7 +18,7 @@ export default function TabLayout() {
   const navigation = useNavigation();
   const router = useRouter();
   const { userProfile } = useUser();
-  const city = useCampusCity(userProfile?.campusId);
+  const city = useCampus(userProfile?.campusId)?.city;
   // hasUnread cubre notificaciones y mensajes de chat sin leer (Realtime en NotificationContext)
   const { notifications, hasUnread: hasUnreadNotifications } = useNotifications();
   
@@ -96,6 +96,8 @@ export default function TabLayout() {
         name="map" 
         options={{
           title: 'Mapa',
+          // El mapa y la portada del perfil pasan por detrás de la barra.
+          tabBarStyle: { position: 'absolute' },
           tabBarIcon: ({ color, size, focused }) => (
             <Ionicons name={focused ? 'map' : 'map-outline'} color={color as string} size={size} />
           ),
@@ -135,6 +137,8 @@ export default function TabLayout() {
         name="profile" 
         options={{
           title: 'Perfil',
+          headerShown: false,
+          tabBarStyle: { position: 'absolute' },
           tabBarIcon: ({ color, size, focused }) => (
             <Ionicons name={focused ? 'person' : 'person-outline'} color={color as string} size={size} />
           ),
