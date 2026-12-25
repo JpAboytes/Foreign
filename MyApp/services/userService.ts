@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { supabase } from './supabase/client';
 import { assertCleanContent, mapServerContentError } from '../utils/contentFilter';
+import { removePreviousAvatars } from './avatarCleanup';
 import { canonicalInterests } from '../utils/profileOptions';
 import type { Tables, TablesUpdate } from '../types/supabase';
 
@@ -76,6 +77,8 @@ export const createOrUpdateUserProfile = async (
     logError('Error actualizando perfil de usuario', error);
     throw mapServerContentError(error);
   }
+  // Sin esperar: la foto ya quedó guardada.
+  if (update.photo_url) void removePreviousAvatars(userId, update.photo_url);
 };
 
 // Obtener perfil de usuario. isAdmin solo se puede saber del usuario autenticado

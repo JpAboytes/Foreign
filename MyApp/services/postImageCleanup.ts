@@ -2,15 +2,18 @@ import { supabase } from './supabase/client';
 
 import { logError } from './monitoring';
 
-const PUBLIC_PATH = '/storage/v1/object/public/post-images/';
-
-// Ruta dentro de post-images. null si la URL no es de una foto en la carpeta del autor: quien publica puede guardar
-// cualquier URL, y sin esto podría hacer que un admin borrara la foto de alguien más.
-const ownedPath = (url: string | null | undefined, ownerId: string): string | null => {
-  const start = url?.indexOf(PUBLIC_PATH) ?? -1;
+// Ruta de una foto dentro de su bucket público. null si la URL no es de una foto en la carpeta del autor: quien publica
+// puede guardar cualquier URL, y sin esto podría hacer que un admin borrara la foto de alguien más.
+export const ownedPath = (
+  bucket: 'avatars' | 'post-images',
+  url: string | null | undefined,
+  ownerId: string
+): string | null => {
+  const publicPath = `/storage/v1/object/public/${bucket}/`;
+  const start = url?.indexOf(publicPath) ?? -1;
   if (!url || start < 0) return null;
   try {
-    const path = decodeURIComponent(url.slice(start + PUBLIC_PATH.length).split(/[?#]/)[0]);
+    const path = decodeURIComponent(url.slice(start + publicPath.length).split(/[?#]/)[0]);
     return path.startsWith(`${ownerId}/`) ? path : null;
   } catch {
     return null;
@@ -22,7 +25,7 @@ const ownedPath = (url: string | null | undefined, ownerId: string): string | nu
  * por su URL. No lanza, porque el contenido ya se borró; el fallo solo se registra.
  */
 export const removePostImages = async (ownerId: string, urls: (string | null | undefined)[]): Promise<void> => {
-  const paths = [...new Set(urls.map((url) => ownedPath(url, ownerId)).filter((path) => path !== null))];
+  const paths = [...new Set(urls.map((url) => ownedPath('post-images', url, ownerId)).filter((path) => path !== null))];
   if (paths.length === 0) return;
   try {
     const { data, error } = await supabase.storage.from('post-images').remove(paths);
