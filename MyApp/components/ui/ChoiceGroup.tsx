@@ -9,11 +9,13 @@ type Props<T extends string | number> = {
   options: readonly { value: T; label: string }[];
   isSelected: (value: T) => boolean;
   onPress: (value: T) => void;
+  /** Dentro de una hoja o tarjeta. */
+  raised?: boolean;
   testID?: string;
 };
 
 /** Pregunta con sus opciones en píldoras; las que no caben pasan al siguiente renglón. */
-export default function ChoiceGroup<T extends string | number>({ label, options, isSelected, onPress, testID }: Props<T>) {
+export default function ChoiceGroup<T extends string | number>({ label, options, isSelected, onPress, raised, testID }: Props<T>) {
   return (
     <View style={styles.group}>
       <AppText variant="label" accessibilityRole="header">
@@ -26,6 +28,7 @@ export default function ChoiceGroup<T extends string | number>({ label, options,
             label={option.label}
             selected={isSelected(option.value)}
             onPress={() => onPress(option.value)}
+            raised={raised}
             testID={testID && `${testID}-${option.value}`}
           />
         ))}

@@ -181,6 +181,7 @@ export const getRouteForPushData = (data: PushData | null | undefined): PushRout
     // Aviso a administradores (Apple 1.2): lleva a la cola de moderación.
     return { pathname: '/(drawer)/(adminTabs)/reports' };
   }
+  if (type === 'university_request') return { pathname: '/(drawer)/(adminTabs)/universities' };
   // Solicitudes de amistad, raites aceptados/cancelados y demás: bandeja de notificaciones.
   return { pathname: '/extra/notifications' };
 };

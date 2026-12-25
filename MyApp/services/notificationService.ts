@@ -26,7 +26,8 @@ export type NotificationType =
   | 'plan_cancelled'
   | 'plan_reminder'
   | 'plan_message'
-  | 'report_created';
+  | 'report_created'
+  | 'university_request';
 
 export interface Notification {
   id: string;

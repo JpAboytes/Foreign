@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, radius, spacing } from '../../theme';
 import AppText from './AppText';
@@ -51,7 +51,7 @@ export default function Sheet({ visible, title, onClose, children, testID }: Pro
   const shown = useTurn(visible);
   return (
     <Modal visible={shown} transparent animationType="slide" onRequestClose={onClose}>
-      <View style={styles.overlay}>
+      <KeyboardAvoidingView style={styles.overlay} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Cerrar"
@@ -59,14 +59,18 @@ export default function Sheet({ visible, title, onClose, children, testID }: Pro
           style={StyleSheet.absoluteFill}
         />
         <View style={styles.sheet} testID={testID} accessibilityViewIsModal onAccessibilityEscape={onClose}>
-          <ScrollView bounces={false} contentContainerStyle={[styles.content, { paddingBottom: bottom + spacing.xl }]}>
+          <ScrollView
+            bounces={false}
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={[styles.content, { paddingBottom: bottom + spacing.xl }]}
+          >
             <AppText variant="title" accessibilityRole="header">
               {title}
             </AppText>
             {children}
           </ScrollView>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
