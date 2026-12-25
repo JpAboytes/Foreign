@@ -4,5 +4,5 @@
  */
 export const raitesEnabled = (): boolean => process.env.EXPO_PUBLIC_RAITES_ENABLED === 'true';
 
-/** Eventos y planes. Se enciende cuando los textos de privacidad estén listos. */
+/** Eventos y planes. Se enciende tras la revisión legal de los textos y la prueba en Android y iPhone. */
 export const plansEnabled = (): boolean => process.env.EXPO_PUBLIC_PLANES_ENABLED === 'true';
