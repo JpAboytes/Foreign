@@ -39,7 +39,7 @@ import {
   uploadPostImage,
   createPostRecord,
   createPost,
-  togglePostLike,
+  getPostById,
   deletePost,
 } from '../postService';
 
@@ -49,8 +49,7 @@ const row = (over: any = {}) => ({
   image_url: 'http://x/p.jpg',
   caption: 'hola',
   created_at: '2026-11-01',
-  author: { id: 'u1', name: 'Ana', photo_url: 'http://x/a.jpg', university: 'UNAM' },
-  post_likes: [{ user_id: 'u2' }, { user_id: 'u3' }],
+  author: { id: 'u1', name: 'Ana', photo_url: 'http://x/a.jpg', university: 'UNAM', origin: 'Hermosillo', origin_state: 'Sonora' },
   ...over,
 });
 
@@ -69,37 +68,43 @@ describe('postService', () => {
       mockResult = { data: [row()], error: null };
       const posts = await getPostsWithUserData();
       expect(callsOf('from')).toEqual([['posts']]);
-      expect(callsOf('select')[0][0]).toContain('post_likes(user_id)');
+      expect(callsOf('select')[0][0]).not.toContain('post_likes');
       expect(callsOf('order')).toEqual([['created_at', { ascending: false }]]);
       expect(callsOf('limit')).toEqual([[100]]);
       expect(posts).toEqual([
         {
           id: 'p1',
           image: 'http://x/p.jpg',
-          content: 'hola',
           caption: 'hola',
           createdAt: '2026-11-01',
           userId: 'u1',
-          user: { id: 'u1', name: 'Ana', image: { uri: 'http://x/a.jpg' }, university: 'UNAM' },
-          likes: { u2: true, u3: true },
-          likeCount: 2,
+          user: {
+            id: 'u1', name: 'Ana', photo: 'http://x/a.jpg', university: 'UNAM', origin: 'Hermosillo', originState: 'Sonora',
+          },
         },
       ]);
     });
 
     it('usa valores por defecto sin imagen, nombre, foto ni universidad', async () => {
       mockResult = {
-        data: [row({ image_url: null, author: { id: 'u1', name: '', photo_url: null, university: null }, post_likes: [] })],
+        data: [row({ image_url: null, author: { id: 'u1', name: '', photo_url: null, university: null, origin: null, origin_state: null } })],
         error: null,
       };
       const [p] = await getPostsWithUserData();
       expect(p.image).toBe('');
       expect(p.user?.name).toBe('Usuario sin nombre');
-      expect(p.user?.image).toBeDefined();
-      expect(p.user?.image).not.toHaveProperty('uri');
+      expect(p.user?.photo).toBeUndefined();
       expect(p.user?.university).toBeUndefined();
-      expect(p.likes).toEqual({});
-      expect(p.likeCount).toBe(0);
+    });
+
+    it('getPostById devuelve la postal, null si ya no existe y lanza si falla', async () => {
+      mockResult = { data: row(), error: null };
+      expect((await getPostById('p1'))?.id).toBe('p1');
+      expect(callsOf('eq')).toEqual([['id', 'p1']]);
+      mockResult = { data: null, error: null };
+      await expect(getPostById('p1')).resolves.toBeNull();
+      mockResult = { data: null, error: { message: 'x' } };
+      await expect(getPostById('p1')).rejects.toEqual({ message: 'x' });
     });
 
     it('getAllPosts es alias de getPostsWithUserData', () => {
@@ -192,25 +197,6 @@ describe('postService', () => {
       mockResult = { data: null, error: { message: 'x' } };
       await expect(createPost({ image: '', caption: 'c', userId: 'u1' }, 'f')).rejects.toEqual({ message: 'x' });
       expect(mockTrack).not.toHaveBeenCalled();
-    });
-
-    it('togglePostLike inserta el like cuando no estaba dado', async () => {
-      await togglePostLike('p1', 'u1', false);
-      expect(callsOf('from')).toEqual([['post_likes']]);
-      expect(callsOf('insert')).toEqual([[{ post_id: 'p1', user_id: 'u1' }]]);
-      expect(callsOf('delete')).toHaveLength(0);
-    });
-
-    it('togglePostLike borra el like cuando ya estaba dado', async () => {
-      await togglePostLike('p1', 'u1', true);
-      expect(callsOf('delete')).toHaveLength(1);
-      expect(callsOf('eq')).toEqual([['post_id', 'p1'], ['user_id', 'u1']]);
-      expect(callsOf('insert')).toHaveLength(0);
-    });
-
-    it.each([true, false])('togglePostLike lanza en error (isLiked=%s)', async (liked) => {
-      mockResult = { data: null, error: { message: 'bad' } };
-      await expect(togglePostLike('p1', 'u1', liked)).rejects.toEqual({ message: 'bad' });
     });
 
     it('deletePost borra por id', async () => {

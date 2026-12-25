@@ -1,5 +1,6 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useCallback } from 'react';
 import { Alert } from 'react-native';
+import { useFocusEffect } from 'expo-router';
 import { UserProfile } from '../services/userService';
 import { ObjectionableContentError } from '../utils/contentFilter';
 import { 
@@ -65,10 +66,12 @@ export function useProfile(
     }
   }, [userId, currentUserId, alertOnError]);
   
-  // Cargar datos iniciales
-  useEffect(() => {
-    loadProfile();
-  }, [loadProfile]);
+  // También al volver: pudo mandar o borrar una postal.
+  useFocusEffect(
+    useCallback(() => {
+      loadProfile();
+    }, [loadProfile])
+  );
   
   // Refrescar perfil
   const refreshProfile = () => {

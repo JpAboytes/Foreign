@@ -8,6 +8,9 @@ import { DrawerActions } from 'expo-router/react-navigation';
 import { useUser } from '../../../context/UserContext';
 import PillTabBar from '../../../components/navigation/PillTabBar';
 import TabHeader from '../../../components/navigation/TabHeader';
+import IconButton from '../../../components/ui/IconButton';
+import { useCampusCity } from '../../../hooks/useCampusCity';
+import { longDate } from '../../../utils/itinerary';
 import { useNotifications } from '../../../context/NotificationContext';
 
 export default function TabLayout() {
@@ -15,6 +18,7 @@ export default function TabLayout() {
   const navigation = useNavigation();
   const router = useRouter();
   const { userProfile } = useUser();
+  const city = useCampusCity(userProfile?.campusId);
   // hasUnread cubre notificaciones y mensajes de chat sin leer (Realtime en NotificationContext)
   const { notifications, hasUnread: hasUnreadNotifications } = useNotifications();
   
@@ -46,11 +50,28 @@ export default function TabLayout() {
 
   return (
     <Tabs
-      tabBar={(props) => <PillTabBar {...props} />}
+      tabBar={(props) => (
+        <PillTabBar
+          {...props}
+          action={
+            props.state.routes[props.state.index].name === 'feed' && (
+              <IconButton
+                testID="feed-create-post"
+                icon="add"
+                variant="light"
+                size={64}
+                accessibilityLabel="Crear postal"
+                onPress={() => router.push('/extra/createPost')}
+              />
+            )
+          }
+        />
+      )}
       screenOptions={({ route }) => ({
         header: ({ options }) => (
           <TabHeader
-            title={options.title ?? route.name}
+            title={route.name === 'feed' ? (city ? `Tu día en ${city}` : 'Tu día') : options.title ?? route.name}
+            subtitle={route.name === 'feed' ? longDate() : undefined}
             profile={userProfile}
             hasUnread={hasUnreadNotifications}
             onOpenMessages={() => router.push('/extra/messages')}
