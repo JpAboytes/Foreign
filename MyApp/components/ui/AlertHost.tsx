@@ -3,7 +3,9 @@ import { Keyboard, Modal, Platform, ScrollView, StyleSheet, View } from 'react-n
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { FullWindowOverlay } from 'react-native-screens';
 import { motion, spacing } from '../../theme';
-import { currentAlert, dismissAlert, pressAlertButton, subscribeToAlerts, type AlertButton, type AppAlert } from '../../utils/alerts';
+import {
+  closesOnOutsidePress, currentAlert, dismissAlert, pressAlertButton, subscribeToAlerts, type AlertButton, type AppAlert,
+} from '../../utils/alerts';
 import AppText from './AppText';
 import Button from './Button';
 import DialogCard from './DialogCard';
@@ -25,8 +27,10 @@ function AlertCard({ alert }: { alert: AppAlert }) {
   const rest = buttons.filter(({ style }) => style !== 'cancel');
   const ordered = stacked ? [...rest, ...cancels] : [...cancels, ...rest];
 
+  const dismiss = () => dismissAlert(alert);
+
   return (
-    <DialogCard onPressOutside={() => dismissAlert(alert)} testID="app-alert">
+    <DialogCard onPressOutside={closesOnOutsidePress(alert) ? dismiss : undefined} onEscape={dismiss} testID="app-alert">
       <ScrollView bounces={false} style={styles.scroll} contentContainerStyle={styles.content}>
         <View style={styles.text}>
           <AppText variant="title" accessibilityRole="header">{title}</AppText>
@@ -63,8 +67,9 @@ export default function AlertHost() {
   if (Platform.OS === 'ios') {
     if (!alert) return null;
     return (
-      <FullWindowOverlay unstable_accessibilityContainerViewIsModal>
-        <Animated.View key={alert.id} entering={FadeIn.duration(motion.fast)} style={styles.fill}>
+      // Uno nuevo por aviso, para que VoiceOver pase a él cuando salen seguidos.
+      <FullWindowOverlay key={alert.id} unstable_accessibilityContainerViewIsModal>
+        <Animated.View entering={FadeIn.duration(motion.fast)} style={styles.fill}>
           <AlertCard alert={alert} />
         </Animated.View>
       </FullWindowOverlay>

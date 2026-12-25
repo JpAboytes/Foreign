@@ -14,9 +14,12 @@ const filesIn = (dir: string): string[] =>
     return /\.tsx?$/.test(entry.name) ? [file] : [];
   });
 
+/** El `Alert` de React Native, o el `alert()` global, que también lo abre. */
+const NATIVE = /import \{[^}]*\bAlert\b[^}]*\} from 'react-native'|(?<![.\w])(window\.|global\.)?alert\(/;
+
 it('ninguna pantalla usa el aviso nativo: `Alert` sale de utils/alerts', () => {
-  const native = ['app', 'components', 'context', 'hooks', 'services', 'utils'].flatMap(filesIn).filter((file) =>
-    /import \{[^}]*\bAlert\b[^}]*\} from 'react-native'/.test(fs.readFileSync(path.join(root, file), 'utf8')),
+  const native = ['app', 'components', 'context', 'hooks', 'services', 'utils'].flatMap(filesIn).filter((file) => file !== 'utils/alerts.ts' &&
+    NATIVE.test(fs.readFileSync(path.join(root, file), 'utf8')),
   );
   expect(native).toEqual([]);
 });

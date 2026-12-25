@@ -6,16 +6,18 @@ type Props = {
   children: React.ReactNode;
   /** Tocar fuera de la tarjeta. */
   onPressOutside?: () => void;
+  /** Gesto de regresar de VoiceOver. */
+  onEscape?: () => void;
   testID?: string;
 };
 
 /** Tarjeta al centro de la pantalla, sobre un fondo oscuro. */
-export default function DialogCard({ children, onPressOutside, testID }: Props) {
+export default function DialogCard({ children, onPressOutside, onEscape, testID }: Props) {
   return (
     <View style={styles.scrim}>
       {/* El lector de pantalla no lo ve: cierra con los botones o con su gesto de regresar. */}
       {onPressOutside && <Pressable accessible={false} onPress={onPressOutside} style={StyleSheet.absoluteFill} />}
-      <View style={styles.card} accessibilityViewIsModal onAccessibilityEscape={onPressOutside} testID={testID}>
+      <View style={styles.card} accessibilityViewIsModal onAccessibilityEscape={onEscape} testID={testID}>
         {children}
       </View>
     </View>

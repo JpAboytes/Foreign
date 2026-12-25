@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
+import { Alert } from '../../utils/alerts';
 import CampusPicker, { CampusValue } from './CampusPicker';
 import OriginStatePicker from './OriginStatePicker';
 import InterestChips from './InterestChips';
@@ -36,7 +37,7 @@ export default function ProfileEditForm({
 
   const handleSave = async () => {
     if (!name.trim()) {
-      alert('Por favor introduce tu nombre');
+      Alert.alert('Escribe tu nombre');
       return;
     }
     

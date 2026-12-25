@@ -15,6 +15,7 @@ jest.mock('react-native-screens', () => ({ FullWindowOverlay: ({ children }: any
 import { Alert, currentAlert, dismissAlert } from '../../../utils/alerts';
 import AlertHost from '../AlertHost';
 import Button from '../Button';
+import DialogCard from '../DialogCard';
 
 const originalOS = Platform.OS;
 let tree: TestRenderer.ReactTestRenderer;
@@ -71,6 +72,17 @@ describe.each(['ios', 'android'] as const)('avisos en %s', (os) => {
       ]);
     });
     expect(visible()).toEqual(['Reportar', 'Bloquear usuario', 'Cancelar']);
+  });
+
+  it('tocar afuera solo cierra si se puede cancelar', () => {
+    mount(os);
+    const outside = () => tree.root.findByType(DialogCard).props.onPressOutside;
+    act(() => Alert.alert('No se pudo'));
+    expect(outside()).toBeUndefined();
+    act(() => button('Entendido').props.onPress());
+    act(() => Alert.alert('¿Borrar?', undefined, [{ text: 'Cancelar', style: 'cancel' }, { text: 'Borrar' }]));
+    act(() => outside()());
+    expect(currentAlert()).toBeNull();
   });
 
   it('un segundo toque no repite la acción', () => {

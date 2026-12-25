@@ -53,7 +53,7 @@ export const pressAlertButton = (alert: AppAlert, button: AlertButton): void => 
   button.onPress?.();
 };
 
-/** Atrás de Android o tocar afuera: equivale a cancelar, o al único botón. Si hay que elegir, no cierra. */
+/** Atrás de Android o el gesto de regresar de VoiceOver: equivale a cancelar, o al único botón. Si hay que elegir, no cierra. */
 export const dismissAlert = (alert: AppAlert): void => {
   if (currentAlert() !== alert) return;
   const { buttons, options } = alert;
@@ -65,3 +65,7 @@ export const dismissAlert = (alert: AppAlert): void => {
     options.onDismiss?.();
   }
 };
+
+/** Tocar afuera solo cierra si se puede cancelar: un doble toque no debe quitar un aviso que nadie leyó. */
+export const closesOnOutsidePress = ({ buttons, options }: AppAlert): boolean =>
+  !!options.cancelable || buttons.some(({ style }) => style === 'cancel');
