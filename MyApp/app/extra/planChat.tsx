@@ -79,12 +79,17 @@ function PlanChatScreen() {
 
   // Mantener presionado un mensaje ajeno: reportarlo o bloquear a quien lo escribió.
   const openMessageMenu = ({ id, sender }: PlanMessage) =>
-    Alert.alert(`Mensaje de ${sender.name}`, '¿Qué quieres hacer?', [
-      { text: 'Reportar mensaje', onPress: () => openReportMenu('plan_message', id, 'Reportar mensaje') },
-      // Al bloquear, la base ya no entrega sus mensajes, y si organizaba el plan dejas de ir.
-      { text: 'Bloquear usuario', style: 'destructive', onPress: () => confirmBlock(sender.id, sender.name, refresh) },
-      { text: 'Cancelar', style: 'cancel' },
-    ]);
+    Alert.alert(
+      `Mensaje de ${sender.name}`,
+      '¿Qué quieres hacer?',
+      [
+        { text: 'Reportar mensaje', onPress: () => openReportMenu('plan_message', id, 'Reportar mensaje') },
+        // Al bloquear, la base ya no entrega sus mensajes, y si organizaba el plan dejas de ir.
+        { text: 'Bloquear usuario', style: 'destructive', onPress: () => confirmBlock(sender.id, sender.name, refresh) },
+        { text: 'Cancelar', style: 'cancel' },
+      ],
+      { cancelable: true },
+    );
 
   const renderItem = ({ item, index }: { item: PlanMessage; index: number }) => {
     const own = item.sender.id === user?.id;

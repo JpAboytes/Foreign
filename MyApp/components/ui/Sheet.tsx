@@ -1,5 +1,5 @@
-import React from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, radius, spacing } from '../../theme';
 import AppText from './AppText';
@@ -13,11 +13,44 @@ type Props = {
   testID?: string;
 };
 
+/** Lo que tarda iOS en bajar una hoja, con margen. */
+const CLOSING_MS = 600;
+/** La hoja que está arriba o bajando, y las que esperan. */
+let current: object | null = null;
+const waiting: (() => void)[] = [];
+
+/** iOS ignora una hoja que se abre mientras otra está arriba o bajando, y ya no la muestra: espera su turno. */
+function useTurn(visible: boolean): boolean {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    if (!visible || Platform.OS !== 'ios') return;
+    const turn = {};
+    const open = () => {
+      current = turn;
+      setReady(true);
+    };
+    if (current) waiting.push(open);
+    else open();
+    return () => {
+      setReady(false);
+      const place = waiting.indexOf(open);
+      if (place >= 0) waiting.splice(place, 1);
+      if (current !== turn) return;
+      setTimeout(() => {
+        current = null;
+        waiting.shift()?.();
+      }, CLOSING_MS);
+    };
+  }, [visible]);
+  return visible && (ready || Platform.OS !== 'ios');
+}
+
 /** Hoja que sube desde abajo para confirmar algo o elegir de una lista. */
 export default function Sheet({ visible, title, onClose, children, testID }: Props) {
   const { bottom } = useSafeAreaInsets();
+  const shown = useTurn(visible);
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <Modal visible={shown} transparent animationType="slide" onRequestClose={onClose}>
       <View style={styles.overlay}>
         <Pressable
           accessibilityRole="button"

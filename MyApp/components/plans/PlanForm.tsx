@@ -1,7 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { usePreventRemove } from 'expo-router';
+import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useAnnouncement } from '../../hooks/useAnnouncement';
 import { logError } from '../../services/monitoring';
 import { PlanError, type Plan, type PlanCategory, type PlanInput, type PlanVisibility } from '../../services/planService';
 import { colors, spacing } from '../../theme';
@@ -53,6 +55,7 @@ const saveNow = (action: () => Promise<void>) => action();
 
 export default function PlanForm({ plan, hasCampus, onSave, onSaved, guard = saveNow }: Props) {
   const { bottom } = useSafeAreaInsets();
+  const headerHeight = useHeaderHeight();
   // Al editar se conserva la hora del lugar del plan, aunque el teléfono ande en otra zona.
   const [timeZone] = useState(() => plan?.startsTz ?? deviceTimeZone());
   const [initial] = useState(() => ({
@@ -70,6 +73,8 @@ export default function PlanForm({ plan, hasCampus, onSave, onSaved, guard = sav
   const [savedId, setSavedId] = useState<string | null>(null);
   const [leaving, setLeaving] = useState(false);
   const submitting = useRef(false);
+  const capacityText = `${values.capacity} personas`;
+  useAnnouncement(capacityText);
   const saved = useRef(false);
 
   // Sin elegir, el plan es para el campus si la persona ya tiene uno. Uno que ya es del campus se puede quedar así.
@@ -98,19 +103,25 @@ export default function PlanForm({ plan, hasCampus, onSave, onSaved, guard = sav
       : plan
         ? ['¿Salir sin guardar?', 'Se perderán tus cambios.', 'Seguir editando']
         : ['¿Salir sin publicar?', 'Se borrará lo que escribiste.', 'Seguir escribiendo'];
-    Alert.alert(title, message, [
-      { text: stay, style: 'cancel' },
-      {
-        text: 'Salir',
-        style: 'destructive',
-        onPress: () => {
-          // Se guardó con el aviso abierto: ya se está saliendo de la pantalla.
-          if (saved.current) return;
-          setLeaving(true);
-          repeat();
+    Alert.alert(
+      title,
+      message,
+      [
+        { text: stay, style: 'cancel' },
+        {
+          text: 'Salir',
+          style: 'destructive',
+          onPress: () => {
+            // Se guardó con el aviso abierto: ya se está saliendo de la pantalla.
+            if (saved.current) return;
+            setLeaving(true);
+            repeat();
+          },
         },
-      },
-    ]);
+      ],
+      // Atrás de Android cierra el aviso.
+      { cancelable: true },
+    );
   });
 
   // Hasta que el plan está guardado deja de pedirse confirmación para salir; por eso se navega aquí.
@@ -186,7 +197,12 @@ export default function PlanForm({ plan, hasCampus, onSave, onSaved, guard = sav
   };
 
   return (
-    <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'android' ? 'height' : undefined}>
+    <KeyboardAvoidingView
+      style={styles.screen}
+      behavior={Platform.OS === 'android' ? 'height' : undefined}
+      // El encabezado queda fuera: sin contarlo, el teclado tapa «Detalles» y el botón.
+      keyboardVerticalOffset={headerHeight}
+    >
       <MaxWidthContainer>
         <ScrollView
           automaticallyAdjustKeyboardInsets
@@ -264,7 +280,7 @@ export default function PlanForm({ plan, hasCampus, onSave, onSaved, guard = sav
               />
               <AppText
                 variant="title"
-                accessibilityLabel={`${values.capacity} personas`}
+                accessibilityLabel={capacityText}
                 accessibilityLiveRegion="polite"
                 style={styles.count}
                 testID="plan-form-capacity"
@@ -334,6 +350,7 @@ export default function PlanForm({ plan, hasCampus, onSave, onSaved, guard = sav
 }
 
 function Problem({ text, testID }: { text?: string; testID?: string }) {
+  useAnnouncement(text, { onMount: true });
   if (!text) return null;
   return (
     <AppText variant="caption" color={colors.pink} accessibilityLiveRegion="polite" testID={testID}>

@@ -7,6 +7,7 @@ let mockLeave: { active: boolean; callback: (options: any) => void };
 jest.mock('expo-router', () => ({
   usePreventRemove: (active: boolean, callback: any) => { mockLeave = { active, callback }; },
 }));
+jest.mock('expo-router/react-navigation', () => ({ useHeaderHeight: () => 100 }));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 jest.mock('expo-haptics', () => ({ impactAsync: jest.fn(), ImpactFeedbackStyle: {} }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
@@ -113,7 +114,7 @@ describe('PlanForm', () => {
     write('plan-form-title', 'Tacos');
     const repeat = jest.fn();
     act(() => mockLeave.callback({ repeat }));
-    expect(alert).toHaveBeenCalledWith('¿Salir sin publicar?', 'Se borrará lo que escribiste.', expect.anything());
+    expect(alert).toHaveBeenCalledWith('¿Salir sin publicar?', 'Se borrará lo que escribiste.', expect.anything(), { cancelable: true });
     expect(repeat).not.toHaveBeenCalled();
     act(() => alert.mock.calls[0][2][1].onPress());
     expect(repeat).toHaveBeenCalledTimes(1);

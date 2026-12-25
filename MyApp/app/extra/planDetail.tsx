@@ -136,6 +136,7 @@ function PlanDetailScreen() {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={refresh}
+            progressViewOffset={top}
             tintColor={colors.primary}
             colors={[colors.primary]}
           />
