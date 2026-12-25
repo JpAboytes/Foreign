@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useAnnouncement } from '../../hooks/useAnnouncement';
 import { colors, radius, spacing } from '../../theme';
 import { matchesSearch } from '../../utils/profileOptions';
 import AppText from '../ui/AppText';
@@ -35,6 +36,10 @@ interface Props {
   onRetry?: () => void;
   /** Contenido al final de la lista; recibe la búsqueda actual y cómo cerrar. */
   renderFooter?: (search: string, close: () => void) => React.ReactNode;
+  /** Reemplaza el campo cerrado, p. ej. por un enlace. */
+  renderTrigger?: (open: () => void) => React.ReactNode;
+  /** Error junto al campo. */
+  invalid?: string;
   testID?: string;
 }
 
@@ -53,6 +58,8 @@ export default function SearchSelect({
   error = null,
   onRetry,
   renderFooter,
+  renderTrigger,
+  invalid,
   testID,
 }: Props) {
   const insets = useSafeAreaInsets();
@@ -78,24 +85,38 @@ export default function SearchSelect({
       </View>
     );
     if (error) return <ErrorState message={error} onRetry={() => onRetry?.()} />;
-    return <EmptyState icon="search-outline" message="No encontramos resultados." />;
+    return <EmptyState icon="search-outline" message={search.trim() ? `No encontramos «${search.trim()}».` : 'No encontramos resultados.'} />;
   };
 
+  useAnnouncement(invalid);
+
   return (
-    <View style={styles.field}>
-      <AppText variant="label">{label}</AppText>
-      <Pressable
-        testID={testID}
-        accessibilityRole="button"
-        accessibilityLabel={`${label}: ${value || placeholder}`}
-        style={({ pressed }) => [styles.button, pressed && styles.pressed]}
-        onPress={() => setOpen(true)}
-      >
-        <AppText color={value ? colors.text : colors.textMuted} style={styles.value}>
-          {value || placeholder}
-        </AppText>
-        <Ionicons name="chevron-down" size={20} color={colors.textMuted} />
-      </Pressable>
+    <View style={!renderTrigger && styles.field}>
+      {renderTrigger ? (
+        renderTrigger(() => setOpen(true))
+      ) : (
+        <>
+          <AppText variant="label">{label}</AppText>
+          <Pressable
+            testID={testID}
+            accessibilityRole="button"
+            accessibilityLabel={`${label}: ${value || placeholder}`}
+            accessibilityHint={invalid}
+            style={({ pressed }) => [styles.button, !!invalid && styles.invalid, pressed && styles.pressed]}
+            onPress={() => setOpen(true)}
+          >
+            <AppText color={value ? colors.text : colors.textMuted} style={styles.value}>
+              {value || placeholder}
+            </AppText>
+            <Ionicons name="chevron-down" size={20} color={colors.textMuted} />
+          </Pressable>
+          {!!invalid && (
+            <AppText variant="caption" color={colors.pink} accessibilityLiveRegion="polite">
+              {invalid}
+            </AppText>
+          )}
+        </>
+      )}
 
       <FullScreenModal visible={open} title={title} onClose={close} testID={testID && `${testID}-modal`}>
         <View style={styles.search}>
@@ -155,9 +176,12 @@ const styles = StyleSheet.create({
     minHeight: 52,
     paddingVertical: spacing.sm,
     paddingHorizontal: spacing.xl - spacing.xs,
+    borderWidth: 1,
+    borderColor: colors.surface,
     borderRadius: radius.card,
     backgroundColor: colors.surface,
   },
+  invalid: { borderColor: colors.pink },
   pressed: { opacity: 0.75 },
   value: { flex: 1 },
   search: { paddingHorizontal: spacing.lg, paddingVertical: spacing.sm },

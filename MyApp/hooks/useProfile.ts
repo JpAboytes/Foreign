@@ -19,7 +19,28 @@ import {
 
 import { MapLocation, getLocationsByUser } from '../services/mapService';
 import type { Post } from '../services/postService';
+import {
+  getMyUniversityRequest,
+  getMyVerification,
+  getUniversityBadge,
+  type UniversityRequest,
+  type UniversityVerification,
+} from '../services/universityService';
+import { isVerified } from '../utils/universities';
 import { logError } from '../services/monitoring';
+
+export interface ProfileUniversity {
+  /** Siglas de la universidad verificada, no la del campus elegido. */
+  badge: string | null;
+  /** Solo en el propio. */
+  own?: { verification: UniversityVerification; request: UniversityRequest | null };
+}
+
+const loadUniversity = async (userId: string, own: boolean): Promise<ProfileUniversity> => {
+  if (!own) return { badge: await getUniversityBadge(userId) };
+  const [verification, request] = await Promise.all([getMyVerification(), getMyUniversityRequest(userId)]);
+  return { badge: isVerified(verification) ? (verification.university ?? null) : null, own: { verification, request } };
+};
 
 /**
  * Perfil propio o ajeno con sus postales y los lugares que agregó. `error`/`reload`: fallo al cargar
@@ -30,6 +51,7 @@ export function useProfile(userId: string, currentUserId: string | null) {
   const [posts, setPosts] = useState<Post[]>([]);
   const [places, setPlaces] = useState<MapLocation[]>([]);
   const [friendCount, setFriendCount] = useState<number>();
+  const [university, setUniversity] = useState<ProfileUniversity | null>(null);
   const [friendStatus, setFriendStatus] = useState<FollowStatus>({
     isFriend: false,
     isPending: false,
@@ -47,17 +69,23 @@ export function useProfile(userId: string, currentUserId: string | null) {
     if (!userId) return;
     const own = userId === currentUserId;
     try {
-      const [userProfile, userPosts, userPlaces, status, friendIds] = await Promise.all([
+      const [userProfile, userPosts, userPlaces, status, friendIds, userUniversity] = await Promise.all([
         getUserProfileById(userId),
         getUserPosts(userId),
         // Sin sellos ni número de amigos el perfil sirve igual; los servicios ya registran el error.
         getLocationsByUser(userId).catch(() => null),
         currentUserId && !own ? checkFriendshipStatus(currentUserId, userId) : null,
         own ? getFriendIds(userId).catch(() => null) : null,
+        // Si falla no se muestra nada y el perfil sigue igual.
+        loadUniversity(userId, own).catch((e) => {
+          logError('Error cargando la insignia de universidad', e);
+          return null;
+        }),
       ]);
       setProfile(userProfile);
       setPosts(userPosts);
       if (userPlaces) setPlaces(userPlaces);
+      setUniversity(userUniversity);
       if (status) setFriendStatus(status);
       if (friendIds) setFriendCount(friendIds.length);
       setError(null);
@@ -209,6 +237,7 @@ export function useProfile(userId: string, currentUserId: string | null) {
     posts,
     places,
     friendCount,
+    university,
     friendStatus,
     loading,
     refreshing,

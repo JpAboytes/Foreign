@@ -9,6 +9,7 @@ import { useProfile } from '../../hooks/useProfile';
 import { logError } from '../../services/monitoring';
 import { colors, radius, spacing } from '../../theme';
 import { shortDate } from '../../utils/chatTime';
+import { profileStatusRow, type ProfileStatusRow } from '../../utils/universities';
 import MaxWidthContainer from '../MaxWidthContainer';
 import EmptyState from '../common/EmptyState';
 import ErrorState from '../common/ErrorState';
@@ -17,12 +18,14 @@ import InviteCard from '../feed/InviteCard';
 import ModerationActions from '../moderation/ModerationActions';
 import AppText from '../ui/AppText';
 import IconButton from '../ui/IconButton';
+import LinkRow from '../ui/LinkRow';
 import Photo from '../ui/Photo';
 import Skeleton, { SkeletonGroup } from '../ui/Skeleton';
 import FriendshipActions from './FriendshipActions';
 import PlaceStamps from './PlaceStamps';
 import ProfileCover from './ProfileCover';
 import ProfileEditForm from './ProfileEditForm';
+import UniversityPill from './UniversityPill';
 
 type Props = {
   /** Sin él se muestra el perfil propio. */
@@ -46,7 +49,8 @@ export default function ProfileView({ userId, left, actions, bottomSpace = 0, on
   const currentUserId = user?.id ?? null;
   const targetUserId = userId ?? currentUserId ?? '';
   const view = useProfile(targetUserId, currentUserId);
-  const { profile, posts, places, isOwnProfile } = view;
+  const { profile, posts, places, isOwnProfile, university } = view;
+  const isGuest = !!user?.is_anonymous;
 
   // El encabezado de las otras pestañas usa la foto de la sesión.
   const changePhoto = async () => {
@@ -120,6 +124,51 @@ export default function ProfileView({ userId, left, actions, bottomSpace = 0, on
     );
   }
 
+  const requestUniversity = (name = profile.university) =>
+    router.push({ pathname: '/extra/requestUniversity', params: name && !profile.campusId ? { name } : {} });
+
+  const openStatus: Record<ProfileStatusRow['opens'], () => void> = {
+    request: () => router.push('/extra/universityRequest'),
+    requestForm: () => requestUniversity(),
+    verify: () => router.push('/extra/verifyUniversity'),
+    editProfile: () => view.setEditing(true),
+  };
+  const statusRow =
+    university?.own && !isGuest
+      ? profileStatusRow({ ...university.own, campusId: profile.campusId, university: profile.university })
+      : null;
+
+  const explainBadge = () =>
+    Alert.alert(
+      'Correo verificado',
+      `${profile.name?.trim().split(/\s+/)[0] || 'Esta persona'} confirmó un correo de ${university?.badge} en los últimos 12 meses. ` +
+        'Foreign no comprueba su identidad ni su inscripción.',
+    );
+  const inReview = university?.own?.request?.status === 'in_review';
+  const badges = (university?.badge || inReview) && (
+    <View style={styles.badges}>
+      {!!university?.badge && (
+        <UniversityPill
+          icon="shield-checkmark"
+          color={colors.primary}
+          label={`Correo verificado · ${university.badge}`}
+          accessibilityLabel={`Correo verificado, ${university.badge}. ${isOwnProfile ? 'Ver mi verificación' : 'Qué significa'}`}
+          onPress={isOwnProfile ? openStatus.verify : explainBadge}
+          testID="profile-badge"
+        />
+      )}
+      {inReview && (
+        <UniversityPill
+          icon="time-outline"
+          label="En revisión · Solo tú lo ves"
+          accessibilityLabel="Tu universidad está en revisión. Solo tú lo ves. Ver mi solicitud"
+          onPress={openStatus.request}
+          testID="profile-in-review"
+        />
+      )}
+    </View>
+  );
+
   const stats = [
     plural(posts.length, 'postal', 'postales'),
     ...(view.friendCount === undefined ? [] : [plural(view.friendCount, 'amigo', 'amigos')]),
@@ -150,6 +199,7 @@ export default function ProfileView({ userId, left, actions, bottomSpace = 0, on
                 profile={profile}
                 photo={posts[0]?.image}
                 onChangePhoto={isOwnProfile ? changePhoto : undefined}
+                badges={badges}
               />
               <View style={styles.stats}>
                 {stats.map(({ count, label }) => (
@@ -159,6 +209,18 @@ export default function ProfileView({ userId, left, actions, bottomSpace = 0, on
                   </View>
                 ))}
               </View>
+              {statusRow && (
+                <View style={styles.status}>
+                  <LinkRow
+                    icon={statusRow.icon}
+                    tone={statusRow.tone}
+                    title={statusRow.title}
+                    text={statusRow.text}
+                    onPress={openStatus[statusRow.opens]}
+                    testID="profile-university-status"
+                  />
+                </View>
+              )}
               {!isOwnProfile && (
                 <FriendshipActions
                   status={view.friendStatus}
@@ -214,6 +276,14 @@ export default function ProfileView({ userId, left, actions, bottomSpace = 0, on
             await refreshSessionProfile();
           }}
           onCancel={() => view.setEditing(false)}
+          onRequestUniversity={
+            isGuest
+              ? undefined
+              : (name) => {
+                  view.setEditing(false);
+                  requestUniversity(name || undefined);
+                }
+          }
         />
       </FullScreenModal>
     </View>
@@ -237,6 +307,8 @@ const styles = StyleSheet.create({
   moderation: { borderRadius: radius.full, backgroundColor: colors.glass },
   list: { gap: spacing.md },
   header: { gap: spacing.xl, paddingBottom: spacing.md },
+  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  status: { paddingHorizontal: spacing.lg },
   stats: { flexDirection: 'row', paddingHorizontal: spacing.lg },
   stat: { flex: 1, alignItems: 'center' },
   invite: { paddingHorizontal: spacing.lg },

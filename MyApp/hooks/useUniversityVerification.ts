@@ -1,116 +1,157 @@
-import { useCallback, useEffect, useState } from 'react';
-import { confirmUniversityCode, sendUniversityCode, type SendCodeStatus } from '../services/universityService';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import {
+  getMyUniversityRequest,
+  getMyVerification,
+  verifyWithAccountEmail,
+  type UniversityVerification,
+} from '../services/universityService';
 import { logError } from '../services/monitoring';
+import { emailDomain, isCompleteEmail, isPersonalEmail } from '../utils/universities';
+import { SEND_ERRORS, useEmailCode } from './useEmailCode';
 
-export const CODE_LENGTH = 6;
-const RESEND_SECONDS = 45;
-
-const SEND_ERRORS: Record<Exclude<SendCodeStatus, 'ok'>, string> = {
-  invalid_email: 'Escribe tu correo completo, como nombre@tu-uni.mx.',
-  unknown_domain: 'Ese correo no es de una universidad de la lista. Usa el que te dio tu escuela.',
-  rate_limited: 'Ya pediste 3 códigos. Inténtalo otra vez en una hora.',
-  unavailable: 'No pudimos mandar el código. Inténtalo de nuevo más tarde.',
+type Options = {
+  userId: string;
+  /** Con el que entra a Foreign: si ya lo confirmó, no hace falta código. */
+  accountEmail?: string | null;
+  initialEmail?: string;
+  onVerified: (result: { university: string; renewed: boolean; byCode: boolean }) => void;
+  /** El código era de una solicitud que apenas pasa a revisión. */
+  onInReview: () => void;
 };
 
-/** Verificar el correo de la universidad: pedir el código, escribirlo y confirmarlo. */
-export function useUniversityVerification(onVerified: (university: string) => void) {
-  const [step, setStep] = useState<'email' | 'code'>('email');
-  const [email, setEmail] = useState('');
-  const [code, setCodeValue] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const [needsNewCode, setNeedsNewCode] = useState(false);
-  const [busy, setBusy] = useState<'sending' | 'confirming' | null>(null);
-  const [resendAt, setResendAt] = useState(0);
-  const [now, setNow] = useState(() => Date.now());
+/** Verificar el correo de la universidad: estado actual, pedir el código y confirmarlo. */
+export function useUniversityVerification({ userId, accountEmail, initialEmail = '', onVerified, onInReview }: Options) {
+  const [verification, setVerification] = useState<UniversityVerification | null>(null);
+  const [requestOpen, setRequestOpen] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [step, setStep] = useState<'status' | 'email' | 'unknown' | 'code'>('email');
+  const [email, setEmailValue] = useState(initialEmail);
+  const [emailError, setEmailError] = useState<string | null>(null);
+  const [checking, setChecking] = useState(false);
+  const working = useRef(false);
 
-  // El teléfono pausa los temporizadores al cambiar a la app de correo: se compara contra la hora, no se descuenta.
-  useEffect(() => {
-    if (resendAt <= Date.now()) return;
-    const timer = setInterval(() => {
-      setNow(Date.now());
-      if (Date.now() >= resendAt) clearInterval(timer);
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [resendAt]);
+  const renews = useCallback(
+    (address: string) =>
+      !!verification?.email && verification.status !== 'domain_removed' && verification.email === address.trim().toLowerCase(),
+    [verification],
+  );
 
-  const setCode = useCallback((value: string) => {
-    setCodeValue(value.replace(/\D/g, '').slice(0, CODE_LENGTH));
-    setError(null);
-  }, []);
+  const code = useEmailCode((result, address) => {
+    if (result.status === 'in_review') onInReview();
+    else onVerified({ university: result.university, renewed: renews(address), byCode: true });
+  });
+  const { send: sendCode, clear } = code;
 
-  const send = useCallback(async () => {
-    if (!/^\S+@\S+\.\S+$/.test(email.trim())) {
-      setError(SEND_ERRORS.invalid_email);
-      return;
-    }
-    setBusy('sending');
-    setError(null);
-    const status = await sendUniversityCode(email).catch((e): SendCodeStatus => {
-      logError('Error pidiendo el código', e);
-      return 'unavailable';
-    });
-    setBusy(null);
-    if (status !== 'ok') {
-      setError(SEND_ERRORS[status]);
-      return;
-    }
-    setCodeValue('');
-    setNeedsNewCode(false);
-    setNow(Date.now());
-    setResendAt(Date.now() + RESEND_SECONDS * 1000);
-    setStep('code');
-  }, [email]);
-
-  const confirm = useCallback(async () => {
-    setBusy('confirming');
-    setError(null);
+  const load = useCallback(async () => {
+    setLoading(true);
+    setFailed(false);
     try {
-      const result = await confirmUniversityCode(code);
-      if (result.status === 'ok') {
-        onVerified(result.university);
-      } else if (result.status === 'wrong_code' && result.attemptsLeft > 0) {
-        const left = result.attemptsLeft === 1 ? 'Te queda 1 intento.' : `Te quedan ${result.attemptsLeft} intentos.`;
-        setError(`Ese código no es correcto. ${left}`);
-      } else if (result.status === 'email_taken') {
-        setError('Ese correo ya verificó otra cuenta.');
-      } else {
-        setNeedsNewCode(true);
-        setError(
-          result.status === 'expired'
-            ? 'Ese código ya venció. Pide uno nuevo.'
-            : 'Ya no te quedan intentos con este código. Pide uno nuevo.',
-        );
-      }
+      const current = await getMyVerification();
+      setVerification(current);
+      const active = current.status === 'verified' || current.status === 'expiring';
+      setStep(active ? 'status' : 'email');
+      if (current.status === 'expired') setEmailValue((typed) => typed || (current.email ?? ''));
     } catch (e) {
-      logError('Error confirmando el código', e);
-      setError('No pudimos revisar el código. Revisa tu conexión e inténtalo de nuevo.');
-    } finally {
-      setBusy(null);
+      logError('Error cargando la verificación', e);
+      setFailed(true);
     }
-  }, [code, onVerified]);
-
-  const useOtherEmail = useCallback(() => {
-    setStep('email');
-    setCodeValue('');
-    setNeedsNewCode(false);
-    setError(null);
+    setLoading(false);
   }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  // También al volver de mandarla. Solo agrega un enlace: sin ella se puede verificar igual.
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      getMyUniversityRequest(userId)
+        .then((request) => {
+          if (!active) return;
+          const open = request?.status === 'in_review';
+          setRequestOpen(open);
+          if (open) setStep((current) => (current === 'unknown' ? 'email' : current));
+        })
+        .catch((e) => logError('Error buscando la solicitud de universidad', e));
+      return () => {
+        active = false;
+      };
+    }, [userId]),
+  );
+
+  const sendTo = useCallback(
+    async (address: string) => {
+      if (working.current) return;
+      if (!isCompleteEmail(address)) {
+        setEmailError(SEND_ERRORS.invalid_email);
+        return;
+      }
+      working.current = true;
+      setChecking(true);
+      setEmailError(null);
+      try {
+        if (accountEmail && address.trim().toLowerCase() === accountEmail.toLowerCase()) {
+          // Si falla, todavía se puede con código.
+          const account = await verifyWithAccountEmail().catch(() => null);
+          if (account?.status === 'ok') {
+            onVerified({ university: account.university, renewed: renews(address), byCode: false });
+            return;
+          }
+          if (account?.status === 'email_taken') {
+            setEmailError('Ese correo ya verificó otra cuenta.');
+            setStep('email');
+            return;
+          }
+        }
+        const status = await sendCode(address);
+        if (status === 'ok') {
+          setStep('code');
+        } else if (status === 'unknown_domain' && !isPersonalEmail(address)) {
+          setStep('unknown');
+        } else {
+          setEmailError(
+            status === 'unknown_domain' ? 'Ese correo es personal. Usa el que te dio tu universidad.' : SEND_ERRORS[status],
+          );
+          setStep('email');
+        }
+      } finally {
+        working.current = false;
+        setChecking(false);
+      }
+    },
+    [accountEmail, onVerified, renews, sendCode],
+  );
 
   return {
+    verification,
+    requestOpen,
+    loading,
+    failed,
+    reload: load,
     step,
     email,
+    domain: emailDomain(email),
     setEmail: useCallback((value: string) => {
-      setEmail(value);
-      setError(null);
+      setEmailValue(value);
+      setEmailError(null);
+      setStep('email');
     }, []),
+    emailError,
+    sending: checking,
     code,
-    setCode,
-    error,
-    busy,
-    canConfirm: code.length === CODE_LENGTH && !needsNewCode,
-    resendIn: Math.max(0, Math.ceil((resendAt - now) / 1000)),
-    send,
-    confirm,
-    useOtherEmail,
+    send: () => sendTo(email),
+    renew: () => {
+      setEmailValue(verification?.email ?? '');
+      return sendTo(verification?.email ?? '');
+    },
+    useOtherEmail: useCallback(() => {
+      setStep('email');
+      setEmailValue('');
+      setEmailError(null);
+      clear();
+    }, [clear]),
   };
 }

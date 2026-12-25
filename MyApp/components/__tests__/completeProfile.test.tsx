@@ -7,9 +7,15 @@ const mockUpdate: any = jest.fn();
 const mockRefresh: any = jest.fn();
 const mockUser: { current: any } = { current: null };
 
-const mockRouter = { back: mockBack, replace: jest.fn(), canGoBack: () => true };
+const mockRequest: any = jest.fn();
+const mockPush = jest.fn();
+const mockRouter = { push: mockPush, back: mockBack, replace: jest.fn(), canGoBack: () => true };
 jest.mock('react-native-reanimated', () => ({ useReducedMotion: () => true }));
-jest.mock('expo-router', () => ({ useRouter: () => mockRouter }));
+jest.mock('expo-router', () => ({
+  useRouter: () => mockRouter,
+  useFocusEffect: (cb: any) => require('react').useEffect(cb, [cb]),
+}));
+jest.mock('../../services/universityService', () => ({ getMyUniversityRequest: () => mockRequest() }));
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
@@ -37,6 +43,7 @@ const mount = async (profile: any) => {
 beforeEach(() => {
   jest.clearAllMocks();
   mockUpdate.mockReset().mockResolvedValue(undefined);
+  mockRequest.mockReset().mockResolvedValue(null);
   mockRefresh.mockReset().mockResolvedValue(undefined);
 });
 
@@ -60,6 +67,30 @@ describe('Completa tu perfil', () => {
     });
     expect(mockRefresh).toHaveBeenCalledTimes(2);
     expect(mockBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('con la universidad escrita a mano ofrece solicitarla, o ver la solicitud si ya está en revisión', async () => {
+    await mount({ name: 'Ana', university: 'Universidad Costa Azul' });
+    await press('complete-profile-request');
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/extra/requestUniversity', params: { name: 'Universidad Costa Azul' },
+    });
+    mockRequest.mockResolvedValue({ status: 'in_review' });
+    await mount({ name: 'Ana', university: 'Universidad Costa Azul' });
+    expect(byId('complete-profile-request')).toBeUndefined();
+    await press('complete-profile-in-review');
+    expect(mockPush).toHaveBeenLastCalledWith('/extra/universityRequest');
+  });
+
+  it('al volver con un campus ya guardado no lo pisa, y conserva lo demás', async () => {
+    await mount({ name: 'Ana' });
+    await press('complete-profile-interest-música');
+    mockUser.current = { ...mockUser.current, userProfile: { uid: 'u1', name: 'Ana', interests: [], campusId: 'c1', university: 'CETYS' } };
+    await act(async () => { tree.update(<CompleteProfileScreen />); });
+    await press('complete-profile-save');
+    expect(mockUpdate).toHaveBeenCalledWith('u1', {
+      campusId: 'c1', university: 'CETYS', originState: '', interests: ['música'],
+    });
   });
 
   it('pide el nombre solo si falta', async () => {

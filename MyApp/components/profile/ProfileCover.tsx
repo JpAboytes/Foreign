@@ -18,13 +18,15 @@ type Props = {
   photo?: string;
   /** Tocar la foto de perfil para cambiarla; solo en el propio. */
   onChangePhoto?: () => void;
+  /** Insignias, entre el nombre y la ruta. */
+  badges?: React.ReactNode;
 };
 
 const HEIGHT = 440;
 const AVATAR = 76;
 
 /** Portada del perfil: última postal (o vino si no hay), nombre, gustos y ruta de su tierra a su campus. */
-export default function ProfileCover({ profile, photo, onChangePhoto }: Props) {
+export default function ProfileCover({ profile, photo, onChangePhoto, badges }: Props) {
   const { top } = useSafeAreaInsets();
   const campus = useCampus(profile.campusId);
   const [textHeight, setTextHeight] = useState(0);
@@ -59,6 +61,7 @@ export default function ProfileCover({ profile, photo, onChangePhoto }: Props) {
           {!!interests && <AppText variant="detail">{capitalize(interests)}</AppText>}
         </View>
       </View>
+      {badges}
       {state && school ? (
         <RouteLine from={state} fromLabel={origin} to={campus?.city ?? school} toLabel={school} />
       ) : (

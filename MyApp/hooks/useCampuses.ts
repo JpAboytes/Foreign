@@ -12,7 +12,7 @@ export function useCampuses() {
     try {
       setCampuses(await getActiveCampuses());
     } catch {
-      setError('No pudimos cargar los campus. Revisa tu conexión.');
+      setError('No pudimos cargar los campus.');
     } finally {
       setLoading(false);
     }

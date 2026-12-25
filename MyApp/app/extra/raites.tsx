@@ -11,6 +11,7 @@ import RaiteCard from '../../components/raites/RaiteCard';
 import { whenRaitesEnabled } from '../../components/raites/whenRaitesEnabled';
 import AppText from '../../components/ui/AppText';
 import Button from '../../components/ui/Button';
+import Card from '../../components/ui/Card';
 import Field from '../../components/ui/Field';
 import FilterPill from '../../components/ui/FilterPill';
 import LinkRow from '../../components/ui/LinkRow';
@@ -33,7 +34,7 @@ function RaitesScreen() {
   const { bottom } = useSafeAreaInsets();
   const { user } = useUser();
   const isGuest = !!user?.is_anonymous;
-  const { university, available, mine, loading, refreshing, error, load, reload, refresh } = useRaites(
+  const { university, verification, request, available, mine, loading, refreshing, error, load, reload, refresh } = useRaites(
     isGuest ? null : user?.id,
   );
   const [tab, setTab] = useState<Tab>('available');
@@ -55,6 +56,10 @@ function RaitesScreen() {
   );
 
   const sections = useMemo((): { title?: string; data: Row[] }[] => {
+    if (!university) {
+      const rows = mine.map((item) => ({ trip: item.trip, tag: myRaiteLabel(item), mine: item.seat === null }));
+      return rows.length ? [{ title: 'Tus raites', data: rows }] : [];
+    }
     if (tab === 'available') {
       const found = filterRaites(available, city, day);
       return found.length ? [{ data: found.map((trip) => ({ trip })) }] : [];
@@ -64,7 +69,7 @@ function RaitesScreen() {
       { title: 'Manejo yo', data: rows.filter((row) => row.mine) },
       { title: 'Voy de pasajero', data: rows.filter((row) => !row.mine) },
     ].filter((section) => section.data.length > 0);
-  }, [tab, available, mine, city, day]);
+  }, [university, tab, available, mine, city, day]);
 
   // El mapa ya sabe marcar el destino y elegir amigos; el número hace que cada toque vuelva a empezar.
   // `dismissTo` regresa al mapa que ya está abierto; `navigate` montaría otro encima.
@@ -109,27 +114,77 @@ function RaitesScreen() {
         </View>
       );
     }
-    if (!university) {
+    // Con una verificación vencida o de un dominio retirado no hay raites nuevos, pero los propios se conservan.
+    const lapsed = verification?.status === 'expired' || verification?.status === 'domain_removed';
+    if (!university && !lapsed) {
+      const invite = request
+        ? request.email
+          ? {
+              testID: 'raites-in-review',
+              icon: 'time-outline' as const,
+              title: 'Estamos revisando tu universidad',
+              text: 'Tu correo ya está confirmado. Cuando la activemos podrás ver, publicar y pedir raites. Te avisaremos.',
+            }
+          : {
+              testID: 'raites-in-review',
+              icon: 'time-outline' as const,
+              title: 'Raites necesita un correo de tu universidad',
+              text: 'Tu solicitud sigue en revisión. Cuando la activemos podrás verificar tu correo institucional, si ya lo tienes.',
+            }
+        : {
+            testID: 'raites-unverified',
+            icon: 'shield-checkmark-outline' as const,
+            title: 'Raites entre estudiantes de tu uni',
+            text: 'Para ver, publicar o pedir raites, primero verifica tu correo de la universidad.',
+          };
       return (
-        <View style={styles.fill} testID="raites-unverified">
+        <View style={styles.fill} testID={invite.testID}>
           <View style={styles.padded}>{friendsRow}</View>
           <View style={[styles.fill, styles.centered, styles.invite]}>
-            <Ionicons name="shield-checkmark-outline" size={48} color={colors.primary} />
+            <Ionicons name={invite.icon} size={48} color={colors.primary} />
             <AppText variant="title" accessibilityRole="header" style={styles.center}>
-              Raites entre estudiantes de tu uni
+              {invite.title}
             </AppText>
-            <AppText style={styles.center}>
-              Para ver, publicar o pedir raites, primero verifica tu correo de la universidad.
-            </AppText>
-            <Button
-              title="Verificar mi correo"
-              testID="raites-verify"
-              onPress={() => router.push('/extra/verifyUniversity')}
-            />
+            <AppText style={styles.center}>{invite.text}</AppText>
+            {request ? (
+              <Button
+                title="Ver mi solicitud"
+                variant="secondary"
+                testID="raites-request"
+                onPress={() => router.push('/extra/universityRequest')}
+              />
+            ) : (
+              <Button
+                title="Verificar mi correo"
+                testID="raites-verify"
+                onPress={() => router.push('/extra/verifyUniversity')}
+              />
+            )}
           </View>
         </View>
       );
     }
+
+    const renewCard = lapsed && (
+      <Card style={styles.renew} testID="raites-lapsed">
+        <Ionicons name="shield-outline" size={36} color={colors.primary} />
+        <AppText variant="headline" accessibilityRole="header">
+          {verification.status === 'expired'
+            ? `Renueva tu correo de ${verification.university}`
+            : 'Verifica otro correo de tu universidad'}
+        </AppText>
+        <AppText>
+          {verification.status === 'expired'
+            ? 'Tu verificación venció. Para ver, publicar o pedir más raites, confirma tu correo otra vez.'
+            : `Ya no aceptamos el correo que usaste de ${verification.university}. Para ver, publicar o pedir más raites, verifica otro.`}
+        </AppText>
+        <Button
+          title={verification.status === 'expired' ? 'Renovar mi correo' : 'Verificar mi correo'}
+          testID="raites-verify"
+          onPress={() => router.push('/extra/verifyUniversity')}
+        />
+      </Card>
+    );
 
     const filtering = !!city.trim() || day !== ANY_DAY;
     return (
@@ -151,21 +206,24 @@ function RaitesScreen() {
           ItemSeparatorComponent={Separator}
           ListHeaderComponent={
             <View style={styles.header}>
-              <View style={styles.tabs} accessibilityRole="tablist">
-                <FilterPill
-                  label="Disponibles"
-                  selected={tab === 'available'}
-                  onPress={() => setTab('available')}
-                  testID="raites-tab-available"
-                />
-                <FilterPill
-                  label="Mis raites"
-                  selected={tab === 'mine'}
-                  onPress={() => setTab('mine')}
-                  testID="raites-tab-mine"
-                />
-              </View>
-              {tab === 'available' && (
+              {renewCard}
+              {!!university && (
+                <View style={styles.tabs} accessibilityRole="tablist">
+                  <FilterPill
+                    label="Disponibles"
+                    selected={tab === 'available'}
+                    onPress={() => setTab('available')}
+                    testID="raites-tab-available"
+                  />
+                  <FilterPill
+                    label="Mis raites"
+                    selected={tab === 'mine'}
+                    onPress={() => setTab('mine')}
+                    testID="raites-tab-mine"
+                  />
+                </View>
+              )}
+              {!!university && tab === 'available' && (
                 <View style={styles.filters}>
                   <View style={styles.filter}>
                     <Field
@@ -214,27 +272,31 @@ function RaitesScreen() {
             />
           )}
           ListEmptyComponent={
-            <EmptyState
-              icon="car-outline"
-              testID="raites-empty"
-              message={
-                tab === 'mine'
-                  ? 'Todavía no publicas ni pides ningún raite.'
-                  : filtering
-                    ? 'No hay raites con esa búsqueda. Si tú vas, publica el tuyo.'
-                    : 'Todavía no hay raites. Si vas a tu tierra, publica el tuyo.'
-              }
-            />
+            university ? (
+              <EmptyState
+                icon="car-outline"
+                testID="raites-empty"
+                message={
+                  tab === 'mine'
+                    ? 'Todavía no publicas ni pides ningún raite.'
+                    : filtering
+                      ? 'No hay raites con esa búsqueda. Si tú vas, publica el tuyo.'
+                      : 'Todavía no hay raites. Si vas a tu tierra, publica el tuyo.'
+                }
+              />
+            ) : undefined
           }
         />
-        <Button
-          title="Publicar raite"
-          icon="add"
-          variant="light"
-          testID="raites-publish"
-          onPress={publish}
-          style={[styles.publish, { bottom: bottom + spacing.xl }]}
-        />
+        {!!university && (
+          <Button
+            title="Publicar raite"
+            icon="add"
+            variant="light"
+            testID="raites-publish"
+            onPress={publish}
+            style={[styles.publish, { bottom: bottom + spacing.xl }]}
+          />
+        )}
       </>
     );
   };
@@ -259,6 +321,7 @@ const styles = StyleSheet.create({
   center: { textAlign: 'center' },
   padded: { gap: spacing.lg, padding: spacing.lg },
   invite: { gap: spacing.lg, padding: spacing.xl },
+  renew: { gap: spacing.md, padding: spacing.xl - spacing.xs },
   list: { padding: spacing.md },
   header: { gap: spacing.md, paddingBottom: spacing.lg },
   tabs: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
