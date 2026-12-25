@@ -52,4 +52,25 @@ describe('Solicitudes de amistad', () => {
     expect(sent().length).toBeGreaterThan(0);
     act(() => tree.unmount());
   });
+
+  it('si la otra persona te agregó mientras veías la lista, avisa y ofrece «Aceptar»', async () => {
+    mockOverview
+      .mockResolvedValueOnce(overview([]))
+      .mockResolvedValueOnce({ ...overview([]), pendingRequests: ['ana'] });
+    mockSend.mockRejectedValue({ code: '23505' });
+    let tree!: TestRenderer.ReactTestRenderer;
+    await act(async () => {
+      tree = TestRenderer.create(<FriendRequestScreen />);
+    });
+    const byLabel = (label: string) =>
+      tree.root.findAll((n) => n.props.accessibilityLabel === label && !!n.props.onPress);
+
+    await act(async () => {
+      await byLabel('Agregar a Ana')[0].props.onPress();
+    });
+    expect(Alert.alert).toHaveBeenCalledWith('Solicitud pendiente', 'Ya hay una solicitud entre ustedes.');
+    expect(byLabel('Agregar a Ana')).toHaveLength(0);
+    expect(byLabel('Aceptar a Ana').length).toBeGreaterThan(0);
+    act(() => tree.unmount());
+  });
 });
