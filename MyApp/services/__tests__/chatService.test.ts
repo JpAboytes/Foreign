@@ -17,6 +17,42 @@ import {
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
+// Hace que la siguiente consulta quede en vuelo hasta llamar a `resolve`.
+const defer = () => {
+  let resolve!: (res: { data: any; error: any }) => void;
+  const promise = new Promise((r) => (resolve = r));
+  const builder: any = new Proxy(
+    {},
+    { get: (_t, prop) => (prop === 'then' ? promise.then.bind(promise) : () => builder) }
+  );
+  jest.spyOn(mock.client, 'from').mockImplementationOnce(() => builder);
+  return resolve;
+};
+
+// Captura el callback de estado que recibe `.subscribe()` en el siguiente canal.
+const captureStatus = () => {
+  const status: { emit?: (s: string) => void } = {};
+  const original = mock.client.channel;
+  jest.spyOn(mock.client, 'channel').mockImplementationOnce((name: string) => {
+    const ch = original(name);
+    ch.subscribe = (cb: (s: string) => void) => {
+      status.emit = cb;
+      return ch;
+    };
+    return ch;
+  });
+  return status;
+};
+
+const messageRow = (id: string) => ({
+  id,
+  session_id: 's1',
+  sender_id: 'u1',
+  text: id,
+  is_read: false,
+  created_at: '2026-01-01T00:00:00Z',
+});
+
 beforeEach(() => {
   mock.calls.length = 0;
   mock.channels.length = 0;
@@ -57,6 +93,34 @@ describe('chatService', () => {
     expect(update?.[1][0]).toMatchObject({ last_message: 'hey' });
   });
 
+  it('sendChatMessage devuelve el id si el UPDATE de la sesión devuelve error', async () => {
+    mock.queue('messages', { id: 'm8' });
+    mock.queue('chat_sessions', null, { message: 'boom' });
+    await expect(sendChatMessage('s1', 'u1', 'hey')).resolves.toBe('m8');
+    expect(console.error).toHaveBeenCalled();
+  });
+
+  it('sendChatMessage devuelve el id si el UPDATE de la sesión lanza excepción', async () => {
+    mock.queue('messages', { id: 'm9' });
+    const from = mock.client.from;
+    const spy = jest.spyOn(mock.client, 'from').mockImplementation((table: string) => {
+      if (table === 'chat_sessions') throw new TypeError('Network request failed');
+      return from(table);
+    });
+    try {
+      await expect(sendChatMessage('s1', 'u1', 'hey')).resolves.toBe('m9');
+      expect(console.error).toHaveBeenCalled();
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it('sendChatMessage lanza si falla el INSERT y no actualiza la sesión', async () => {
+    mock.queue('messages', null, { message: 'boom' });
+    await expect(sendChatMessage('s1', 'u1', 'hey')).rejects.toBeTruthy();
+    expect(mock.calls.map((c) => c.table)).toEqual(['messages']);
+  });
+
   it('markMessagesAsRead solo marca los mensajes de la otra persona', async () => {
     mock.queue('messages', null);
     await markMessagesAsRead('s1', 'u1');
@@ -87,10 +151,11 @@ describe('chatService', () => {
     expect(mock.removeChannel).toHaveBeenCalledWith(mock.channels[0]);
     // tras cancelar, un evento tardío ya no llama al callback
     cb.mockClear();
-    mock.queue('messages', []);
+    const queries = mock.calls.length;
     mock.channels[0].handler?.();
     await flush();
     expect(cb).not.toHaveBeenCalled();
+    expect(mock.calls).toHaveLength(queries);
   });
 
   it('getReceivedChatSessions mapea sesiones con no leídos y estudiante', async () => {
@@ -254,5 +319,89 @@ describe('chatService: conversaciones directas', () => {
     const { cb, onError } = await load();
     expect(cb).not.toHaveBeenCalled();
     expect(onError).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('chatService: cargas simultáneas y reconexión', () => {
+  const start = () => {
+    const cb = jest.fn();
+    const onError = jest.fn();
+    const first = defer();
+    const unsubscribe = getChatMessages('s1', cb, onError);
+    const second = defer();
+    mock.channels[0].handler?.();
+    return { cb, onError, first, second, unsubscribe };
+  };
+  const ids = (cb: jest.Mock) => cb.mock.calls.map(([list]: any) => list[0]?.id);
+  const ok = (id: string) => ({ data: [messageRow(id)], error: null });
+  const fail = { data: null, error: { message: 'boom' } };
+
+  it('una respuesta vieja que llega tarde no pisa a la nueva', async () => {
+    const { cb, first, second, unsubscribe } = start();
+    second(ok('nueva'));
+    await flush();
+    first(ok('vieja'));
+    await flush();
+    expect(ids(cb)).toEqual(['nueva']);
+    unsubscribe();
+  });
+
+  it('en orden, aplica cada respuesta aunque haya otra en vuelo', async () => {
+    const { cb, first, second, unsubscribe } = start();
+    first(ok('vieja'));
+    await flush();
+    expect(ids(cb)).toEqual(['vieja']);
+    second(ok('nueva'));
+    await flush();
+    expect(ids(cb)).toEqual(['vieja', 'nueva']);
+    unsubscribe();
+  });
+
+  it('no muestra el error de una petición que ya no es la última', async () => {
+    const { cb, onError, first, second, unsubscribe } = start();
+    first(fail);
+    await flush();
+    expect(onError).not.toHaveBeenCalled();
+    second(ok('nueva'));
+    await flush();
+    expect(ids(cb)).toEqual(['nueva']);
+    unsubscribe();
+  });
+
+  it('si la última falla, muestra el error y aún aplica la anterior', async () => {
+    const { cb, onError, first, second, unsubscribe } = start();
+    second(fail);
+    await flush();
+    expect(onError).toHaveBeenCalledTimes(1);
+    first(ok('vieja'));
+    await flush();
+    expect(ids(cb)).toEqual(['vieja']);
+    unsubscribe();
+  });
+
+  it('recarga en cada SUBSCRIBED y no hace nada tras la limpieza', async () => {
+    const status = captureStatus();
+    const cb = jest.fn();
+    mock.queue('messages', []);
+    const unsubscribe = getChatMessages('s1', cb);
+    await flush();
+
+    for (const id of ['union', 'reunion']) {
+      mock.queue('messages', [messageRow(id)]);
+      status.emit?.('SUBSCRIBED');
+      await flush();
+      expect(cb).toHaveBeenLastCalledWith([expect.objectContaining({ id })]);
+    }
+
+    status.emit?.('CHANNEL_ERROR');
+    status.emit?.('TIMED_OUT');
+    status.emit?.('CLOSED');
+    expect(mock.calls).toHaveLength(3);
+
+    unsubscribe();
+    status.emit?.('SUBSCRIBED');
+    await flush();
+    expect(mock.calls).toHaveLength(3);
+    expect(cb).toHaveBeenCalledTimes(3);
   });
 });

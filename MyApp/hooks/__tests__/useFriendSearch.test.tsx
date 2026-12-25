@@ -25,7 +25,7 @@ function mount() {
   return { ref, done };
 }
 
-const overview = { users: [{ id: 'u2', name: 'Ana' }], friends: ['u3'], pendingRequests: ['u4'] };
+const overview = { users: [{ id: 'u2', name: 'Ana' }], friends: ['u3'], pendingRequests: ['u4'], sentRequests: ['u5'] };
 
 describe('useFriendSearch', () => {
   beforeEach(() => {
@@ -44,6 +44,7 @@ describe('useFriendSearch', () => {
     expect(ref.current!.users).toHaveLength(1);
     expect(ref.current!.friends).toEqual(['u3']);
     expect(ref.current!.pendingRequests).toEqual(['u4']);
+    expect(ref.current!.sentRequests).toEqual(['u5']);
   });
 
   it('expone el error en es-MX y reload lo limpia al recuperarse', async () => {

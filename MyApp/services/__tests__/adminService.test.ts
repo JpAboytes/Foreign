@@ -3,11 +3,13 @@ import { describe, it, expect, beforeEach, jest } from '@jest/globals';
 const mockResults: Record<string, { data?: any; error: any; count?: number | null }> = {};
 const mockCalls: { table: string; args: any[][] }[] = [];
 const mockRpc = jest.fn<(...a: any[]) => Promise<any>>();
+const mockRemove = jest.fn<(paths: string[]) => Promise<any>>();
 
 jest.mock('../supabase/client', () => ({
   supabase: {
     rpc: (...a: any[]) => mockRpc(...a),
     functions: { invoke: jest.fn() },
+    storage: { from: (bucket: string) => ({ remove: (paths: string[]) => mockRemove([bucket, ...paths]) }) },
     from: (table: string) => {
       const rec = { table, args: [] as any[][] };
       mockCalls.push(rec);
@@ -172,7 +174,41 @@ describe('deleteAdminItem (resto de categorías)', () => {
     ['forums', 'forum_questions'],
   ] as const)('%s: borra de %s por id', async (cat, table) => {
     await deleteAdminItem(cat, 'x1');
-    expect(mockCalls[0]).toEqual({ table, args: [['delete'], ['eq', 'id', 'x1']] });
+    expect(mockCalls[0].table).toBe(table);
+    expect(mockCalls[0].args.slice(0, 2)).toEqual([['delete'], ['eq', 'id', 'x1']]);
+    expect(mockRemove).not.toHaveBeenCalled();
+  });
+
+  const url = (path: string) => `https://x.supabase.co/storage/v1/object/public/post-images/${path}`;
+  it('posts: borra también su foto', async () => {
+    mockResults.posts = { data: { user_id: 'u1', image_url: url('u1/1.jpg?v=2') }, error: null };
+    mockRemove.mockResolvedValue({ data: [{}], error: null });
+    await deleteAdminItem('posts', 'p1');
+    expect(mockRemove).toHaveBeenCalledWith(['post-images', 'u1/1.jpg']);
+    expect(console.error).not.toHaveBeenCalled();
+  });
+  it('locations: borra todas sus fotos', async () => {
+    mockResults.map_locations = { data: { created_by: 'u1', image_urls: [url('u1/map/1.jpg'), url('u1/map/2.jpg')] }, error: null };
+    mockRemove.mockResolvedValue({ data: [{}, {}], error: null });
+    await deleteAdminItem('locations', 'l1');
+    expect(mockRemove).toHaveBeenCalledWith(['post-images', 'u1/map/1.jpg', 'u1/map/2.jpg']);
+  });
+  it('no borra fotos de otra persona ni URLs de fuera', async () => {
+    mockResults.map_locations = {
+      data: { created_by: 'u1', image_urls: [url('u2/1.jpg'), 'https://otro.mx/u1/1.jpg', url('u1/%E0%A4%A')] },
+      error: null,
+    };
+    await deleteAdminItem('locations', 'l1');
+    expect(mockRemove).not.toHaveBeenCalled();
+  });
+  it.each([
+    ['falla', { data: null, error: new Error('red') }],
+    ['no borra nada', { data: [], error: null }],
+  ])('si Storage %s, la publicación sigue eliminada y se registra', async (_caso, result) => {
+    mockResults.posts = { data: { user_id: 'u1', image_url: url('u1/1.jpg') }, error: null };
+    mockRemove.mockResolvedValue(result);
+    await expect(deleteAdminItem('posts', 'p1')).resolves.toBeUndefined();
+    expect(console.error).toHaveBeenCalled();
   });
   it('lanza el error si falla el delete', async () => {
     const err = { message: 'x' };

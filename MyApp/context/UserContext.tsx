@@ -1,4 +1,4 @@
-import React, { createContext, useState, useEffect, useContext, useCallback } from 'react';
+import React, { createContext, useState, useEffect, useContext, useCallback, useRef } from 'react';
 import { AuthUser, subscribeToAuthChanges } from '../services/auth';
 import { getUserProfile, UserProfile } from '../services/userService';
 import { uploadPendingProfilePhoto } from '../services/pendingPhotoService';
@@ -23,10 +23,14 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
 
+  // Cuenta del último evento de sesión: el perfil que llega después de salir o cambiar de cuenta se descarta.
+  const sessionUserId = useRef<string | null>(null);
+
   // Función para recuperar datos del perfil
   const fetchUserProfile = useCallback(async (authUser: AuthUser): Promise<UserProfile | null> => {
     try {
       const profile = await getUserProfile(authUser.id);
+      if (sessionUserId.current !== authUser.id) return null;
       setUserProfile(profile ? { ...profile, email: authUser.email ?? null } : null);
       return profile;
     } catch (error) {
@@ -44,11 +48,15 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
 
   useEffect(() => {
     const unsubscribe = subscribeToAuthChanges(async (authUser) => {
+      const userId = authUser?.id ?? null;
+      // Si cambia la cuenta, el perfil anterior no se queda mientras carga (o si falla) el nuevo.
+      if (userId !== sessionUserId.current) setUserProfile(null);
+      sessionUserId.current = userId;
       setLoading(true);
       setUser(authUser);
 
       const profile = authUser ? await fetchUserProfile(authUser) : null;
-      if (!authUser) setUserProfile(null);
+      if (sessionUserId.current !== userId) return;
 
       setLoading(false);
 

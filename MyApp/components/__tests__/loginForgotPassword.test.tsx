@@ -12,6 +12,7 @@ jest.mock('expo-apple-authentication', () => ({
 
 import LoginForm from '../auth/LoginForm';
 
+const onLogin = jest.fn<(e: string, p: string) => Promise<void>>();
 const onReset = jest.fn<(e: string) => Promise<void>>();
 
 const render = async () => {
@@ -19,7 +20,7 @@ const render = async () => {
   await act(async () => {
     tree = TestRenderer.create(
       <LoginForm
-        onLogin={jest.fn<any>()}
+        onLogin={onLogin}
         onGoogleLogin={jest.fn()}
         onAppleLogin={jest.fn<any>()}
         isLoading={false}
@@ -68,5 +69,15 @@ describe('LoginForm: olvidé mi contraseña', () => {
     await act(async () => { await byId(tree, 'login-reset-submit').props.onPress(); });
     expect(Alert.alert).toHaveBeenCalledWith('Error', 'Demasiados intentos. Espera unos minutos.');
     expect(JSON.stringify(tree.toJSON())).not.toContain('te enviamos un enlace');
+  });
+});
+
+describe('LoginForm: entrar', () => {
+  it('quita el espacio que deja el autocompletado en el correo, no en la contraseña', async () => {
+    const tree = await render();
+    await act(async () => { byId(tree, 'login-email').props.onChangeText('a@b.mx '); });
+    await act(async () => { byId(tree, 'login-password').props.onChangeText('secreto '); });
+    await act(async () => { byId(tree, 'login-submit').props.onPress(); });
+    expect(onLogin).toHaveBeenCalledWith('a@b.mx', 'secreto ');
   });
 });

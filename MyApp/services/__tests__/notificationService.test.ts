@@ -39,8 +39,8 @@ jest.mock('../supabase/client', () => {
             mockOn(...b);
             return ch;
           },
-          subscribe: () => {
-            mockSubscribe();
+          subscribe: (...b: any[]) => {
+            mockSubscribe(...b);
             return ch;
           },
         };
@@ -120,6 +120,26 @@ describe('notificationService', () => {
     expect(mockRemoveChannel).not.toHaveBeenCalled();
     cleanup();
     expect(mockRemoveChannel).toHaveBeenCalledTimes(1);
+  });
+
+  it('subscribeToNotifications recarga en cada SUBSCRIBED y nada tras la limpieza', () => {
+    const onChange = jest.fn();
+    const cleanup = subscribeToNotifications('u2', onChange);
+    const emit = mockSubscribe.mock.calls[0][0] as (status: string) => void;
+    const event = mockOn.mock.calls[0][2] as () => void;
+
+    emit('SUBSCRIBED');
+    emit('SUBSCRIBED');
+    expect(onChange).toHaveBeenCalledTimes(2);
+    emit('CHANNEL_ERROR');
+    emit('TIMED_OUT');
+    emit('CLOSED');
+    expect(onChange).toHaveBeenCalledTimes(2);
+
+    cleanup();
+    emit('SUBSCRIBED');
+    event();
+    expect(onChange).toHaveBeenCalledTimes(2);
   });
 
   it('markNotificationRead y markAllNotificationsRead actualizan read', async () => {
