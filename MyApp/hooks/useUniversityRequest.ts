@@ -34,6 +34,8 @@ const EMPTY: RequestFields = { name: '', campus: '', city: '', state: '', email:
 const startingFields = (
   previous: UniversityRequest | null,
   initial: Options['initial'],
+  /** Universidad escrita a mano en el perfil. */
+  profileName: string,
   accountEmail: string | null,
 ): RequestFields => {
   const reusable =
@@ -43,7 +45,7 @@ const startingFields = (
   const base = reusable
     ? { name: previous.name, campus: previous.campus, city: previous.city, state: previous.state, email: previous.email ?? '' }
     : EMPTY;
-  return { ...base, name: base.name || initial.name || '', email: initial.email || base.email || accountEmail || '' };
+  return { ...base, name: base.name || initial.name || profileName, email: initial.email || base.email || accountEmail || '' };
 };
 
 const missingFields = (fields: RequestFields, withoutEmail: boolean): RequestErrors => {
@@ -81,7 +83,7 @@ export function useUniversityRequest({ initial, onInReview, onCampusExists, onFa
   const working = useRef(false);
 
   // Solo al abrir: después manda lo que la persona escribe.
-  const open = useRef({ initial, accountEmail, onInReview });
+  const open = useRef({ initial, profileName: userProfile?.campusId ? '' : (userProfile?.university ?? ''), accountEmail, onInReview });
   useEffect(() => {
     if (!userId) return;
     let active = true;
@@ -97,7 +99,7 @@ export function useUniversityRequest({ initial, onInReview, onCampusExists, onFa
           open.current.onInReview();
           return;
         }
-        const next = startingFields(previous, open.current.initial, open.current.accountEmail);
+        const next = startingFields(previous, open.current.initial, open.current.profileName, open.current.accountEmail);
         setStart(next);
         setFields(next);
         setLoading(false);
@@ -120,7 +122,10 @@ export function useUniversityRequest({ initial, onInReview, onCampusExists, onFa
     onInReview();
   }, [userId, userProfile?.campusId, fields.name, refreshProfile, onInReview]);
 
-  const code = useEmailCode(() => void sent());
+  const code = useEmailCode(
+    () => void sent(),
+    async () => !!userId && (await getMyUniversityRequest(userId))?.status === 'in_review',
+  );
 
   const change = (field: keyof RequestFields, value: string) => {
     setFields((current) => ({ ...current, [field]: value }));

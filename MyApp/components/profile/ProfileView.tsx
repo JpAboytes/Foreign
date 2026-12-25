@@ -124,8 +124,8 @@ export default function ProfileView({ userId, left, actions, bottomSpace = 0, on
     );
   }
 
-  const requestUniversity = (name = profile.university) =>
-    router.push({ pathname: '/extra/requestUniversity', params: name && !profile.campusId ? { name } : {} });
+  const requestUniversity = (name?: string) =>
+    router.push({ pathname: '/extra/requestUniversity', params: name ? { name } : {} });
 
   const openStatus: Record<ProfileStatusRow['opens'], () => void> = {
     request: () => router.push('/extra/universityRequest'),
@@ -281,7 +281,7 @@ export default function ProfileView({ userId, left, actions, bottomSpace = 0, on
               ? undefined
               : (name) => {
                   view.setEditing(false);
-                  requestUniversity(name || undefined);
+                  requestUniversity(name);
                 }
           }
         />

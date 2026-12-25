@@ -254,9 +254,14 @@ describe('useUniversityVerification', () => {
 
   it('por vencer empieza en el estado y renueva con el mismo correo', async () => {
     mockFns.sendUniversityCode.mockResolvedValue('ok');
-    const ref = await open({ status: 'expiring', university: 'CETYS', email: 'ana@tu-uni.mx', expiresAt: '2027-01-01' });
+    const ref = await open(
+      { status: 'expiring', university: 'CETYS', email: 'ana@tu-uni.mx', expiresAt: '2027-01-01' },
+      'ana@tu-uni.mx',
+    );
     expect(ref.current.step).toBe('status');
     await act(async () => ref.current.renew());
+    // Aunque sea el correo de la cuenta: sin código no serían 12 meses completos.
+    expect(mockFns.verifyWithAccountEmail).not.toHaveBeenCalled();
     expect(mockFns.sendUniversityCode).toHaveBeenCalledWith('ana@tu-uni.mx');
     expect(ref.current.step).toBe('code');
   });

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import {
   getMyUniversityRequest,
@@ -31,6 +31,7 @@ export function useUniversityVerification({ userId, accountEmail, initialEmail =
   const [emailError, setEmailError] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
   const working = useRef(false);
+  const loaded = useRef(false);
 
   const renews = useCallback(
     (address: string) =>
@@ -44,30 +45,40 @@ export function useUniversityVerification({ userId, accountEmail, initialEmail =
   });
   const { send: sendCode, clear } = code;
 
+  const show = useCallback((current: UniversityVerification) => {
+    setVerification(current);
+    if (current.status === 'verified' || current.status === 'expiring') {
+      setStep((step) => (step === 'code' ? step : 'status'));
+    } else if (current.status === 'expired') {
+      setEmailValue((typed) => typed || (current.email ?? ''));
+    }
+  }, []);
+
   const load = useCallback(async () => {
     setLoading(true);
     setFailed(false);
     try {
-      const current = await getMyVerification();
-      setVerification(current);
-      const active = current.status === 'verified' || current.status === 'expiring';
-      setStep(active ? 'status' : 'email');
-      if (current.status === 'expired') setEmailValue((typed) => typed || (current.email ?? ''));
+      show(await getMyVerification());
+      loaded.current = true;
     } catch (e) {
       logError('Error cargando la verificación', e);
       setFailed(true);
     }
     setLoading(false);
-  }, []);
+  }, [show]);
 
-  useEffect(() => {
-    void load();
-  }, [load]);
-
-  // También al volver de mandarla. Solo agrega un enlace: sin ella se puede verificar igual.
+  // También al volver: pudo mandar la solicitud, o verificarse en otra pantalla abierta desde aquí.
   useFocusEffect(
     useCallback(() => {
       let active = true;
+      if (loaded.current) {
+        getMyVerification()
+          .then((current) => active && show(current))
+          .catch((e) => logError('Error actualizando la verificación', e));
+      } else {
+        void load();
+      }
+      // Solo agrega un enlace: sin ella se puede verificar igual.
       getMyUniversityRequest(userId)
         .then((request) => {
           if (!active) return;
@@ -79,7 +90,7 @@ export function useUniversityVerification({ userId, accountEmail, initialEmail =
       return () => {
         active = false;
       };
-    }, [userId]),
+    }, [userId, load, show]),
   );
 
   const sendTo = useCallback(
@@ -93,7 +104,8 @@ export function useUniversityVerification({ userId, accountEmail, initialEmail =
       setChecking(true);
       setEmailError(null);
       try {
-        if (accountEmail && address.trim().toLowerCase() === accountEmail.toLowerCase()) {
+        // Renovar siempre va con código: sin él, los 12 meses contarían desde que se confirmó la cuenta y no desde hoy.
+        if (accountEmail && !renews(address) && address.trim().toLowerCase() === accountEmail.toLowerCase()) {
           // Si falla, todavía se puede con código.
           const account = await verifyWithAccountEmail().catch(() => null);
           if (account?.status === 'ok') {

@@ -51,7 +51,7 @@ export default function CompleteProfileScreen() {
 
   const isGuest = !!user?.is_anonymous;
   const { request } = useMyUniversityRequest(isGuest ? null : user?.id);
-  const requestUniversity = (name: string) =>
+  const requestUniversity = (name?: string) =>
     router.push({ pathname: '/extra/requestUniversity', params: name ? { name } : {} });
 
   const needsName = !userProfile?.name;
@@ -143,7 +143,7 @@ export default function CompleteProfileScreen() {
               icon="school-outline"
               title="Agrega tu universidad a Foreign"
               text="Todavía no está en la lista. Solicítala aquí."
-              onPress={() => requestUniversity(campus.university)}
+              onPress={() => requestUniversity()}
               testID="complete-profile-request"
             />
           )}

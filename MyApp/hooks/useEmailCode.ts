@@ -23,7 +23,11 @@ export const SEND_ERRORS: Record<Exclude<SendCodeStatus, 'ok'>, string> = {
 type Confirmed = Extract<ConfirmCodeResult, { status: 'ok' | 'in_review' }>;
 
 /** El código que llega a un correo: mandarlo, esperar para reenviarlo y confirmarlo. */
-export function useEmailCode(onConfirmed: (result: Confirmed, email: string) => void) {
+export function useEmailCode(
+  onConfirmed: (result: Confirmed, email: string) => void,
+  /** El servidor borra el código al usarlo: si se perdió su respuesta, el reintento sale como vencido. */
+  alreadyConfirmed?: () => Promise<boolean>,
+) {
   const [code, setCodeValue] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [needsNewCode, setNeedsNewCode] = useState(false);
@@ -85,6 +89,8 @@ export function useEmailCode(onConfirmed: (result: Confirmed, email: string) => 
       } else if (result.status === 'email_taken') {
         setNeedsNewCode(true);
         setError('Ese correo ya verificó otra cuenta.');
+      } else if (result.status === 'expired' && (await alreadyConfirmed?.())) {
+        onConfirmed({ status: 'in_review' }, sent?.email ?? '');
       } else {
         setNeedsNewCode(true);
         setError(
@@ -100,7 +106,7 @@ export function useEmailCode(onConfirmed: (result: Confirmed, email: string) => 
       working.current = false;
       setBusy(null);
     }
-  }, [code, sent, onConfirmed]);
+  }, [code, sent, onConfirmed, alreadyConfirmed]);
 
   /** ¿Sigue sirviendo el último código mandado a ese correo? Evita gastar otro al regresar a corregir un dato. */
   const canReuse = (email: string): boolean =>

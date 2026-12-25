@@ -107,6 +107,34 @@ describe('Solicitar universidad', () => {
     expect(mockRouter.dismissTo).toHaveBeenCalledWith('/extra/universityRequest');
   });
 
+  it('si se perdió la respuesta del código, reconoce que la solicitud ya entró', async () => {
+    mockLatest.mockResolvedValue(previous);
+    mockSubmit.mockResolvedValue({ status: 'code_required' });
+    mockConfirm.mockResolvedValue({ status: 'expired' });
+    await mount();
+    await press('request-submit');
+    mockLatest.mockResolvedValue({ ...previous, status: 'in_review' });
+    await type('verify-code', '123456');
+    await press('verify-confirm');
+    expect(mockRouter.dismissTo).toHaveBeenCalledWith('/extra/universityRequest');
+  });
+
+  it('recupera una solicitud a medias aunque el perfil tenga otro nombre; lo buscado sí empieza de cero', async () => {
+    mockSession.current.userProfile = { campusId: null, university: 'UCA' };
+    await mount();
+    expect(field('request-name').props.value).toBe('UCA');
+    act(() => tree.unmount());
+    mockLatest.mockResolvedValue(previous);
+    await mount();
+    expect(field('request-name').props.value).toBe('Universidad Costa Azul');
+    expect(field('request-city').props.value).toBe('Ensenada');
+    act(() => tree.unmount());
+    mockParams.current = { name: 'Instituto Norte' };
+    await mount();
+    expect(field('request-name').props.value).toBe('Instituto Norte');
+    expect(field('request-city').props.value).toBe('');
+  });
+
   it('sin correo manda directo y no toca un campus ya elegido', async () => {
     mockLatest.mockResolvedValue(previous);
     mockSession.current.userProfile = { campusId: 'c9' };

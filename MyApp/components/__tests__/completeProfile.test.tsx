@@ -73,7 +73,7 @@ describe('Completa tu perfil', () => {
     await mount({ name: 'Ana', university: 'Universidad Costa Azul' });
     await press('complete-profile-request');
     expect(mockPush).toHaveBeenCalledWith({
-      pathname: '/extra/requestUniversity', params: { name: 'Universidad Costa Azul' },
+      pathname: '/extra/requestUniversity', params: {},
     });
     mockRequest.mockResolvedValue({ status: 'in_review' });
     await mount({ name: 'Ana', university: 'Universidad Costa Azul' });

@@ -116,27 +116,32 @@ function RaitesScreen() {
     }
     // Con una verificación vencida o de un dominio retirado no hay raites nuevos, pero los propios se conservan.
     const lapsed = verification?.status === 'expired' || verification?.status === 'domain_removed';
+    const invite = request
+      ? {
+          testID: 'raites-in-review',
+          icon: 'time-outline' as const,
+          title: request.email ? 'Estamos revisando tu universidad' : 'Raites necesita un correo de tu universidad',
+          text: request.email
+            ? 'Tu correo ya está confirmado. Cuando la activemos podrás ver, publicar y pedir raites. Te avisaremos.'
+            : 'Tu solicitud sigue en revisión. Cuando la activemos podrás verificar tu correo institucional, si ya lo tienes.',
+        }
+      : {
+          testID: 'raites-unverified',
+          icon: 'shield-checkmark-outline' as const,
+          title: 'Raites entre estudiantes de tu uni',
+          text: 'Para ver, publicar o pedir raites, primero verifica tu correo de la universidad.',
+        };
+    const verify = () => router.push('/extra/verifyUniversity');
+    const seeRequest = (
+      <Button
+        title="Ver mi solicitud"
+        variant="secondary"
+        testID="raites-request"
+        onPress={() => router.push('/extra/universityRequest')}
+      />
+    );
+
     if (!university && !lapsed) {
-      const invite = request
-        ? request.email
-          ? {
-              testID: 'raites-in-review',
-              icon: 'time-outline' as const,
-              title: 'Estamos revisando tu universidad',
-              text: 'Tu correo ya está confirmado. Cuando la activemos podrás ver, publicar y pedir raites. Te avisaremos.',
-            }
-          : {
-              testID: 'raites-in-review',
-              icon: 'time-outline' as const,
-              title: 'Raites necesita un correo de tu universidad',
-              text: 'Tu solicitud sigue en revisión. Cuando la activemos podrás verificar tu correo institucional, si ya lo tienes.',
-            }
-        : {
-            testID: 'raites-unverified',
-            icon: 'shield-checkmark-outline' as const,
-            title: 'Raites entre estudiantes de tu uni',
-            text: 'Para ver, publicar o pedir raites, primero verifica tu correo de la universidad.',
-          };
       return (
         <View style={styles.fill} testID={invite.testID}>
           <View style={styles.padded}>{friendsRow}</View>
@@ -146,43 +151,35 @@ function RaitesScreen() {
               {invite.title}
             </AppText>
             <AppText style={styles.center}>{invite.text}</AppText>
-            {request ? (
-              <Button
-                title="Ver mi solicitud"
-                variant="secondary"
-                testID="raites-request"
-                onPress={() => router.push('/extra/universityRequest')}
-              />
-            ) : (
-              <Button
-                title="Verificar mi correo"
-                testID="raites-verify"
-                onPress={() => router.push('/extra/verifyUniversity')}
-              />
-            )}
+            {request ? seeRequest : <Button title="Verificar mi correo" testID="raites-verify" onPress={verify} />}
           </View>
         </View>
       );
     }
 
-    const renewCard = lapsed && (
-      <Card style={styles.renew} testID="raites-lapsed">
-        <Ionicons name="shield-outline" size={36} color={colors.primary} />
+    const expired = verification?.status === 'expired';
+    const renewal = expired
+      ? {
+          title: `Renueva tu correo de ${verification.university}`,
+          text: 'Tu verificación venció. Para ver, publicar o pedir más raites, confirma tu correo otra vez.',
+        }
+      : {
+          title: 'Verifica otro correo de tu universidad',
+          text: `Ya no aceptamos el correo que usaste de ${verification?.university}. Para ver, publicar o pedir más raites, verifica otro.`,
+        };
+    const { title, text } = request ? invite : renewal;
+    const lapsedCard = lapsed && (
+      <Card style={styles.lapsed} testID="raites-lapsed">
+        <Ionicons name={request ? invite.icon : 'shield-outline'} size={36} color={colors.primary} />
         <AppText variant="headline" accessibilityRole="header">
-          {verification.status === 'expired'
-            ? `Renueva tu correo de ${verification.university}`
-            : 'Verifica otro correo de tu universidad'}
+          {title}
         </AppText>
-        <AppText>
-          {verification.status === 'expired'
-            ? 'Tu verificación venció. Para ver, publicar o pedir más raites, confirma tu correo otra vez.'
-            : `Ya no aceptamos el correo que usaste de ${verification.university}. Para ver, publicar o pedir más raites, verifica otro.`}
-        </AppText>
-        <Button
-          title={verification.status === 'expired' ? 'Renovar mi correo' : 'Verificar mi correo'}
-          testID="raites-verify"
-          onPress={() => router.push('/extra/verifyUniversity')}
-        />
+        <AppText>{text}</AppText>
+        {!!request && seeRequest}
+        {/* Con una solicitud en revisión todavía se puede renovar el correo anterior; uno retirado, ya no. */}
+        {(expired || !request) && (
+          <Button title={expired ? 'Renovar mi correo' : 'Verificar mi correo'} testID="raites-verify" onPress={verify} />
+        )}
       </Card>
     );
 
@@ -206,7 +203,7 @@ function RaitesScreen() {
           ItemSeparatorComponent={Separator}
           ListHeaderComponent={
             <View style={styles.header}>
-              {renewCard}
+              {lapsedCard}
               {!!university && (
                 <View style={styles.tabs} accessibilityRole="tablist">
                   <FilterPill
@@ -321,7 +318,7 @@ const styles = StyleSheet.create({
   center: { textAlign: 'center' },
   padded: { gap: spacing.lg, padding: spacing.lg },
   invite: { gap: spacing.lg, padding: spacing.xl },
-  renew: { gap: spacing.md, padding: spacing.xl - spacing.xs },
+  lapsed: { gap: spacing.md, padding: spacing.xl - spacing.xs },
   list: { padding: spacing.md },
   header: { gap: spacing.md, paddingBottom: spacing.lg },
   tabs: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
