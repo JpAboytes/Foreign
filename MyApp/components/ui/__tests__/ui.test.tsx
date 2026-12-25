@@ -56,7 +56,7 @@ describe('piezas compartidas', () => {
   });
 
   it('Postcard sin texto no deja un renglón vacío', () => {
-    const props = { image: 'https://example.com/a.jpg', author: { name: 'Paula G.' }, stamp: { title: 'CETYS' } };
+    const props = { image: 'https://example.com/a.jpg', author: { name: 'Paula G.' } };
     expect(text(render(<Postcard {...props} text="Hola" />))).toContain('Hola');
     expect(text(render(<Postcard {...props} text="" />))).not.toContain('"children":[""]');
   });

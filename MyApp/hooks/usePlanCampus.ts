@@ -25,6 +25,7 @@ export function usePlanCampus(campusId?: string | null) {
   }, [campusId, attempt]);
 
   const retry = useCallback(() => setAttempt((current) => current + 1), []);
-  const current = loaded?.id === campusId ? loaded : undefined;
+  // Si el perfil se pierde un momento, se conserva el campus que ya se leyó.
+  const current = !campusId || loaded?.id === campusId ? loaded : undefined;
   return { campus: current?.campus ?? undefined, ready: !campusId || !!current, failed, retry };
 }

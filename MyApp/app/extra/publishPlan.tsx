@@ -45,7 +45,8 @@ function PublishPlanScreen() {
     return (
       <View style={styles.screen}>
         <PlanForm
-          hasCampus={hasCampus}
+          // Si el perfil llegó con el formulario ya abierto, «Mi campus» sale hasta conocer su hora.
+          hasCampus={hasCampus && campusReady}
           campus={campus}
           guard={guard}
           onSave={(input) => publishPlan(user?.id ?? '', input)}

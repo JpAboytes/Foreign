@@ -217,6 +217,14 @@ describe('PlanForm', () => {
     });
   });
 
+  it('volver a la misma visibilidad no cuenta como cambio', async () => {
+    renderForm();
+    await press('plan-form-visibility-friends');
+    expect(mockLeave.active).toBe(true);
+    await press('plan-form-visibility-campus');
+    expect(mockLeave.active).toBe(false);
+  });
+
   it('al elegir la hora el día ya no cambia solo con la visibilidad', async () => {
     // En Denver ya es casi medianoche y la sugerencia cae mañana; en Mexicali todavía cae hoy.
     jest.useFakeTimers({ now: new Date('2027-01-11T05:30:00Z') });

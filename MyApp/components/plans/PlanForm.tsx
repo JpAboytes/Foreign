@@ -86,7 +86,8 @@ export default function PlanForm({ plan, hasCampus, campus, onSave, onSaved, gua
 
   // Sin elegir, el plan es para el campus si la persona ya tiene uno. Uno que ya es del campus se puede quedar así.
   const canOpenToCampus = hasCampus || plan?.visibility === 'campus';
-  const visibility = values.visibility ?? (canOpenToCampus ? 'campus' : 'friends');
+  const defaultVisibility = initial.visibility ?? (canOpenToCampus ? 'campus' : 'friends');
+  const visibility = values.visibility ?? defaultVisibility;
 
   // Un plan del campus va con la hora de allá, aunque quien lo arma ande en otra zona; uno para amigos puede ser donde
   // sea y va con la del teléfono. Al editar se conserva la que ya tenía.
@@ -131,7 +132,11 @@ export default function PlanForm({ plan, hasCampus, campus, onSave, onSaved, gua
 
   const sameStart = day === start.day && time === start.time;
   const dirty =
-    !sameStart || (Object.keys(initial) as (keyof typeof initial)[]).some((key) => values[key] !== initial[key]);
+    !sameStart ||
+    visibility !== defaultVisibility ||
+    (Object.keys(initial) as (keyof typeof initial)[]).some(
+      (key) => key !== 'visibility' && values[key] !== initial[key],
+    );
   usePreventRemove(dirty && !savedId && !leaving, ({ repeat }) => {
     const [title, message, stay] = saving
       ? ['Tu plan se está guardando', 'Si sales ahora, revisa en «Mis planes» si quedó guardado.', 'Esperar']

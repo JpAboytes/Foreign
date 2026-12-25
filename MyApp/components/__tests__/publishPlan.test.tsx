@@ -2,7 +2,9 @@ import React from 'react';
 import { afterEach, expect, it, jest } from '@jest/globals';
 import TestRenderer, { act } from 'react-test-renderer';
 
-let mockSession = { user: { id: 'yo' }, userProfile: { campusId: 'c1' }, loading: false };
+let mockSession: { user: { id: string }; userProfile: { campusId: string } | null; loading: boolean } = {
+  user: { id: 'yo' }, userProfile: { campusId: 'c1' }, loading: false,
+};
 jest.mock('../../utils/features', () => ({ plansEnabled: () => true }));
 jest.mock('expo-router', () => ({
   usePreventRemove: () => {},
@@ -25,6 +27,7 @@ jest.mock('../../services/raiteTipsService', () => ({}));
 jest.mock('../../context/UserContext', () => ({ useUser: () => mockSession }));
 
 import ErrorState from '../common/ErrorState';
+import PlanForm from '../plans/PlanForm';
 import PublishPlan from '../../app/extra/publishPlan';
 
 let tree: TestRenderer.ReactTestRenderer;
@@ -41,6 +44,19 @@ it('si no se pudo leer el campus no abre el formulario, y deja reintentar', asyn
   expect(title()).toBeUndefined();
   await act(async () => tree.root.findByType(ErrorState).props.onRetry());
   expect(title()).toBeDefined();
+});
+
+it('si el perfil llega con el formulario abierto, no ofrece «Mi campus» hasta conocer su hora', async () => {
+  const session = mockSession;
+  mockSession = { ...session, userProfile: null };
+  await act(async () => { tree = TestRenderer.create(<PublishPlan />); });
+  let resolve: (campus: unknown) => void = () => {};
+  mockGetCampus.mockReturnValueOnce(new Promise((done) => { resolve = done; }));
+  mockSession = session;
+  await act(async () => tree.update(<PublishPlan />));
+  expect(tree.root.findByType(PlanForm).props.hasCampus).toBe(false);
+  await act(async () => resolve(mexicali));
+  expect(tree.root.findByType(PlanForm).props).toMatchObject({ hasCampus: true, campus: mexicali });
 });
 
 it('conserva lo escrito cuando la sesión se renueva', async () => {
