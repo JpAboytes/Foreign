@@ -25,6 +25,6 @@ export const tripSummary = (trip: RaiteTrip): string =>
   [
     `Voy en raite de ${trip.origin} a ${trip.destination}.`,
     `Sale: ${formatDeparture(trip.departsAt, trip.departureTz, true)} (hora de ${trip.origin}).`,
-    `Maneja: ${trip.driver.name}, estudiante de ${trip.university}.`,
+    `Maneja: ${trip.driver.name}, con correo de ${trip.university} verificado.`,
     'Te aviso cuando llegue.',
   ].join('\n');
