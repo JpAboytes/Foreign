@@ -1,5 +1,6 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
+import { useAnnouncement } from '../../hooks/useAnnouncement';
 import { colors, spacing } from '../../theme';
 import { daysInMonth, monthOptions, withMonth } from '../../utils/dateOnly';
 import AppText from './AppText';
@@ -18,6 +19,7 @@ type Props = {
 
 /** Fecha en dos listas, mes y día. */
 export default function DateField({ label, value, onChange, emptyLabel, error, testID }: Props) {
+  useAnnouncement(error);
   const month = value?.slice(0, 7) ?? '';
   const days = value
     ? Array.from({ length: daysInMonth(month) }, (_, i) => {

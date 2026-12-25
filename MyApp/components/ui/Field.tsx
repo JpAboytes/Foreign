@@ -1,5 +1,6 @@
 import React from 'react';
 import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
+import { useAnnouncement } from '../../hooks/useAnnouncement';
 import { colors, radius, spacing, type } from '../../theme';
 import AppText from './AppText';
 
@@ -14,6 +15,7 @@ type Props = TextInputProps & {
 /** Campo de texto con etiqueta, ayuda y error. */
 export default function Field({ label, hideLabel = false, error, hint, style, multiline, ...props }: Props) {
   const message = error ?? hint;
+  useAnnouncement(error);
   return (
     <View style={styles.field}>
       {!hideLabel && <AppText variant="label">{label}</AppText>}

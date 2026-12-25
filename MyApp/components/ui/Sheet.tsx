@@ -58,7 +58,7 @@ export default function Sheet({ visible, title, onClose, children, testID }: Pro
           onPress={onClose}
           style={StyleSheet.absoluteFill}
         />
-        <View style={styles.sheet} testID={testID} accessibilityViewIsModal>
+        <View style={styles.sheet} testID={testID} accessibilityViewIsModal onAccessibilityEscape={onClose}>
           <ScrollView bounces={false} contentContainerStyle={[styles.content, { paddingBottom: bottom + spacing.xl }]}>
             <AppText variant="title" accessibilityRole="header">
               {title}

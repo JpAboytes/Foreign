@@ -5,7 +5,7 @@ import TestRenderer, { act } from 'react-test-renderer';
 const mockGet: any = jest.fn();
 let authCb: any;
 
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn() }) }));
+jest.mock('../../components/PushNavigation', () => () => null);
 jest.mock('../../services/auth', () => ({
   subscribeToAuthChanges: (cb: any) => {
     authCb = cb;
@@ -14,9 +14,7 @@ jest.mock('../../services/auth', () => ({
 }));
 jest.mock('../../services/pushService', () => ({
   configureForegroundHandler: jest.fn(),
-  getInitialPushRoute: () => Promise.resolve(null),
   registerForPushNotifications: () => Promise.resolve(),
-  subscribeToPushEvents: () => () => {},
 }));
 jest.mock('../../services/notificationService', () => ({
   getNotifications: (...a: any[]) => mockGet(...a),

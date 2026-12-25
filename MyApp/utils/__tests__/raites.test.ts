@@ -138,3 +138,51 @@ describe('detalle', () => {
     expect(text).toContain('Diego R.');
   });
 });
+
+describe('horas en teléfonos distintos', () => {
+  const RealFormat = Intl.DateTimeFormat;
+  afterEach(() => {
+    Intl.DateTimeFormat = RealFormat;
+  });
+
+  it('lee la hora de un iPhone en formato de 24 horas, que no escribe AM ni PM', () => {
+    const formatted = (text: string) => {
+      Intl.DateTimeFormat = function () {
+        return { format: () => text };
+      } as any;
+      return toZoned('2027-01-16T00:00:00Z', 'America/Tijuana').hour;
+    };
+    expect(formatted('01/15/2027, 16:00')).toBe(16);
+    expect(formatted('01/15/2027, 00:30')).toBe(0);
+    expect(formatted('01/15/2027, 24:30')).toBe(0);
+    expect(formatted('01/15/2027, 04:00 PM')).toBe(16);
+    expect(formatted('01/15/2027, 12:00 a. m.')).toBe(0);
+  });
+
+  it('una zona que el teléfono no conoce no tira la app', () => {
+    expect(() => toZoned('2027-01-15T08:00:00Z', 'America/No_Existe')).not.toThrow();
+  });
+
+  it('Ciudad Juárez usa la zona de Denver, que existe en teléfonos viejos', () => {
+    const zones: (string | undefined)[] = [];
+    Intl.DateTimeFormat = function (locale: string, options: any) {
+      zones.push(options.timeZone);
+      return new RealFormat(locale, options);
+    } as any;
+    toZoned('2027-01-15T08:00:00Z', 'America/Ciudad_Juarez');
+    expect(zones).toEqual(['America/Denver']);
+  });
+
+  it('«Juárez» es Ciudad Juárez solo o con Chihuahua, no como colonia, calle o municipio de otro estado', () => {
+    for (const place of ['Juárez', 'juarez ', 'Juárez, Chihuahua', 'Juárez, Chih.', 'Juarez Chihuahua']) {
+      expect(placeTimeZone(place)).toBe('America/Denver');
+    }
+    expect(placeTimeZone('Juárez, Mexicali')).toBe('America/Tijuana');
+    expect(placeTimeZone('Juárez y Reforma, Tijuana')).toBe('America/Tijuana');
+    expect(placeTimeZone('Juárez, Nuevo León')).toBe('America/Mexico_City');
+    expect(placeTimeZone('Juárez, Edo. Méx.')).toBeNull();
+    expect(isHometown('Juárez, Chihuahua', 'Chihuahua')).toBe(true);
+    expect(isHometown('Juárez, Nuevo León', 'Chihuahua')).toBe(false);
+    expect(isHometown('Mexicali, Juárez', 'Chihuahua')).toBe(false);
+  });
+});
