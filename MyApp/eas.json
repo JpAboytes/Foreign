@@ -16,6 +16,16 @@
       "environment": "preview",
       "channel": "preview"
     },
+    "prueba": {
+      "distribution": "internal",
+      "environment": "development",
+      "env": {
+        "EXPO_PUBLIC_SUPABASE_URL": "https://zoidnphuqxuvocoelrfj.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY": "sb_publishable_a8U0UY8TqbgHtQsSo1Cqvw_jIyyphzc",
+        "EXPO_PUBLIC_ANALYTICS_ENABLED": "false",
+        "EXPO_PUBLIC_PLANES_ENABLED": "true"
+      }
+    },
     "production": {
       "environment": "production",
       "channel": "production",
