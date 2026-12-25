@@ -1,7 +1,8 @@
-import { ScrollView, StyleSheet, Pressable, View } from 'react-native';
+import { useState } from 'react';
+import { Alert, ScrollView, StyleSheet, Pressable, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { Drawer } from 'expo-router/drawer';
-import { useRouter } from 'expo-router';
+import { Redirect, useRouter } from 'expo-router';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
@@ -11,7 +12,6 @@ import Button from '../../components/ui/Button';
 import { useUser } from '../../context/UserContext';
 import { useCompleteProfilePrompt } from '../../hooks/useCompleteProfilePrompt';
 import { logout } from '../../services/auth';
-import { logError } from '../../services/monitoring';
 import { colors, radius, spacing } from '../../theme';
 import { plansEnabled, raitesEnabled } from '../../utils/features';
 
@@ -32,10 +32,13 @@ const menuFor = (isGuest: boolean, isAdmin: boolean): MenuItem[] => [
 ];
 
 export default function DrawerLayout() {
-  const { user, userProfile } = useUser();
+  const { user, userProfile, loading } = useUser();
   const userId = user?.id ?? null;
   const isAdmin = !!userProfile?.isAdmin;
   useCompleteProfilePrompt();
+
+  // También cuando la sesión termina sola (p. ej. al salir desde otro teléfono): sin esto quedaba la pantalla vacía.
+  if (!userId && !loading) return <Redirect href="/login" />;
 
   return (
     <GestureHandlerRootView style={styles.root}>
@@ -59,6 +62,7 @@ function CustomDrawerContent({ isAdmin, isGuest }: { isAdmin: boolean; isGuest: 
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const items = menuFor(isGuest, isAdmin);
+  const [leaving, setLeaving] = useState(false);
 
   const open = (path: string) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -67,11 +71,13 @@ function CustomDrawerContent({ isAdmin, isGuest }: { isAdmin: boolean; isGuest: 
 
   const handleLogout = async () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setLeaving(true);
     try {
+      // Al terminar la sesión, el layout manda al login.
       await logout();
-      router.replace('/login');
     } catch (error) {
-      logError('Error al cerrar sesión', error);
+      setLeaving(false);
+      Alert.alert('No se pudo cerrar sesión', (error as Error).message);
     }
   };
 
@@ -113,6 +119,7 @@ function CustomDrawerContent({ isAdmin, isGuest }: { isAdmin: boolean; isGuest: 
         title="Cerrar sesión"
         icon="log-out-outline"
         variant="secondary"
+        loading={leaving}
         onPress={handleLogout}
       />
     </ScrollView>

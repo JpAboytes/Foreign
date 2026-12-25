@@ -8,6 +8,15 @@ const mockGetToken = jest.fn<(...a: any[]) => Promise<any>>();
 const mockConstants: { expoConfig: any } = { expoConfig: { extra: { eas: { projectId: 'proj-123' } } } };
 const mockDevice = { isDevice: true };
 
+const mockStorage = new Map<string, string>();
+jest.mock('@react-native-async-storage/async-storage', () => ({
+  __esModule: true,
+  default: {
+    getItem: async (key: string) => mockStorage.get(key) ?? null,
+    setItem: async (key: string, value: string) => void mockStorage.set(key, value),
+    removeItem: async (key: string) => void mockStorage.delete(key),
+  },
+}));
 jest.mock('../supabase/client', () => ({
   supabase: {
     from: () => ({
@@ -138,6 +147,26 @@ describe('unregisterPushToken', () => {
     mockDeleteEq.mockClear();
     await unregisterPushToken(); // ya borrado: no hace nada
     expect(mockDeleteEq).not.toHaveBeenCalled();
+  });
+
+  it('borra el de la vez anterior si al abrir la app no se pudo registrar otra vez', async () => {
+    await registerForPushNotifications('user-1');
+    await jest.isolateModulesAsync(async () => {
+      const reopened = require('../pushService') as typeof import('../pushService');
+      mockGetToken.mockRejectedValue(new Error('sin red'));
+      expect(await reopened.registerForPushNotifications('user-1')).toBeNull();
+      await reopened.unregisterPushToken();
+    });
+    expect(mockDeleteEq).toHaveBeenCalledWith('token', 'ExponentPushToken[abc]');
+    expect(mockStorage.size).toBe(0);
+  });
+
+  it('si no se pudo borrar del servidor, lo conserva para el siguiente intento', async () => {
+    await registerForPushNotifications('user-1');
+    mockDeleteEq.mockResolvedValueOnce({ error: { message: 'sin red' } });
+    await unregisterPushToken();
+    await unregisterPushToken();
+    expect(mockDeleteEq).toHaveBeenCalledTimes(2);
   });
 });
 

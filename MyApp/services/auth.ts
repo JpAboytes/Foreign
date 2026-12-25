@@ -7,7 +7,7 @@ import { supabase } from './supabase/client';
 import { unregisterPushToken } from './pushService';
 import { assertCleanContent } from '../utils/contentFilter';
 
-import { logError } from './monitoring';
+import { logError, logWarning } from './monitoring';
 export type AuthUser = User;
 
 // Datos de perfil que se guardan en los metadatos del registro; el trigger
@@ -187,7 +187,16 @@ export const logout = async (): Promise<void> => {
   }
   passwordRecoveryPending = false;
   const { error } = await supabase.auth.signOut();
-  if (error) throw toError(error, 'Error al cerrar sesión');
+  if (!error) return;
+  // Sin red, supabase-js devuelve error pero casi siempre ya borró la sesión del teléfono: eso es haber salido.
+  const { data, error: sessionError } = await supabase.auth.getSession();
+  if (!data.session && !sessionError) {
+    logWarning('Se cerró la sesión en el teléfono, pero no en el servidor');
+    return;
+  }
+  // Con el token vencido y sin red no la borra: al volver la conexión seguiría dentro.
+  logError('Error al cerrar sesión', error);
+  throw new Error('No pudimos cerrar tu sesión. Revisa tu conexión e inténtalo de nuevo.');
 };
 
 // Usuario de la sesión guardada (sin ir a la red)

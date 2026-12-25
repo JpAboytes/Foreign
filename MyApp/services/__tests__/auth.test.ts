@@ -227,10 +227,21 @@ describe('logout', () => {
     expect(mockSignOut).toHaveBeenCalled();
   });
 
-  it('lanza si signOut devuelve error', async () => {
+  it('sin red cuenta como salida si la sesión ya no está en el teléfono', async () => {
     mockUnregister.mockResolvedValue(undefined);
-    mockSignOut.mockResolvedValue({ error: { message: 'net' } });
-    await expect(logout()).rejects.toThrow('net');
+    mockSignOut.mockResolvedValue({ error: { message: 'Network request failed' } });
+    mockGetSession.mockResolvedValue({ data: { session: null }, error: null });
+    await expect(logout()).resolves.toBeUndefined();
+  });
+
+  it.each([
+    ['la sesión sigue activa', { data: { session: { user } }, error: null }],
+    ['la sesión vencida sigue guardada', { data: { session: null }, error: { message: 'Network request failed' } }],
+  ])('avisa en español si %s', async (_case, session) => {
+    mockUnregister.mockResolvedValue(undefined);
+    mockSignOut.mockResolvedValue({ error: { message: 'Network request failed' } });
+    mockGetSession.mockResolvedValue(session);
+    await expect(logout()).rejects.toThrow('No pudimos cerrar tu sesión. Revisa tu conexión');
   });
 });
 
