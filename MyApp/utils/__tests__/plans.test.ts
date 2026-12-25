@@ -6,7 +6,7 @@ import { PlanError, type Plan } from '../../services/planService';
 import {
   formatPlanStart, isOtherTimeZone, isPlanToday, planDayLabel, planDays, suggestedStart,
 } from '../planDates';
-import { activeOwnPlans, attendeesLabel, filterPlans, planState, planTag, splitMyPlans } from '../planDetails';
+import { activeOwnPlans, attendeesLabel, filterPlans, isChatClosed, planState, planTag, splitMyPlans } from '../planDetails';
 import { planErrorMessage } from '../planMessages';
 
 const TZ = 'America/Tijuana';
@@ -61,6 +61,12 @@ describe('estado de un plan', () => {
   ] as const)('%#: %s', (item, state, tag) => {
     expect(planState(item, 'yo', NOW)).toBe(state);
     expect(planTag(item, 'yo', NOW)).toBe(tag);
+  });
+
+  it('cierra el chat 24 horas después de la hora del plan', () => {
+    const start = Date.parse(plan().startsAt);
+    expect(isChatClosed(plan(), start + 86_399_999)).toBe(false);
+    expect(isChatClosed(plan(), start + 86_400_000)).toBe(true);
   });
 
   it('cuenta en pasado cuando ya pasó', () => {

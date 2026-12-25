@@ -6,6 +6,7 @@ import MaxWidthContainer from '../../../components/MaxWidthContainer';
 import ErrorState from '../../../components/common/ErrorState';
 import InviteCard from '../../../components/feed/InviteCard';
 import PostcardStack from '../../../components/feed/PostcardStack';
+import TodayPlans from '../../../components/plans/TodayPlans';
 import RaiteCard from '../../../components/raites/RaiteCard';
 import SuggestionRow from '../../../components/suggestions/SuggestionRow';
 import CardListSkeleton from '../../../components/ui/CardListSkeleton';
@@ -14,16 +15,19 @@ import TextLink from '../../../components/ui/TextLink';
 import { useHometownRaite } from '../../../hooks/useHometownRaite';
 import { usePosts } from '../../../hooks/usePosts';
 import { useSuggestions } from '../../../hooks/useSuggestions';
+import { useTodayPlans } from '../../../hooks/useTodayPlans';
 import type { Post } from '../../../services/postService';
+import type { Plan } from '../../../services/planService';
 import type { RaiteTrip } from '../../../services/raiteTripService';
 import { colors, spacing } from '../../../theme';
-import { raitesEnabled } from '../../../utils/features';
+import { plansEnabled, raitesEnabled } from '../../../utils/features';
 import { DayOfPosts, groupByDay, suggestionTitle } from '../../../utils/itinerary';
 import { formatOrigin } from '../../../utils/profileOptions';
 
 type Stop =
   | { kind: 'day'; key: string; title: string; day: DayOfPosts }
   | { kind: 'raite'; key: string; title: string; trip: RaiteTrip }
+  | { kind: 'plans'; key: string; title: string; plans: Plan[] }
   | { kind: 'empty' | 'suggestion' | 'profile'; key: string; title: string };
 
 export default function FeedScreen() {
@@ -38,6 +42,12 @@ export default function FeedScreen() {
     formatOrigin(userProfile ?? {}),
     raitesEnabled()
   );
+  // null si Planes está apagado o todavía no se sabe. El perfil dice de qué campus.
+  const { plans: todayPlans, refresh: refreshPlans } = useTodayPlans(
+    user?.is_anonymous ? null : user?.id,
+    userProfile?.campusId ?? null,
+    plansEnabled() && !!userProfile
+  );
   const needsCampus = !!userProfile && !userProfile.campusId;
   const needsState = !!userProfile && !userProfile.originState;
 
@@ -51,18 +61,22 @@ export default function FeedScreen() {
   const refreshAll = () => {
     refreshPosts();
     refreshSuggestions();
+    void refreshPlans();
   };
 
   const stops = useMemo<Stop[]>(() => {
     const [latest, ...older] = groupByDay(posts).map((day): Stop => ({ kind: 'day', key: day.key, title: day.title, day }));
     return [
       latest ?? { kind: 'empty', key: 'empty', title: 'Todavía no hay postales' },
+      ...(todayPlans
+        ? [{ kind: 'plans', key: 'plans', title: todayPlans.length ? 'Planes de hoy' : 'Hoy no hay planes', plans: todayPlans } as const]
+        : []),
       ...(hometownRaite ? [{ kind: 'raite', key: 'raite', title: 'Hay raite a tu tierra', trip: hometownRaite } as const] : []),
       ...(suggestion ? [{ kind: 'suggestion', key: 'suggestion', title: suggestionTitle(suggestion) } as const] : []),
       ...(needsCampus || needsState ? [{ kind: 'profile', key: 'profile', title: 'Completa tu ruta' } as const] : []),
       ...older,
     ];
-  }, [posts, hometownRaite, suggestion, needsCampus, needsState]);
+  }, [posts, todayPlans, hometownRaite, suggestion, needsCampus, needsState]);
 
   const openPost = (post: Post, reply: boolean) =>
     router.push({ pathname: '/extra/post', params: { id: post.id, ...(reply && { reply: '1' }) } });
@@ -81,6 +95,8 @@ export default function FeedScreen() {
             onPress={() => router.push('/extra/createPost')}
           />
         );
+      case 'plans':
+        return <TodayPlans plans={stop.plans} userId={user?.id} reload={refreshPlans} />;
       case 'raite':
         return (
           <RaiteCard

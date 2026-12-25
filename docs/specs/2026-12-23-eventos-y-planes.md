@@ -155,5 +155,10 @@ Lo que cambió al programar la entrega 4:
 - «Por venir» y «Mis planes» son dos pestañas de la misma pantalla, como pide la tabla de Pantallas, en lugar de un enlace en el encabezado.
 - La tarjeta dice quién organiza.
 - «Puede que no veas a todas las personas de la lista» sale siempre a quien va, para no delatar un bloqueo.
-- Los botones y textos del chat llegan con la entrega 5.
-- Las pantallas se abren solo con `EXPO_PUBLIC_PLANES_ENABLED=true`. Las entradas del menú y de Inicio entran con el chat.
+- Las pantallas y sus entradas en el menú, Inicio y Mensajes salen solo con `EXPO_PUBLIC_PLANES_ENABLED=true`.
+
+Lo que cambió al programar la entrega 5:
+
+- «Planes de hoy» es la franja de hasta 5 tarjetas con «Ver todos», como pide la tabla de Pantallas, en lugar de una sola tarjeta.
+- En Mensajes, la segunda sección se llama «Personas», porque también salen mentores y no solo amigos. Los títulos salen solo si hay chats de planes.
+- El chat de un plan cancelado se abre desde el plan; ya no sale en Mensajes.

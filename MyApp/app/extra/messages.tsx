@@ -1,17 +1,25 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { FlatList, StyleSheet, View } from 'react-native';
+import { SectionList, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useAuth } from '../../hooks/useAuth';
 import { useDirectConversations } from '../../hooks/useDirectConversations';
+import { usePlanChats } from '../../hooks/usePlanChats';
 import ErrorState from '../../components/common/ErrorState';
 import EmptyState from '../../components/common/EmptyState';
 import MaxWidthContainer from '../../components/MaxWidthContainer';
 import ConversationRow from '../../components/chat/ConversationRow';
+import { PLAN_SCENES } from '../../components/plans/planScenes';
+import AppText from '../../components/ui/AppText';
 import CardListSkeleton from '../../components/ui/CardListSkeleton';
+import Photo from '../../components/ui/Photo';
 import SearchField from '../../components/ui/SearchField';
+import TextLink from '../../components/ui/TextLink';
 import { excludeBlocked } from '../../services/moderationService';
+import type { PlanChatSummary } from '../../services/planChatService';
 import { useBlockedIds } from '../../hooks/useBlockedIds';
 import { colors, spacing } from '../../theme';
+import { listTime } from '../../utils/chatTime';
+import { plansEnabled } from '../../utils/features';
 
 interface FriendInfo {
   id: string;
@@ -22,6 +30,11 @@ interface FriendInfo {
   unreadCount?: number;
 }
 
+type Row = { kind: 'plan'; chat: PlanChatSummary } | { kind: 'person'; person: FriendInfo };
+
+const planPreview = ({ last }: PlanChatSummary, userId: string | undefined): string =>
+  last ? `${last.senderId === userId ? 'Tú' : last.senderName}: ${last.text}` : 'Aún no hay mensajes';
+
 export default function MessagesScreen() {
   const router = useRouter();
   const [filteredFriends, setFilteredFriends] = useState<FriendInfo[]>([]);
@@ -31,6 +44,8 @@ export default function MessagesScreen() {
 
   // Conversaciones (amigos y chats con mensajes) en tiempo real (el servicio cierra el canal en el cleanup)
   const { conversations, loading, error, reload } = useDirectConversations(currentUser?.id, authLoading);
+  // Las cuentas anónimas no usan Planes.
+  const plans = usePlanChats(currentUser?.is_anonymous ? null : currentUser?.id, plansEnabled());
   const friends = useMemo<FriendInfo[]>(
     () =>
       [...conversations].sort((a, b) => {
@@ -58,6 +73,17 @@ export default function MessagesScreen() {
     }
   }, [searchQuery, friends, blockedIds]);
 
+  const sections = useMemo((): { title: string; data: Row[] }[] => {
+    const query = searchQuery.toLowerCase();
+    const chats = plans.chats.filter((chat) =>
+      `${chat.title}\n${planPreview(chat, currentUser?.id)}`.toLowerCase().includes(query)
+    );
+    return [
+      { title: 'Tus planes', data: chats.map((chat): Row => ({ kind: 'plan', chat })) },
+      { title: 'Personas', data: filteredFriends.map((person): Row => ({ kind: 'person', person })) },
+    ].filter((section) => section.data.length > 0);
+  }, [plans.chats, filteredFriends, searchQuery, currentUser?.id]);
+
   const goToChat = (friend: FriendInfo) => {
     router.push({
       pathname: '/extra/chat',
@@ -69,7 +95,7 @@ export default function MessagesScreen() {
     });
   };
 
-  if (loading) {
+  if (loading || plans.loading) {
     return (
       <View style={styles.container}>
         <CardListSkeleton testID="messages-loading" label="Cargando conversaciones" height={80} count={6} />
@@ -77,7 +103,7 @@ export default function MessagesScreen() {
     );
   }
 
-  if (error && friends.length === 0) {
+  if (error && friends.length === 0 && plans.chats.length === 0) {
     return (
       <View style={styles.container} testID="messages-error">
         <ErrorState message={error} onRetry={reload} />
@@ -96,19 +122,50 @@ export default function MessagesScreen() {
             onChangeText={setSearchQuery}
           />
         </View>
-        <FlatList
-          data={filteredFriends}
-          keyExtractor={(item) => item.id}
-          renderItem={({ item }) => (
-            <ConversationRow
-              testID={`messages-item-${item.id}`}
-              name={item.name || 'Sin nombre'}
-              photo={item.photoURL}
-              message={item.lastMessage || 'Inicia una conversación'}
-              unread={item.unreadCount}
-              onPress={() => goToChat(item)}
-            />
-          )}
+        <SectionList
+          sections={sections}
+          keyExtractor={(item) => (item.kind === 'plan' ? `plan-${item.chat.planId}` : item.person.id)}
+          stickySectionHeadersEnabled={false}
+          ListHeaderComponent={
+            plans.failed && plans.chats.length === 0 ? (
+              <View style={styles.failed} testID="messages-plans-error">
+                <AppText variant="detail" color={colors.textMuted} style={styles.failedText}>
+                  No pudimos cargar los chats de tus planes.
+                </AppText>
+                <TextLink title="Reintentar" onPress={plans.retry} />
+              </View>
+            ) : undefined
+          }
+          // Los títulos solo hacen falta cuando hay chats de planes que separar.
+          renderSectionHeader={({ section }) =>
+            sections[0]?.title === 'Tus planes' ? (
+              <AppText variant="headline" accessibilityRole="header" style={styles.sectionTitle}>
+                {section.title}
+              </AppText>
+            ) : null
+          }
+          renderItem={({ item }) =>
+            item.kind === 'plan' ? (
+              <ConversationRow
+                testID={`messages-plan-${item.chat.planId}`}
+                name={item.chat.title}
+                picture={<Photo source={PLAN_SCENES[item.chat.category]} rounded="photo" style={styles.scene} />}
+                message={planPreview(item.chat, currentUser?.id)}
+                time={item.chat.last ? listTime(item.chat.last.timestamp) : undefined}
+                unread={item.chat.unread}
+                onPress={() => router.push({ pathname: '/extra/planChat', params: { planId: item.chat.planId } })}
+              />
+            ) : (
+              <ConversationRow
+                testID={`messages-item-${item.person.id}`}
+                name={item.person.name || 'Sin nombre'}
+                photo={item.person.photoURL}
+                message={item.person.lastMessage || 'Inicia una conversación'}
+                unread={item.person.unreadCount}
+                onPress={() => goToChat(item.person)}
+              />
+            )
+          }
           contentContainerStyle={styles.list}
           keyboardShouldPersistTaps="handled"
           ListEmptyComponent={
@@ -133,4 +190,8 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
   search: { paddingHorizontal: spacing.lg, paddingVertical: spacing.sm },
   list: { gap: spacing.sm, paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl },
+  sectionTitle: { paddingTop: spacing.sm },
+  scene: { width: 48, height: 48 },
+  failed: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' },
+  failedText: { flexShrink: 1 },
 });

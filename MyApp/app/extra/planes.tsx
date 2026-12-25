@@ -16,13 +16,11 @@ import Segmented from '../../components/ui/Segmented';
 import Sheet from '../../components/ui/Sheet';
 import Skeleton, { SkeletonGroup } from '../../components/ui/Skeleton';
 import { useUser } from '../../context/UserContext';
-import { usePlanJoin } from '../../hooks/usePlanJoin';
+import { usePlanCards } from '../../hooks/usePlanCards';
 import { usePlans } from '../../hooks/usePlans';
-import { logError } from '../../services/monitoring';
 import type { Plan, PlanCategory } from '../../services/planService';
 import { colors, radius, shadows, spacing } from '../../theme';
 import { activeOwnPlans, filterPlans, MAX_ACTIVE_PLANS, PLAN_CATEGORIES, splitMyPlans } from '../../utils/planDetails';
-import { isExpectedPlanError, planErrorMessage } from '../../utils/planMessages';
 
 type Tab = 'upcoming' | 'mine';
 
@@ -44,7 +42,6 @@ function PlanesScreen() {
   const [tab, setTab] = useState<Tab>('upcoming');
   const [today, setToday] = useState(false);
   const [category, setCategory] = useState<PlanCategory | null>(null);
-  const [problem, setProblem] = useState<string | null>(null);
   const [limitReached, setLimitReached] = useState(false);
 
   useFocusEffect(
@@ -53,24 +50,7 @@ function PlanesScreen() {
     }, [load]),
   );
 
-  const openPlan = useCallback(
-    (planId: string) => router.push({ pathname: '/extra/planDetail', params: { planId } }),
-    [router],
-  );
-
-  const onJoined = useCallback(
-    async (planId: string, failure: unknown) => {
-      if (!failure) {
-        openPlan(planId);
-        return;
-      }
-      if (!isExpectedPlanError(failure)) logError('Error al confirmar en un plan', failure);
-      setProblem(planErrorMessage(failure));
-      await load();
-    },
-    [load, openPlan],
-  );
-  const { join, joiningId, safety, blocked } = usePlanJoin(user?.id, onJoined);
+  const { open: openPlan, join, joiningId, sheets } = usePlanCards(user?.id, load);
 
   const sections = useMemo((): { title?: string; data: Plan[] }[] => {
     if (tab === 'upcoming') {
@@ -225,16 +205,7 @@ function PlanesScreen() {
   return (
     <View style={styles.screen}>
       <MaxWidthContainer>{renderBody()}</MaxWidthContainer>
-      <PlanJoinSheets safety={safety} blocked={blocked} />
-      <Sheet
-        visible={problem !== null}
-        title="No quedaste en el plan"
-        onClose={() => setProblem(null)}
-        testID="planes-problem"
-      >
-        <AppText>{problem}</AppText>
-        <Button title="Entendido" size="large" onPress={() => setProblem(null)} />
-      </Sheet>
+      <PlanJoinSheets {...sheets} />
       <Sheet
         visible={limitReached}
         title="Ya tienes 3 planes activos"

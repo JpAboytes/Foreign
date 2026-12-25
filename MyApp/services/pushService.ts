@@ -5,7 +5,7 @@ import { Platform } from 'react-native';
 import { supabase } from './supabase/client';
 
 import { logError, logWarning } from './monitoring';
-import { isPlanNotification, isRaiteTripNotification } from '../utils/notificationText';
+import { isPlanNotification, planNotificationPath, isRaiteTripNotification } from '../utils/notificationText';
 // Datos que envía la cola de push (ver trigger enqueue_push_for_notification).
 export interface PushData {
   notification_id?: string;
@@ -145,7 +145,7 @@ export const getRouteForPushData = (data: PushData | null | undefined): PushRout
     return contentId ? { pathname: '/extra/raiteDetail', params: { raiteId: contentId } } : null;
   }
   if (isPlanNotification(type)) {
-    return contentId ? { pathname: '/extra/planDetail', params: { planId: contentId } } : null;
+    return contentId ? { pathname: planNotificationPath(type), params: { planId: contentId } } : null;
   }
   if (type === 'raite_request') {
     return {

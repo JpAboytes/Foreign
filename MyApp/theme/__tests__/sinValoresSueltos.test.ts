@@ -41,6 +41,7 @@ const REDESIGNED = [
   'app/extra/verifyUniversity.tsx',
   'components/plans',
   'app/extra/planes.tsx',
+  'app/extra/planChat.tsx',
   'app/extra/planDetail.tsx',
   'app/extra/publishPlan.tsx',
   'app/(drawer)/(tabs)/forum.tsx',
