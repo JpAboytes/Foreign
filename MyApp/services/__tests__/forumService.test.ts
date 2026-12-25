@@ -5,7 +5,7 @@ const mockCalls: { m: string; a: any[] }[] = [];
 
 jest.mock('../supabase/client', () => {
   const chain: any = {};
-  for (const m of ['from', 'select', 'insert', 'delete', 'eq', 'in', 'order', 'limit']) {
+  for (const m of ['from', 'rpc', 'select', 'insert', 'delete', 'eq', 'in', 'order', 'limit']) {
     chain[m] = (...a: any[]) => {
       mockCalls.push({ m, a });
       return chain;
@@ -29,7 +29,8 @@ jest.mock('../analyticsService', () => ({ track: (...a: any[]) => mockTrack(...a
 
 import { ObjectionableContentError } from '../../utils/contentFilter';
 import {
-  getQuestions,
+  getCategories,
+  searchQuestions,
   createQuestion,
   getQuestionDetail,
   getAnswers,
@@ -44,6 +45,8 @@ const author = (id: string, over: any = {}) => ({ id, name: 'Ana', photo_url: 'h
 const qrow = (id: string, uid: string, over: any = {}) => ({
   id,
   title: `q-${id}`,
+  category: 'salud',
+  forum_categories: { name: 'Salud' },
   created_at: '2026-11-01',
   author: author(uid),
   forum_answers: [{ count: 3 }],
@@ -70,52 +73,87 @@ describe('forumService', () => {
   });
 
   describe('preguntas', () => {
-    it('getQuestions consulta forum_questions y mapea', async () => {
-      mockResult = { data: [qrow('q1', 'u1')], error: null };
-      const res = await getQuestions();
-      expect(callsOf('from')).toEqual([['forum_questions']]);
-      expect(callsOf('order')).toEqual([['created_at', { ascending: false }]]);
-      expect(callsOf('limit')).toEqual([[100]]);
-      expect(res).toEqual([
-        {
-          id: 'q1',
-          title: 'q-q1',
-          timestamp: '2026-11-01',
-          user: { id: 'u1', name: 'Ana', photo: 'http://x/a.jpg' },
-          answerCount: 3,
-        },
+    const found = (id: string, over: any = {}) => ({
+      id,
+      title: `q-${id}`,
+      category: 'salud',
+      created_at: '2026-11-01T10:00:00.123456+00:00',
+      author_id: 'u1',
+      author_name: 'Ana',
+      author_photo_url: null,
+      answer_count: 3,
+      match_rank: 0,
+      answer_excerpt: null,
+      ...over,
+    });
+
+    it('getCategories las trae en orden, también las inactivas', async () => {
+      mockResult = { data: [{ slug: 'salud', name: 'Salud', icon: 'medkit-outline', is_active: false }], error: null };
+      await expect(getCategories()).resolves.toEqual([
+        { slug: 'salud', name: 'Salud', icon: 'medkit-outline', isActive: false },
       ]);
+      expect(callsOf('from')).toEqual([['forum_categories']]);
+      expect(callsOf('order')).toEqual([['position'], ['slug']]);
+    });
+
+    it('searchQuestions manda búsqueda y categoría, y mapea el fragmento', async () => {
+      mockResult = { data: [found('q1', { match_rank: 1, answer_excerpt: '… el médico' })], error: null };
+      const page = await searchQuestions({ query: 'medico', category: 'salud' });
+      expect(callsOf('rpc')).toEqual([
+        ['search_forum', expect.objectContaining({ p_query: 'medico', p_category: 'salud', p_limit: 20, p_after_id: undefined })],
+      ]);
+      expect(page).toEqual({
+        questions: [
+          {
+            id: 'q1',
+            title: 'q-q1',
+            category: 'salud',
+            timestamp: '2026-11-01T10:00:00.123456+00:00',
+            user: { id: 'u1', name: 'Ana', photo: '' },
+            answerCount: 3,
+            answerExcerpt: '… el médico',
+          },
+        ],
+        next: null,
+      });
+    });
+
+    it('con una página llena, la siguiente se pide desde la última fila sin tocar su fecha', async () => {
+      const rows = Array.from({ length: 20 }, (_, i) => found(`q${i}`, { match_rank: i > 10 ? 1 : 0 }));
+      mockResult = { data: rows, error: null };
+      const { next } = await searchQuestions({});
+      expect(next).toEqual({ rank: 1, createdAt: '2026-11-01T10:00:00.123456+00:00', id: 'q19' });
+      await searchQuestions({ after: next });
+      expect(callsOf('rpc')[1][1]).toMatchObject({
+        p_after_rank: 1,
+        p_after_created_at: '2026-11-01T10:00:00.123456+00:00',
+        p_after_id: 'q19',
+      });
+    });
+
+    it('el error de búsqueda no repite el texto buscado', async () => {
+      mockResult = { data: null, error: { code: '57014', message: 'falló «mi secreto»' } };
+      await expect(searchQuestions({ query: 'mi secreto' })).rejects.toThrow(/^search_forum falló \(57014\)$/);
     });
 
     it('usa valores por defecto sin conteo, nombre ni foto', async () => {
-      mockResult = { data: [qrow('q1', 'u1', { forum_answers: [], author: author('u1', { name: '', photo_url: null }) })], error: null };
-      const [q] = await getQuestions();
-      expect(q.answerCount).toBe(0);
-      expect(q.user).toEqual({ id: 'u1', name: 'Usuario sin nombre', photo: '' });
-    });
-
-    it('getQuestions oculta autores bloqueados', async () => {
-      mockResult = { data: [qrow('q1', 'u1'), qrow('q2', 'bad')], error: null };
-      const res = await getQuestions(['bad']);
-      expect(res.map((q) => q.id)).toEqual(['q1']);
-    });
-
-    it('getQuestions lanza en error', async () => {
-      mockResult = { data: null, error: err };
-      await expect(getQuestions()).rejects.toEqual(err);
+      mockResult = { data: qrow('q1', 'u1', { forum_answers: [], author: author('u1', { name: '', photo_url: null }) }), error: null };
+      const q = await getQuestionDetail('q1');
+      expect(q?.answerCount).toBe(0);
+      expect(q?.user).toEqual({ id: 'u1', name: 'Usuario sin nombre', photo: '' });
     });
 
     it('createQuestion recorta el título, devuelve id y registra analítica sin PII', async () => {
       mockResult = { data: { id: 'new' }, error: null };
-      await expect(createQuestion('  ¿Dónde? ', 'u1')).resolves.toBe('new');
+      await expect(createQuestion('  ¿Dónde? ', 'salud', 'u1')).resolves.toBe('new');
       expect(callsOf('from')).toEqual([['forum_questions']]);
-      expect(callsOf('insert')).toEqual([[{ title: '¿Dónde?', user_id: 'u1' }]]);
+      expect(callsOf('insert')).toEqual([[{ title: '¿Dónde?', category: 'salud', user_id: 'u1' }]]);
       expect(mockTrack.mock.calls).toEqual([['forum_question_created']]);
     });
 
     it('createQuestion lanza en error y no registra analítica', async () => {
       mockResult = { data: null, error: err };
-      await expect(createQuestion('x', 'u1')).rejects.toEqual(err);
+      await expect(createQuestion('x', 'salud', 'u1')).rejects.toEqual(err);
       expect(mockTrack).not.toHaveBeenCalled();
     });
 
@@ -125,6 +163,7 @@ describe('forumService', () => {
       expect(callsOf('eq')).toEqual([['id', 'q1']]);
       expect(callsOf('maybeSingle')).toHaveLength(1);
       expect(q?.id).toBe('q1');
+      expect(q?.categoryName).toBe('Salud');
     });
 
     it('getQuestionDetail devuelve null si no existe', async () => {
@@ -268,7 +307,7 @@ describe('forumService', () => {
     });
 
     it('createQuestion rechaza texto ofensivo, no inserta ni registra analítica', async () => {
-      await expect(createQuestion('¿Dónde hay putas?', 'u1')).rejects.toBeInstanceOf(ObjectionableContentError);
+      await expect(createQuestion('¿Dónde hay putas?', 'social', 'u1')).rejects.toBeInstanceOf(ObjectionableContentError);
       expect(callsOf('insert')).toHaveLength(0);
       expect(mockTrack).not.toHaveBeenCalled();
     });
@@ -286,7 +325,7 @@ describe('forumService', () => {
     });
 
     it('con texto limpio las tres funciones insertan', async () => {
-      await createQuestion('¿Hay disputa por la renta?', 'u1');
+      await createQuestion('¿Hay disputa por la renta?', 'vivienda', 'u1');
       await createAnswer('q1', 'Revisa tu contrato', 'u1');
       await addAnswerComment('a1', 'Gracias', 'u1');
       expect(callsOf('insert')).toHaveLength(3);

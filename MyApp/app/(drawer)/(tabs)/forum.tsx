@@ -1,112 +1,225 @@
-import React, { useState } from 'react';
-import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { AccessibilityInfo, ActivityIndicator, BackHandler, FlatList, RefreshControl, StyleSheet, View } from 'react-native';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 
 import { useUser } from '../../../context/UserContext';
 import MaxWidthContainer from '../../../components/MaxWidthContainer';
 import { ForumQuestion } from '../../../services/forumService';
+import { useForumCategories } from '../../../hooks/useForumCategories';
 import { useForumQuestions } from '../../../hooks/useForumQuestions';
+import CategoryFilter from '../../../components/forum/CategoryFilter';
 import QuestionCard from '../../../components/forum/QuestionCard';
+import { categoryIcon } from '../../../components/forum/categoryIcon';
 import ErrorState from '../../../components/common/ErrorState';
 import EmptyState from '../../../components/common/EmptyState';
+import AppText from '../../../components/ui/AppText';
+import Button from '../../../components/ui/Button';
 import CardListSkeleton from '../../../components/ui/CardListSkeleton';
-import MessageBar from '../../../components/ui/MessageBar';
-import { colors, spacing } from '../../../theme';
+import SearchField from '../../../components/ui/SearchField';
+import TextLink from '../../../components/ui/TextLink';
+import { colors, shadows, spacing } from '../../../theme';
 
 export default function ForumScreen() {
   const router = useRouter();
-  const [questionText, setQuestionText] = useState('');
   const { user } = useUser();
-  
-  const { 
-    questions, 
-    loading, 
-    refreshing, 
-    error,
-    reload,
-    addQuestion, 
-    refreshQuestions 
-  } = useForumQuestions(user?.id);
+  const [search, setSearch] = useState('');
+  const [category, setCategory] = useState<string | null>(null);
+  const list = useRef<FlatList<ForumQuestion>>(null);
+  const { categories, find, reload: reloadCategories } = useForumCategories();
+  const {
+    questions, shown, stale, loading, refreshing, error, hasMore, loadingMore, moreError,
+    loadMore, reload, refresh, addBlocked, trackOpen,
+  } = useForumQuestions(user?.id, category, search);
 
-  const handleAddQuestion = async () => {
-    if (!questionText.trim() || !user) return;
+  // Al publicar, «Nueva pregunta» regresa aquí con su categoría; `published` cambia cada vez.
+  const { published, category: publishedCategory } = useLocalSearchParams<{ published?: string; category?: string }>();
+  const lastPublished = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (!published || lastPublished.current === published) return;
+    lastPublished.current = published;
+    setSearch('');
+    setCategory(publishedCategory ?? null);
+    reload();
+    void reloadCategories();
+  }, [published, publishedCategory, reload, reloadCategories]);
 
-    const id = await addQuestion(questionText, user.id);
-    // Si falla (p. ej. lenguaje ofensivo) se conserva el texto para editarlo.
-    if (id) setQuestionText('');
-  };
+  // Otra categoría o búsqueda empieza desde arriba.
+  useEffect(() => {
+    list.current?.scrollToOffset({ offset: 0, animated: false });
+  }, [shown]);
 
-  const navigateToQuestionDetail = (question: ForumQuestion) => {
+  // El botón atrás de Android limpia la búsqueda antes de salir.
+  const searching = search.length > 0;
+  useFocusEffect(
+    useCallback(() => {
+      if (!searching) return;
+      const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+        setSearch('');
+        return true;
+      });
+      return () => subscription.remove();
+    }, [searching])
+  );
+
+  const shownCategory = find(shown?.category)?.name;
+  const emptyMessage = shown?.term
+    ? `Nadie ha preguntado por “${shown.term}”${shownCategory ? ` en ${shownCategory}` : ''}.`
+    : `Todavía no hay preguntas${shownCategory ? ` de ${shownCategory}` : ''}.`;
+
+  const announcement = error && !shown
+    ? error
+    : !shown?.term
+      ? ''
+      : questions.length === 0
+        ? emptyMessage
+        : hasMore
+          ? `Más de ${questions.length} resultados`
+          : `${questions.length} ${questions.length === 1 ? 'resultado' : 'resultados'}`;
+  // Se anuncia al llegar resultados, no al cargar otra página de los mismos.
+  useEffect(() => {
+    if (announcement) AccessibilityInfo.announceForAccessibility(announcement);
+  }, [shown, error]);
+  useEffect(() => {
+    if (moreError) AccessibilityInfo.announceForAccessibility('No pudimos cargar más.');
+  }, [moreError]);
+
+  const ask = () =>
+    router.push({
+      pathname: '/extra/newQuestion',
+      params: { ...(category && { category }), ...(search.trim() && { text: search.trim() }) },
+    });
+
+  const openQuestion = (question: ForumQuestion, reply = false) => {
+    trackOpen();
     router.push({
       pathname: '/extra/questionDetail',
-      params: { questionId: question.id }
+      params: { questionId: question.id, ...(reply && { reply: '1' }) },
     });
   };
 
-  if (loading && !refreshing) {
-    return (
-      <View style={styles.container}>
-        <CardListSkeleton testID="forum-loading" label="Cargando preguntas" height={152} />
-      </View>
-    );
-  }
+  const retry = () => {
+    reload();
+    void reloadCategories();
+  };
 
-  if (error && questions.length === 0) {
+  const renderEmpty = () => {
+    if (loading) return <CardListSkeleton testID="forum-loading" label="Cargando preguntas" height={152} />;
+    if (!shown) {
+      return (
+        <View testID="forum-error">
+          <ErrorState message={error ?? 'No pudimos cargar las preguntas.'} onRetry={retry} />
+        </View>
+      );
+    }
     return (
-      <View style={styles.container} testID="forum-error">
-        <ErrorState message={error} onRetry={reload} />
-      </View>
+      <EmptyState
+        testID="forum-empty"
+        icon={shown.term ? 'search' : categoryIcon(find(shown.category)?.icon) ?? 'chatbubbles-outline'}
+        message={emptyMessage}
+        action={{ label: shown.term ? 'Preguntar esto' : 'Hacer la primera', onPress: ask }}
+        secondaryAction={
+          shown.term && shown.category ? { label: 'Buscar en todas', onPress: () => setCategory(null) } : undefined
+        }
+      />
     );
-  }
+  };
+
+  const renderFooter = () => {
+    if (moreError) {
+      return (
+        <View style={styles.footer} testID="forum-more-error">
+          <AppText color={colors.textMuted}>No pudimos cargar más.</AppText>
+          <TextLink title="Reintentar" onPress={loadMore} />
+        </View>
+      );
+    }
+    return loadingMore ? (
+      <ActivityIndicator color={colors.primary} accessibilityLabel="Cargando más preguntas" style={styles.footer} />
+    ) : undefined;
+  };
 
   return (
     <View style={styles.container}>
       <MaxWidthContainer>
-        {/* Arriba de la lista para que el teclado no lo tape. */}
-        <MessageBar
-          label="Tu pregunta"
-          placeholder="Pregunta lo que sea"
-          value={questionText}
-          onChangeText={setQuestionText}
-          onSend={handleAddQuestion}
-          sendLabel="Enviar pregunta"
-          inputTestID="forum-question-input"
-          sendTestID="forum-question-send"
-          style={styles.ask}
-        />
+        <View style={styles.filters}>
+          <View style={styles.search}>
+            <SearchField
+              label="Buscar en el foro"
+              placeholder="Busca si alguien ya preguntó"
+              value={search}
+              onChangeText={setSearch}
+              testID="forum-search"
+            />
+          </View>
+          <CategoryFilter categories={categories} selected={category} onSelect={setCategory} />
+        </View>
         <FlatList
+          ref={list}
           data={questions}
           keyExtractor={(item) => item.id}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={styles.list}
+          keyboardDismissMode="on-drag"
+          // Mientras llega lo nuevo se ve lo anterior, atenuado.
+          style={stale && styles.stale}
+          contentContainerStyle={questions.length > 0 && styles.list}
           refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={refreshQuestions} tintColor={colors.primary} />
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={() => {
+                refresh();
+                void reloadCategories();
+              }}
+              tintColor={colors.primary}
+            />
           }
           renderItem={({ item }) => (
             <QuestionCard
               question={item}
-              onPress={() => navigateToQuestionDetail(item)}
+              categoryName={find(item.category)?.name}
+              onPress={() => openQuestion(item)}
+              onReply={() => openQuestion(item, true)}
               onUserPress={(userId) => router.push(`/extra/friendProfile?uid=${userId}`)}
               currentUserId={user?.id}
-              onAuthorBlocked={refreshQuestions}
+              onAuthorBlocked={addBlocked}
             />
           )}
-          ListEmptyComponent={
-            <EmptyState
-              testID="forum-empty"
-              icon="chatbubbles-outline"
-              message="Aún no hay preguntas. ¡Haz la primera!"
-            />
-          }
+          // Tras un error se reintenta con su botón, no al deslizar.
+          onEndReached={() => !moreError && loadMore()}
+          onEndReachedThreshold={0.5}
+          ListEmptyComponent={renderEmpty()}
+          ListFooterComponent={renderFooter()}
         />
+        {!searching && questions.length > 0 && (
+          <Button
+            title="Preguntar"
+            icon="add"
+            variant="light"
+            onPress={ask}
+            style={styles.ask}
+            testID="forum-ask"
+          />
+        )}
       </MaxWidthContainer>
     </View>
   );
 }
 
+const ASK_HEIGHT = 52;
+
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
-  ask: { paddingHorizontal: spacing.lg, paddingTop: spacing.xs },
-  list: { gap: spacing.md, paddingHorizontal: spacing.lg, paddingBottom: spacing.xl },
+  filters: { gap: spacing.md, paddingBottom: spacing.md },
+  search: { paddingHorizontal: spacing.lg },
+  stale: { opacity: 0.5 },
+  // El espacio de abajo deja ver completa la última tarjeta detrás de «Preguntar».
+  list: { gap: spacing.md, paddingHorizontal: spacing.lg, paddingBottom: ASK_HEIGHT + spacing.xl },
+  footer: { alignItems: 'center', paddingVertical: spacing.md },
+  ask: {
+    position: 'absolute',
+    right: spacing.lg,
+    bottom: spacing.sm,
+    minHeight: ASK_HEIGHT,
+    boxShadow: shadows.floating,
+  },
 });

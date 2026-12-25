@@ -1,68 +1,178 @@
-import { useState, useEffect, useCallback } from 'react';
-import { Alert } from 'react-native';
-import { ObjectionableContentError } from '../utils/contentFilter';
-import { getBlockedIds } from '../services/moderationService';
-import { getQuestions, createQuestion, ForumQuestion } from '../services/forumService';
-
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { track } from '../services/analyticsService';
+import { ForumCursor, ForumQuestion, searchQuestions } from '../services/forumService';
+import { excludeBlocked } from '../services/moderationService';
 import { logError } from '../services/monitoring';
-export function useForumQuestions(userId?: string | null) {
+import { useBlockedIds } from './useBlockedIds';
+
+const TYPING_DELAY = 300;
+/** Una búsqueda cuenta en analítica cuando sus resultados llevan este tiempo en pantalla o se abre uno. */
+const SEARCH_SETTLED = 1500;
+const MIN_LETTERS = 2;
+
+type Filter = { term: string; category: string | null };
+
+/** Lo que se busca: vacío mientras no haya dos letras. */
+const searchable = (text: string): string => {
+  const term = text.trim();
+  return [...term].length < MIN_LETTERS ? '' : term;
+};
+
+/** Texto de búsqueda después de una pausa al escribir; al borrarlo cambia de inmediato. */
+function useSettledTerm(search: string): string {
+  const target = searchable(search);
+  const [settled, setSettled] = useState(target);
+  useEffect(() => {
+    if (!target) {
+      setSettled('');
+      return;
+    }
+    const timer = setTimeout(() => setSettled(target), TYPING_DELAY);
+    return () => clearTimeout(timer);
+  }, [target]);
+  return target && settled;
+}
+
+/**
+ * Preguntas del foro por páginas, con categoría y búsqueda.
+ * - `shown` es el filtro de las preguntas en pantalla: mientras llega otro se quedan las anteriores (`stale`).
+ * - `loading` es la carga sin nada que mostrar.
+ */
+export function useForumQuestions(userId: string | null | undefined, category: string | null, search: string) {
+  const term = useSettledTerm(search);
+  const { blockedIds, addBlocked, ready } = useBlockedIds(userId);
   const [questions, setQuestions] = useState<ForumQuestion[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [shown, setShown] = useState<Filter | null>(null);
+  const [next, setNext] = useState<ForumCursor | null>(null);
+  const [fetching, setFetching] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [moreError, setMoreError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
-  const loadQuestions = useCallback(async () => {
-    setError(null);
-    try {
-      const blockedIds = userId ? await getBlockedIds(userId).catch(() => []) : [];
-      setQuestions(await getQuestions(blockedIds));
-    } catch (error) {
-      logError('Error al cargar preguntas', error);
-      setError('No pudimos cargar las preguntas.');
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  }, [userId]);
+  // Solo cuenta la última petición: una respuesta vieja no reemplaza a una nueva.
+  const request = useRef(0);
+  const morePending = useRef(false);
+  const shownRef = useRef<Filter | null>(null);
+  const searchPending = useRef<(() => void) | null>(null);
+  const openPending = useRef(false);
 
+  const blockedKey = [...blockedIds].sort().join();
+
+  // Al bloquear o desbloquear se vuelve a pedir: un resultado puede coincidir solo por una respuesta de esa persona.
   useEffect(() => {
-    loadQuestions();
-  }, [loadQuestions]);
+    if (!userId || !ready) return;
+    const id = ++request.current;
+    morePending.current = false;
+    searchPending.current = null;
+    openPending.current = false;
+    setLoadingMore(false);
+    setMoreError(false);
+    setError(null);
+    setFetching(true);
 
-  const addQuestion = async (questionText: string, userId: string) => {
-    if (!questionText.trim() || !userId) return null;
+    searchQuestions({ query: term, category })
+      .then((page) => {
+        if (id !== request.current) return;
+        shownRef.current = { term, category };
+        setShown(shownRef.current);
+        setQuestions(page.questions);
+        setNext(page.next);
+        if (!term) return;
+        // Nunca el texto buscado. `more` avisa que hay más resultados que los de la primera página.
+        searchPending.current = () => {
+          searchPending.current = null;
+          void track('forum_search', {
+            category: category ?? 'todas',
+            results: page.questions.length,
+            more: page.next !== null,
+          });
+        };
+        openPending.current = true;
+      })
+      .catch((e) => {
+        if (id !== request.current) return;
+        logError('Error al cargar preguntas', e);
+        setError('No pudimos cargar las preguntas.');
+        // Si solo se estaba actualizando la misma lista, se queda la que había.
+        if (shownRef.current?.term === term && shownRef.current.category === category) return;
+        shownRef.current = null;
+        setShown(null);
+        setQuestions([]);
+        setNext(null);
+      })
+      .finally(() => {
+        if (id !== request.current) return;
+        setFetching(false);
+        setRefreshing(false);
+      });
+    return () => {
+      request.current++;
+    };
+  }, [userId, ready, term, category, attempt, blockedKey]);
 
+  const loadMore = useCallback(async () => {
+    if (!next || !shown || fetching || morePending.current) return;
+    const id = request.current;
+    morePending.current = true;
+    setMoreError(false);
+    setLoadingMore(true);
     try {
-      const id = await createQuestion(questionText, userId);
-      await loadQuestions();
-      return id;
-    } catch (error) {
-      if (error instanceof ObjectionableContentError) {
-        Alert.alert('Contenido no permitido', error.message);
-        return null;
+      const page = await searchQuestions({ query: shown.term, category: shown.category, after: next });
+      if (id !== request.current) return;
+      setQuestions((current) => [...current, ...page.questions]);
+      setNext(page.next);
+    } catch (e) {
+      if (id !== request.current) return;
+      logError('Error al cargar más preguntas', e);
+      setMoreError(true);
+    } finally {
+      if (id === request.current) {
+        morePending.current = false;
+        setLoadingMore(false);
       }
-      logError('Error al crear pregunta', error);
-      return null;
     }
-  };
+  }, [next, shown, fetching]);
 
-  const reload = () => {
-    setLoading(true);
-    loadQuestions();
-  };
-
-  const refreshQuestions = () => {
+  const reload = useCallback(() => setAttempt((n) => n + 1), []);
+  const refresh = useCallback(() => {
     setRefreshing(true);
-    loadQuestions();
-  };
+    reload();
+  }, [reload]);
+
+  /** Al abrir una pregunta. Cuenta una vez por búsqueda. */
+  const trackOpen = useCallback(() => {
+    if (!openPending.current) return;
+    openPending.current = false;
+    searchPending.current?.();
+    void track('forum_search_open', { category: shownRef.current?.category ?? 'todas' });
+  }, []);
+
+  const visible = useMemo(() => excludeBlocked(questions, blockedIds, (q) => q.user.id), [questions, blockedIds]);
+  const stale = !!shown && (shown.term !== searchable(search) || shown.category !== category);
+
+  // Seguir escribiendo detiene el conteo: no se miden las palabras a medias.
+  useEffect(() => {
+    if (!shown?.term || stale) return;
+    const timer = setTimeout(() => searchPending.current?.(), SEARCH_SETTLED);
+    return () => clearTimeout(timer);
+  }, [shown, stale]);
 
   return {
-    questions,
-    loading,
+    questions: visible,
+    shown,
+    stale,
+    loading: fetching && !shown,
     refreshing,
     error,
+    hasMore: next !== null,
+    loadingMore,
+    moreError,
+    loadMore,
     reload,
-    addQuestion,
-    refreshQuestions
+    refresh,
+    addBlocked,
+    trackOpen,
   };
 }

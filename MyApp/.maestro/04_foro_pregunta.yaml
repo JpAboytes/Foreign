@@ -15,11 +15,26 @@ tags:
       PASSWORD: ${MAESTRO_E2E_PASSWORD}
 - tapOn:
     id: "tab-forum"
+# Desde una categoría: con el foro vacío el botón es «Hacer la primera»; con preguntas, «Preguntar».
 - tapOn:
-    id: "forum-question-input"
+    id: "forum-category-vivienda"
+- extendedWaitUntil:
+    visible: "Preguntar|Hacer la primera"
+    timeout: 15000
+- tapOn: "Preguntar|Hacer la primera"
+- tapOn:
+    id: "new-question-text"
 - inputText: "¿Dónde conviene rentar cerca del campus? E2E"
 - tapOn:
-    id: "forum-question-send"
+    id: "new-question-submit"
 - extendedWaitUntil:
     visible: "¿Dónde conviene rentar cerca del campus? E2E"
     timeout: 15000
+# La búsqueda la encuentra sin acentos y con la palabra a medias.
+- tapOn:
+    id: "forum-search"
+- inputText: "donde rent"
+- extendedWaitUntil:
+    visible: "Responder a .*"
+    timeout: 15000
+- assertVisible: "¿Dónde conviene rentar cerca del campus? E2E"

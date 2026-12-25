@@ -9,13 +9,43 @@ export interface ForumUser {
   photo: string;
 }
 
+export interface ForumCategory {
+  slug: string;
+  name: string;
+  /** Nombre de un icono de Ionicons; puede no existir en esta versión de la app. */
+  icon: string;
+  /** Una inactiva ya no se ofrece, pero sirve para nombrar las preguntas que la usan. */
+  isActive: boolean;
+}
+
 export interface ForumQuestion {
   id: string;
   title: string;
+  category: string;
+  /** Solo en el detalle; en la lista el nombre sale de `getCategories`. */
+  categoryName?: string;
   timestamp: any;
   user: ForumUser;
   answerCount?: number;
+  /** Fragmento de la respuesta que coincide con la búsqueda, si la pregunta no coincide. */
+  answerExcerpt?: string;
 }
+
+/** Última fila de una página, tal como llegó: `createdAt` trae microsegundos que `Date` perdería. */
+export interface ForumCursor {
+  rank: number;
+  createdAt: string;
+  id: string;
+}
+
+export interface ForumPage {
+  questions: ForumQuestion[];
+  /** `null` si ya no hay más. */
+  next: ForumCursor | null;
+}
+
+export const QUESTION_MAX_LENGTH = 300;
+const PAGE_SIZE = 20;
 
 export interface ForumAnswer {
   id: string;
@@ -46,12 +76,14 @@ const toForumUser = (author: AuthorRow): ForumUser => ({
 });
 
 const QUESTION_SELECT =
-  'id, title, created_at, author:profiles!forum_questions_user_id_fkey!inner(id, name, photo_url), forum_answers(count)';
+  'id, title, category, created_at, forum_categories(name), author:profiles!forum_questions_user_id_fkey!inner(id, name, photo_url), forum_answers(count)';
 
 type QuestionRow = {
   id: string;
   title: string;
+  category: string;
   created_at: string;
+  forum_categories: { name: string } | null;
   author: AuthorRow;
   forum_answers: { count: number }[];
 };
@@ -59,6 +91,8 @@ type QuestionRow = {
 const toQuestion = (row: QuestionRow): ForumQuestion => ({
   id: row.id,
   title: row.title,
+  category: row.category,
+  categoryName: row.forum_categories?.name,
   timestamp: row.created_at,
   user: toForumUser(row.author),
   answerCount: row.forum_answers[0]?.count ?? 0,
@@ -90,24 +124,61 @@ const toAnswer = (row: AnswerRow, currentUserId?: string): ForumAnswer => ({
   commentCount: row.forum_answer_comments[0]?.count ?? 0,
 });
 
-// Preguntas más recientes con su conteo de respuestas
-// `blockedIds`: autores bloqueados por el usuario, cuyo contenido se oculta.
-export const getQuestions = async (blockedIds: string[] = []): Promise<ForumQuestion[]> => {
+/** Todas las categorías en su orden, incluidas las inactivas. */
+export const getCategories = async (): Promise<ForumCategory[]> => {
   const { data, error } = await supabase
-    .from('forum_questions')
-    .select(QUESTION_SELECT)
-    .order('created_at', { ascending: false })
-    .limit(100);
+    .from('forum_categories')
+    .select('slug, name, icon, is_active')
+    .order('position')
+    .order('slug');
   if (error) throw error;
-  return excludeBlocked((data as unknown as QuestionRow[]).map(toQuestion), blockedIds, (q) => q.user.id);
+  return data.map(({ is_active, ...category }) => ({ ...category, isActive: is_active }));
+};
+
+/**
+ * Página de preguntas: las recientes o, con `query`, las que coinciden en la pregunta y luego en una respuesta.
+ * La base omite lo de personas bloqueadas por quien consulta.
+ */
+export const searchQuestions = async ({
+  query,
+  category,
+  after,
+}: {
+  query?: string;
+  category?: string | null;
+  after?: ForumCursor | null;
+}): Promise<ForumPage> => {
+  const { data, error } = await supabase.rpc('search_forum', {
+    p_query: query || undefined,
+    p_category: category ?? undefined,
+    p_limit: PAGE_SIZE,
+    p_after_rank: after?.rank,
+    p_after_created_at: after?.createdAt,
+    p_after_id: after?.id,
+  });
+  // Sin el mensaje original: podría repetir lo que la persona buscó y este error se reporta.
+  if (error) throw new Error(`search_forum falló (${error.code || 'sin respuesta'})`);
+  const last = data[data.length - 1];
+  return {
+    questions: data.map((row) => ({
+      id: row.id,
+      title: row.title,
+      category: row.category,
+      timestamp: row.created_at,
+      user: toForumUser({ id: row.author_id, name: row.author_name, photo_url: row.author_photo_url }),
+      answerCount: row.answer_count,
+      answerExcerpt: row.answer_excerpt ?? undefined,
+    })),
+    next: data.length === PAGE_SIZE ? { rank: last.match_rank, createdAt: last.created_at, id: last.id } : null,
+  };
 };
 
 // Crear una nueva pregunta
-export const createQuestion = async (questionText: string, userId: string): Promise<string> => {
+export const createQuestion = async (questionText: string, category: string, userId: string): Promise<string> => {
   assertCleanContent(questionText);
   const { data, error } = await supabase
     .from('forum_questions')
-    .insert({ title: questionText.trim(), user_id: userId })
+    .insert({ title: questionText.trim(), category, user_id: userId })
     .select('id')
     .single();
   if (error) throw mapServerContentError(error);
