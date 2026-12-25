@@ -4,8 +4,10 @@ Estado: propuesta para revisión del dueño (2026-11-28). Los cuestionarios camb
 
 ## Hechos del código relevantes
 - Contenido generado por usuarios (UGC) sin filtro previo: feed, comentarios, foro, lugares del mapa con fotos, perfiles. Se publica de inmediato; no hay filtro automático de texto ni de imágenes.
-- Chat directo entre usuarios (amigos y mentores). Puede incluir texto libre.
+- Chat directo entre usuarios (amigos, mentores, y quien maneja con sus pasajeros aceptados en un raite). Puede incluir texto libre.
 - Ubicación: el mapa lee la ubicación solo en uso. Se comparte con otros usuarios solo (a) el lugar que el usuario publica a propósito (visible a todos) y (b) en una solicitud de raite, el destino y el origen opcional, visibles solo para los amigos elegidos como destinatarios. No hay seguimiento en vivo ni ubicación en segundo plano.
+- Raites: viajes publicados entre personas con correo verificado de la misma universidad, con ciudad escrita a mano, sin coordenadas, pagos ni seguimiento en vivo. Pide declarar 18+, sin verificarlo. Facilita encuentros en persona: contestar que sí si el cuestionario lo pregunta.
+- Roomies y vivienda: anuncios de usuarios con zona escrita a mano, sin coordenadas ni pagos. La sección pide declarar 18+, sin verificarlo; no cambia por sí sola la edad mínima de la app.
 - Moderación existente: reportar contenido o usuario (motivos: spam, acoso o discurso de odio, contenido sexual o violento, información falsa, otro), bloquear usuarios (con lista en la app), cola de reportes para admin, aceptación de Términos al registrarse (fecha y versión guardadas), borrado de cuenta in-app.
 - Sin compras, sin publicidad, sin apuestas, sin acceso web abierto, sin contenido propio con violencia, sexo o drogas (el contenido de ese tipo solo podría venir de usuarios).
 

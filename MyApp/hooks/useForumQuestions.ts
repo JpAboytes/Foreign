@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { track } from '../services/analyticsService';
-import { ForumCursor, ForumQuestion, searchQuestions } from '../services/forumService';
+import { ForumCursor, ForumQuestion, getQuestionDetail, searchQuestions } from '../services/forumService';
 import { excludeBlocked } from '../services/moderationService';
 import { logError } from '../services/monitoring';
 import { useBlockedIds } from './useBlockedIds';
@@ -64,9 +64,13 @@ export function useForumQuestions(userId: string | null | undefined, category: s
   useEffect(() => {
     if (!userId || !ready) return;
     const id = ++request.current;
+    // Actualizar la misma lista no es otra búsqueda.
+    const sameFilter = shownRef.current?.term === term && shownRef.current.category === category;
     morePending.current = false;
-    searchPending.current = null;
-    openPending.current = false;
+    if (!sameFilter) {
+      searchPending.current = null;
+      openPending.current = false;
+    }
     setLoadingMore(false);
     setMoreError(false);
     setError(null);
@@ -79,7 +83,7 @@ export function useForumQuestions(userId: string | null | undefined, category: s
         setShown(shownRef.current);
         setQuestions(page.questions);
         setNext(page.next);
-        if (!term) return;
+        if (!term || sameFilter) return;
         // Nunca el texto buscado. `more` avisa que hay más resultados que los de la primera página.
         searchPending.current = () => {
           searchPending.current = null;
@@ -96,7 +100,7 @@ export function useForumQuestions(userId: string | null | undefined, category: s
         logError('Error al cargar preguntas', e);
         setError('No pudimos cargar las preguntas.');
         // Si solo se estaba actualizando la misma lista, se queda la que había.
-        if (shownRef.current?.term === term && shownRef.current.category === category) return;
+        if (sameFilter) return;
         shownRef.current = null;
         setShown(null);
         setQuestions([]);
@@ -141,6 +145,19 @@ export function useForumQuestions(userId: string | null | undefined, category: s
     reload();
   }, [reload]);
 
+  /** Vuelve a contar las respuestas de una pregunta que se abrió, sin recargar la lista. */
+  const syncAnswers = useCallback(async (questionId: string) => {
+    try {
+      const fresh = await getQuestionDetail(questionId);
+      if (!fresh) return;
+      setQuestions((current) =>
+        current.map((q) => (q.id === questionId ? { ...q, answerCount: fresh.answerCount } : q))
+      );
+    } catch (e) {
+      logError('Error al actualizar el número de respuestas', e);
+    }
+  }, []);
+
   /** Al abrir una pregunta. Cuenta una vez por búsqueda. */
   const trackOpen = useCallback(() => {
     if (!openPending.current) return;
@@ -173,6 +190,7 @@ export function useForumQuestions(userId: string | null | undefined, category: s
     reload,
     refresh,
     addBlocked,
+    syncAnswers,
     trackOpen,
   };
 }

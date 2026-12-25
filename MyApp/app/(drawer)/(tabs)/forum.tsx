@@ -19,16 +19,28 @@ import SearchField from '../../../components/ui/SearchField';
 import TextLink from '../../../components/ui/TextLink';
 import { colors, shadows, spacing } from '../../../theme';
 
+/** Falla que no impide usar lo que ya está en pantalla. */
+function Retry({ message, onRetry, testID }: { message: string; onRetry: () => void; testID?: string }) {
+  return (
+    <View style={styles.retry} testID={testID}>
+      <AppText variant="detail" color={colors.textMuted} style={styles.retryText}>
+        {message}
+      </AppText>
+      <TextLink title="Reintentar" onPress={onRetry} />
+    </View>
+  );
+}
+
 export default function ForumScreen() {
   const router = useRouter();
   const { user } = useUser();
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState<string | null>(null);
   const list = useRef<FlatList<ForumQuestion>>(null);
-  const { categories, find, reload: reloadCategories } = useForumCategories();
+  const { categories, find, error: categoriesError, reload: reloadCategories } = useForumCategories();
   const {
     questions, shown, stale, loading, refreshing, error, hasMore, loadingMore, moreError,
-    loadMore, reload, refresh, addBlocked, trackOpen,
+    loadMore, reload, refresh, addBlocked, syncAnswers, trackOpen,
   } = useForumQuestions(user?.id, category, search);
 
   // Al publicar, «Nueva pregunta» regresa aquí con su categoría; `published` cambia cada vez.
@@ -66,13 +78,15 @@ export default function ForumScreen() {
     ? `Nadie ha preguntado por “${shown.term}”${shownCategory ? ` en ${shownCategory}` : ''}.`
     : `Todavía no hay preguntas${shownCategory ? ` de ${shownCategory}` : ''}.`;
 
-  const announcement = error && !shown
+  const announcement = error
     ? error
-    : !shown?.term
+    : !shown
       ? ''
       : questions.length === 0
         ? emptyMessage
-        : hasMore
+        : !shown.term
+          ? ''
+          : hasMore
           ? `Más de ${questions.length} resultados`
           : `${questions.length} ${questions.length === 1 ? 'resultado' : 'resultados'}`;
   // Se anuncia al llegar resultados, no al cargar otra página de los mismos.
@@ -83,6 +97,15 @@ export default function ForumScreen() {
     if (moreError) AccessibilityInfo.announceForAccessibility('No pudimos cargar más.');
   }, [moreError]);
 
+  // Al volver del detalle: pudo responder o llegar otra respuesta.
+  const opened = useRef<string | null>(null);
+  useFocusEffect(
+    useCallback(() => {
+      if (opened.current) void syncAnswers(opened.current);
+      opened.current = null;
+    }, [syncAnswers])
+  );
+
   const ask = () =>
     router.push({
       pathname: '/extra/newQuestion',
@@ -91,6 +114,7 @@ export default function ForumScreen() {
 
   const openQuestion = (question: ForumQuestion, reply = false) => {
     trackOpen();
+    opened.current = question.id;
     router.push({
       pathname: '/extra/questionDetail',
       params: { questionId: question.id, ...(reply && { reply: '1' }) },
@@ -127,10 +151,7 @@ export default function ForumScreen() {
   const renderFooter = () => {
     if (moreError) {
       return (
-        <View style={styles.footer} testID="forum-more-error">
-          <AppText color={colors.textMuted}>No pudimos cargar más.</AppText>
-          <TextLink title="Reintentar" onPress={loadMore} />
-        </View>
+        <Retry message="No pudimos cargar más." onRetry={loadMore} testID="forum-more-error" />
       );
     }
     return loadingMore ? (
@@ -152,6 +173,11 @@ export default function ForumScreen() {
             />
           </View>
           <CategoryFilter categories={categories} selected={category} onSelect={setCategory} />
+          {categoriesError && categories.length === 0 && !!shown && (
+            <Retry message="No pudimos cargar las categorías." onRetry={reloadCategories} />
+          )}
+          {/* Falló al actualizar o al volver de publicar: la lista de abajo es la anterior. */}
+          {!!error && !!shown && <Retry message={error} onRetry={retry} testID="forum-refresh-error" />}
         </View>
         <FlatList
           ref={list}
@@ -214,7 +240,9 @@ const styles = StyleSheet.create({
   stale: { opacity: 0.5 },
   // El espacio de abajo deja ver completa la última tarjeta detrás de «Preguntar».
   list: { gap: spacing.md, paddingHorizontal: spacing.lg, paddingBottom: ASK_HEIGHT + spacing.xl },
-  footer: { alignItems: 'center', paddingVertical: spacing.md },
+  footer: { paddingVertical: spacing.md },
+  retry: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.lg },
+  retryText: { flexShrink: 1 },
   ask: {
     position: 'absolute',
     right: spacing.lg,

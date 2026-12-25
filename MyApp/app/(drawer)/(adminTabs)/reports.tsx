@@ -7,6 +7,7 @@ import { useUser } from '../../../context/UserContext';
 import type { AdminReport, ReportTarget } from '../../../services/moderationService';
 import { deleteRaite } from '../../../services/raiteTripService';
 import { useReportsQueue } from '../../../hooks/useReportsQueue';
+import ReportedListingActions from '../../../components/roomies/ReportedListingActions';
 import ErrorState from '../../../components/common/ErrorState';
 import EmptyState from '../../../components/common/EmptyState';
 
@@ -20,6 +21,7 @@ const TARGET_LABELS: Record<ReportTarget, string> = {
   user: 'Usuario',
   map_location: 'Ubicación del mapa',
   raite: 'Raite',
+  housing_listing: 'Anuncio de vivienda',
 };
 
 export default function ReportesModeracion() {
@@ -74,22 +76,36 @@ export default function ReportesModeracion() {
         <Text style={styles.muted}>
           Reportado por {item.reporterName || 'usuario'} · {new Date(item.createdAt).toLocaleString('es-MX')}
         </Text>
-        <View style={styles.actions}>
-          <TouchableOpacity accessibilityRole="button"
-            style={[styles.button, styles.dismiss, busy && styles.disabled]}
-            disabled={busy}
-            onPress={() => onResolve(item, 'dismissed')}
-          >
-            <Text style={styles.dismissText}>Descartar</Text>
-          </TouchableOpacity>
-          <TouchableOpacity accessibilityRole="button"
-            style={[styles.button, styles.review, busy && styles.disabled]}
-            disabled={busy}
-            onPress={() => onResolve(item, 'reviewed')}
-          >
-            <Text style={styles.reviewText}>Revisado</Text>
-          </TouchableOpacity>
-        </View>
+        {item.listingHidden !== undefined && (
+          <ReportedListingActions
+            listingId={item.targetId}
+            hidden={item.listingHidden}
+            onChanged={refresh}
+            onDeleted={async () => {
+              await onResolve(item, 'reviewed');
+              await refresh();
+            }}
+          />
+        )}
+        {/* El reporte de un anuncio oculto se cierra al restaurarlo o borrarlo; si no, quedaría oculto sin nadie que lo revise. */}
+        {!item.listingHidden && (
+          <View style={styles.actions}>
+            <TouchableOpacity accessibilityRole="button"
+              style={[styles.button, styles.dismiss, busy && styles.disabled]}
+              disabled={busy}
+              onPress={() => onResolve(item, 'dismissed')}
+            >
+              <Text style={styles.dismissText}>Descartar</Text>
+            </TouchableOpacity>
+            <TouchableOpacity accessibilityRole="button"
+              style={[styles.button, styles.review, busy && styles.disabled]}
+              disabled={busy}
+              onPress={() => onResolve(item, 'reviewed')}
+            >
+              <Text style={styles.reviewText}>Revisado</Text>
+            </TouchableOpacity>
+          </View>
+        )}
         {item.targetType === 'raite' && item.targetSummary && (
           <TouchableOpacity accessibilityRole="button"
             testID={`report-delete-raite-${item.id}`}

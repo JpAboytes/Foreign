@@ -32,6 +32,7 @@ jest.mock('../../services/forumService', () => ({
   QUESTION_MAX_LENGTH: 300,
   searchQuestions: (...a: any[]) => mockSearch(...a),
   getCategories: () => mockCategories(),
+  getQuestionDetail: () => Promise.resolve(null),
   createQuestion: (...a: any[]) => mockCreate(...a),
 }));
 
@@ -126,6 +127,28 @@ describe('Foro', () => {
     await act(async () => { screen.renderer.update(<ForumScreen />); });
     expect(mockSearch.mock.calls).toEqual([[{ query: '', category: 'vivienda' }]]);
     expect(screen.id('forum-search').props.value).toBe('');
+  });
+});
+
+describe('Foro con fallas parciales', () => {
+  it('si no se pudo recargar al volver de publicar, lo dice y deja reintentar', async () => {
+    const screen = await render(<ForumScreen />);
+    await screen.press({ testID: 'forum-category-vivienda' });
+    mockSearch.mockRejectedValueOnce(new Error('x'));
+    mockParams = { published: '2', category: 'vivienda' };
+    await act(async () => { screen.renderer.update(<ForumScreen />); });
+    expect(screen.id('forum-refresh-error')).toBeTruthy();
+    expect(screen.text()).toContain('No pudimos cargar las preguntas.');
+    await screen.press({ title: 'Reintentar' });
+    expect(screen.id('forum-refresh-error')).toBeUndefined();
+  });
+
+  it('si fallan las categorías lo dice y se pueden volver a pedir', async () => {
+    mockCategories.mockRejectedValueOnce(new Error('x'));
+    const screen = await render(<ForumScreen />);
+    expect(screen.text()).toContain('No pudimos cargar las categorías.');
+    await screen.press({ title: 'Reintentar' });
+    expect(screen.id('forum-category-vivienda')).toBeTruthy();
   });
 });
 

@@ -100,7 +100,7 @@ describe('forumService', () => {
       mockResult = { data: [found('q1', { match_rank: 1, answer_excerpt: '… el médico' })], error: null };
       const page = await searchQuestions({ query: 'medico', category: 'salud' });
       expect(callsOf('rpc')).toEqual([
-        ['search_forum', expect.objectContaining({ p_query: 'medico', p_category: 'salud', p_limit: 20, p_after_id: undefined })],
+        ['search_forum', expect.objectContaining({ p_query: 'medico', p_category: 'salud', p_limit: 21, p_after_id: undefined })],
       ]);
       expect(page).toEqual({
         questions: [
@@ -118,10 +118,11 @@ describe('forumService', () => {
       });
     });
 
-    it('con una página llena, la siguiente se pide desde la última fila sin tocar su fecha', async () => {
-      const rows = Array.from({ length: 20 }, (_, i) => found(`q${i}`, { match_rank: i > 10 ? 1 : 0 }));
+    it('si hay otra página, se pide desde la última fila que se muestra, sin tocar su fecha', async () => {
+      const rows = Array.from({ length: 21 }, (_, i) => found(`q${i}`, { match_rank: i > 10 ? 1 : 0 }));
       mockResult = { data: rows, error: null };
-      const { next } = await searchQuestions({});
+      const { questions, next } = await searchQuestions({});
+      expect(questions).toHaveLength(20);
       expect(next).toEqual({ rank: 1, createdAt: '2026-11-01T10:00:00.123456+00:00', id: 'q19' });
       await searchQuestions({ after: next });
       expect(callsOf('rpc')[1][1]).toMatchObject({
@@ -129,6 +130,8 @@ describe('forumService', () => {
         p_after_created_at: '2026-11-01T10:00:00.123456+00:00',
         p_after_id: 'q19',
       });
+      mockResult = { data: rows.slice(0, 20), error: null };
+      expect((await searchQuestions({})).next).toBeNull();
     });
 
     it('el error de búsqueda no repite el texto buscado', async () => {

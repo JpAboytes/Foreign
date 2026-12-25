@@ -1,5 +1,6 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useCallback, useRef } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
+import { useFocusEffect } from 'expo-router';
 import { ForumCategory } from '../../services/forumService';
 import { spacing } from '../../theme';
 import FilterPill from '../ui/FilterPill';
@@ -17,10 +18,18 @@ export default function CategoryFilter({ categories, selected, onSelect }: Props
   const positions = useRef<Record<string, number>>({});
   const options = [{ slug: null, name: 'Todas' }, ...categories];
 
-  useEffect(() => {
+  const reveal = useCallback(() => {
     const x = positions.current[String(selected)];
     if (x !== undefined) scroll.current?.scrollTo({ x: Math.max(0, x - spacing.lg), animated: true });
   }, [selected]);
+
+  // Al publicar, la categoría cambia con el foro todavía tapado y ahí no se desliza: se hace al enfocarlo.
+  useFocusEffect(
+    useCallback(() => {
+      const frame = requestAnimationFrame(reveal);
+      return () => cancelAnimationFrame(frame);
+    }, [reveal])
+  );
 
   return (
     <ScrollView
@@ -39,6 +48,8 @@ export default function CategoryFilter({ categories, selected, onSelect }: Props
           onPress={() => onSelect(slug)}
           onLayout={(event) => {
             positions.current[String(slug)] = event.nativeEvent.layout.x;
+            // Mientras está tapado, en web mide cero: la posición buena llega después de enfocar.
+            if (slug === selected && slug !== null) reveal();
           }}
           testID={`forum-category-${slug ?? 'todas'}`}
         />

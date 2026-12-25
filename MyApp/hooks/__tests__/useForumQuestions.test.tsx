@@ -6,7 +6,10 @@ const mockSearch: any = jest.fn();
 const mockTrack: any = jest.fn();
 let mockBlocked: string[] = [];
 
-jest.mock('../../services/forumService', () => ({ searchQuestions: (...a: any[]) => mockSearch(...a) }));
+jest.mock('../../services/forumService', () => ({
+  searchQuestions: (...a: any[]) => mockSearch(...a),
+  getQuestionDetail: () => Promise.resolve({ answerCount: 7 }),
+}));
 jest.mock('../../services/analyticsService', () => ({ track: (...a: any[]) => mockTrack(...a) }));
 jest.mock('../../services/moderationService', () => ({
   excludeBlocked: (items: any[], ids: string[], authorOf: (item: any) => string) =>
@@ -154,11 +157,21 @@ describe('useForumQuestions', () => {
     expect(mockTrack).not.toHaveBeenCalled();
     act(() => { current.trackOpen(); current.trackOpen(); });
     await wait(5000);
+    await act(async () => current.refresh());
+    act(() => current.trackOpen());
+    await wait(5000);
     expect(mockTrack.mock.calls).toEqual([
       ['forum_search', { category: 'salud', results: 1, more: false }],
       ['forum_search_open', { category: 'salud' }],
     ]);
     expect(JSON.stringify(mockTrack.mock.calls)).not.toContain('secreto');
+  });
+
+  it('actualiza las respuestas de una pregunta sin recargar la lista', async () => {
+    await show();
+    await act(async () => current.syncAnswers('q1'));
+    expect(current.questions[0].answerCount).toBe(7);
+    expect(mockSearch).toHaveBeenCalledTimes(1);
   });
 
   it('no cuenta las búsquedas a medio escribir', async () => {

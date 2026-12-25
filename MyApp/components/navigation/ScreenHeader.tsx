@@ -8,16 +8,17 @@ import IconButton from '../ui/IconButton';
 type Props = {
   title: string;
   onBack: () => void;
+  backTestID?: string;
   /** Reemplaza el título a la vista, p. ej. por la foto y el nombre en un chat. */
   children?: React.ReactNode;
 };
 
 /** Encabezado de las pantallas que se abren encima de las pestañas. */
-export default function ScreenHeader({ title, onBack, children }: Props) {
+export default function ScreenHeader({ title, onBack, backTestID, children }: Props) {
   const { top } = useSafeAreaInsets();
   return (
     <View style={[styles.header, { paddingTop: top + spacing.xs }]}>
-      <IconButton icon="chevron-back" accessibilityLabel="Regresar" onPress={onBack} />
+      <IconButton icon="chevron-back" accessibilityLabel="Regresar" testID={backTestID} onPress={onBack} />
       {children ? (
         <View accessible accessibilityRole="header" accessibilityLabel={title} style={styles.content}>{children}</View>
       ) : (

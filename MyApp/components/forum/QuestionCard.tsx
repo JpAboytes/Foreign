@@ -28,7 +28,7 @@ export default function QuestionCard({
   return (
     // El lector de pantalla abre la pregunta desde su título: si la tarjeta fuera un solo botón, en iOS no
     // alcanzaría los de adentro.
-    <Pressable accessible={false} onPress={onPress}>
+    <Pressable accessible={false} focusable={false} onPress={onPress}>
       {({ pressed }) => (
         <Card style={[styles.card, pressed && styles.pressed]}>
           <AuthorRow

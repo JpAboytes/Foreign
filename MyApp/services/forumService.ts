@@ -151,16 +151,18 @@ export const searchQuestions = async ({
   const { data, error } = await supabase.rpc('search_forum', {
     p_query: query || undefined,
     p_category: category ?? undefined,
-    p_limit: PAGE_SIZE,
+    // Una de más para saber si queda otra página.
+    p_limit: PAGE_SIZE + 1,
     p_after_rank: after?.rank,
     p_after_created_at: after?.createdAt,
     p_after_id: after?.id,
   });
   // Sin el mensaje original: podría repetir lo que la persona buscó y este error se reporta.
   if (error) throw new Error(`search_forum falló (${error.code || 'sin respuesta'})`);
-  const last = data[data.length - 1];
+  const rows = data.slice(0, PAGE_SIZE);
+  const last = rows[rows.length - 1];
   return {
-    questions: data.map((row) => ({
+    questions: rows.map((row) => ({
       id: row.id,
       title: row.title,
       category: row.category,
@@ -169,7 +171,7 @@ export const searchQuestions = async ({
       answerCount: row.answer_count,
       answerExcerpt: row.answer_excerpt ?? undefined,
     })),
-    next: data.length === PAGE_SIZE ? { rank: last.match_rank, createdAt: last.created_at, id: last.id } : null,
+    next: data.length > PAGE_SIZE ? { rank: last.match_rank, createdAt: last.created_at, id: last.id } : null,
   };
 };
 

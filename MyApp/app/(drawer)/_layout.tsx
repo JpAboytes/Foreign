@@ -1,42 +1,34 @@
-import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { ScrollView, StyleSheet, Pressable, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { Drawer } from 'expo-router/drawer';
-import { View, Text, Pressable, StyleSheet, TouchableOpacity, Switch } from "react-native";
-import { Image } from "expo-image";
-import { useRouter, useNavigation } from "expo-router";
-import { DrawerActions } from "expo-router/react-navigation";
+import { useRouter } from 'expo-router';
+import { Image } from 'expo-image';
+import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { useState } from "react";
-import { Platform } from "react-native";
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import AppText from '../../components/ui/AppText';
+import Button from '../../components/ui/Button';
 import { useUser } from '../../context/UserContext';
-import { logout } from '../../services/auth';
-import { raitesEnabled } from '../../utils/features';
 import { useCompleteProfilePrompt } from '../../hooks/useCompleteProfilePrompt';
-
+import { logout } from '../../services/auth';
 import { logError } from '../../services/monitoring';
-const CustomDrawerButton = () => {
-  const navigation = useNavigation();
+import { colors, radius, spacing } from '../../theme';
+import { raitesEnabled } from '../../utils/features';
 
-  const openDrawer = () => {
-    navigation.dispatch(DrawerActions.openDrawer());
-  };
+type MenuItem = { title: string; icon: keyof typeof Ionicons.glyphMap; path: string };
 
-  return (
-    <TouchableOpacity accessibilityRole="button" accessibilityLabel="Abrir menú" 
-      testID="drawer-open"
-      style={{ padding: 4, marginRight: Platform.OS === "ios" ? 0 : 12, backgroundColor: "#f5f5f5", borderRadius: 50 }}
-      onPress={openDrawer}
-    >
-      <MaterialCommunityIcons name="menu" size={24} color="#333" />
-    </TouchableOpacity>
-  );
-};
+const ADMIN_ITEM: MenuItem = { title: 'Panel de administración', icon: 'construct-outline', path: '/(adminTabs)' };
 
-const customTitles: Record<string, string> = {
-  contact: "Contacto",
-  faq: "Preguntas Frecuentes",
-  about: "Sobre Nosotros",
-};
+// Igual que foro y mentores: roomies y raites no aparecen para cuentas anónimas.
+const menuFor = (isGuest: boolean, isAdmin: boolean): MenuItem[] => [
+  { title: 'Perfil', icon: 'person-outline', path: '/(tabs)/profile' },
+  { title: 'Mensajes', icon: 'chatbubble-outline', path: '/extra/messages' },
+  ...(isGuest ? [] : [{ title: 'Roomies y vivienda', icon: 'bed-outline', path: '/extra/roomies' } as const]),
+  ...(!isGuest && raitesEnabled() ? [{ title: 'Raites', icon: 'car-outline', path: '/extra/raites' } as const] : []),
+  { title: 'Solicitudes de amistad', icon: 'person-add-outline', path: '/extra/friendRequest' },
+  { title: 'Configuración', icon: 'settings-outline', path: '/settings' },
+  ...(isAdmin ? [ADMIN_ITEM] : []),
+];
 
 export default function DrawerLayout() {
   const { user, userProfile } = useUser();
@@ -45,18 +37,10 @@ export default function DrawerLayout() {
   useCompleteProfilePrompt();
 
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
+    <GestureHandlerRootView style={styles.root}>
       {userId && (
         <Drawer
-          screenOptions={({ route }) => ({
-            headerShown: Object.keys(customTitles).includes(route.name),
-            title: customTitles[route.name] || route.name,
-            headerLeft: () => (
-              <View style={{ flexDirection: "row", alignItems: "center", marginLeft: 10 }}>
-                <CustomDrawerButton />
-              </View>
-            ),
-          })}
+          screenOptions={{ headerShown: false, drawerStyle: styles.drawer }}
           drawerContent={() => <CustomDrawerContent isAdmin={isAdmin} isGuest={!!user?.is_anonymous} />}
         >
           {/* Expo Router 58 solo muestra las pantallas declaradas en el layout. */}
@@ -70,196 +54,86 @@ export default function DrawerLayout() {
   );
 }
 
-type MenuItem = { title: string; icon: keyof typeof MaterialCommunityIcons.glyphMap; path: string };
-
 function CustomDrawerContent({ isAdmin, isGuest }: { isAdmin: boolean; isGuest: boolean }) {
   const router = useRouter();
-  const [isDarkMode, setIsDarkMode] = useState(false);
+  const insets = useSafeAreaInsets();
+  const items = menuFor(isGuest, isAdmin);
+
+  const open = (path: string) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    router.push(path as any);
+  };
 
   const handleLogout = async () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     try {
       await logout();
-      router.replace("/login");
+      router.replace('/login');
     } catch (error) {
       logError('Error al cerrar sesión', error);
     }
   };
 
-  const toggleTheme = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    setIsDarkMode(previousState => !previousState);
-  };
-
-  const raitesItem: MenuItem[] =
-    raitesEnabled() && !isGuest ? [{ title: "Raites", icon: "car", path: '/extra/raites' }] : [];
-
-  const menuItems: MenuItem[] = [
-    { title: "Perfil", icon: "account", path: '/(tabs)/profile' },
-    { title: "Mensajes", icon: "message", path: '/extra/messages' }, 
-    ...raitesItem,
-    { title: "Solicitudes de amistad", icon: "account-plus", path: '/extra/friendRequest' },
-    { title: "Configuración", icon: "cog", path: '/settings' },  // Esta línea debe apuntar a '/settings'
-  ];
-
-  const menuItemsAdmin: MenuItem[] = [
-    { title: "Perfil", icon: "account", path: '/(tabs)/profile' },
-    { title: "Mensajes", icon: "message", path: '/extra/messages' }, 
-    ...raitesItem,
-    { title: "Solicitudes de amistad", icon: "account-plus", path: '/extra/friendRequest' },
-    { title: "Configuración", icon: "cog", path: '/settings' },  // Esta línea debe apuntar a '/settings'
-    { title: "Panel de administración", icon: "powershell", path: '/(adminTabs)' },
-  ];
-
   return (
-    <View style={styles.drawerContainer}>
-      <View style={styles.titleContainer}>
-        <View style={styles.headerContainer}>
-        <Image cachePolicy="memory-disk" transition={200} 
-  source={require('../../assets/images/logo.png.jpeg')} 
-  style={styles.logoImage}
-/>
-          <Text style={styles.titleText}>Foreign</Text>
-        </View>
-
-        {!isAdmin ? (
-          <View>
-            <View style={styles.divider} />
-            {menuItems.map((item, index) => (
-              <View key={index}>
-                <TouchableOpacity accessibilityRole="button" 
-                  testID={`drawer-item-${item.path.split('/').pop()}`}
-                  style={styles.menuItemContainer}
-                  onPress={() => {
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                    router.push(item.path as any);
-                  }}
-                >
-                  <MaterialCommunityIcons name={item.icon} size={24} color="#8B5CF6" />
-                  <Text style={styles.drawerItem}>{item.title}</Text>
-                </TouchableOpacity>
-                <View style={styles.dividerItems} />
-              </View>
-            ))}
-          </View>
-        ) : 
-        (
-          <View>
-            <View style={styles.divider} />
-            {menuItemsAdmin.map((item, index) => (
-              <View key={index}>
-                <TouchableOpacity accessibilityRole="button" 
-                  testID={`drawer-item-${item.path.split('/').pop()}`}
-                  style={styles.menuItemContainer}
-                  onPress={() => {
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                    router.push(item.path as any);
-                  }}
-                >
-                  <MaterialCommunityIcons name={item.icon} size={24} color="#8B5CF6" />
-                  <Text style={styles.drawerItem}>{item.title}</Text>
-                </TouchableOpacity>
-                <View style={styles.dividerItems} />
-              </View>
-            ))}
-          </View>
-        )}
+    <ScrollView
+      contentContainerStyle={[
+        styles.content,
+        { paddingTop: insets.top + spacing.xl, paddingBottom: insets.bottom + spacing.xl },
+      ]}
+    >
+      <View style={styles.brand}>
+        <Image
+          cachePolicy="memory-disk"
+          transition={200}
+          source={require('../../assets/images/logo.png.jpeg')}
+          style={styles.logo}
+        />
+        <AppText variant="title">Foreign</AppText>
       </View>
 
-      <Pressable accessibilityRole="button"
+      <View style={styles.menu}>
+        {items.map(({ title, icon, path }) => (
+          <Pressable
+            key={path}
+            testID={`drawer-item-${path.split('/').pop()}`}
+            accessibilityRole="button"
+            accessibilityLabel={title}
+            onPress={() => open(path)}
+            style={({ pressed }) => [styles.item, pressed && styles.pressed]}
+          >
+            <Ionicons name={icon} size={24} color={colors.primary} />
+            <AppText style={styles.itemText}>{title}</AppText>
+          </Pressable>
+        ))}
+      </View>
+
+      <Button
         testID="drawer-logout"
+        title="Cerrar sesión"
+        icon="log-out-outline"
+        variant="secondary"
         onPress={handleLogout}
-        style={({ pressed }) => [styles.logoutButton, pressed ? styles.logoutButtonPressed : {}]}
-      >
-        <MaterialCommunityIcons name='logout' size={20} color="white" />
-        <Text style={styles.logoutText}>Cerrar Sesión</Text>
-      </Pressable>
-    </View>
+      />
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  drawerContainer: {
-    flex: 1,
-    padding: 24,
-    justifyContent: "space-between",
-    backgroundColor: "#333333",
+  root: { flex: 1 },
+  drawer: { backgroundColor: colors.background },
+  content: { flexGrow: 1, gap: spacing.xl, paddingHorizontal: spacing.lg },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.md },
+  logo: { width: 48, height: 48, borderRadius: radius.small },
+  menu: { flexGrow: 1, gap: spacing.xs },
+  item: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.lg,
+    minHeight: 56,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.photo,
   },
-  titleContainer: {
-    marginTop: 40,
-  },
-  headerContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: 10,
-  },
-  titleText: {
-    fontSize: 24,
-    fontWeight: "bold",
-    color: "#8B5CF6",
-    marginLeft: 0,
-  },
-  divider: {
-    height: 1,
-    backgroundColor: "#333",
-    marginVertical: 15,
-  },
-  dividerItems: {
-    height: 1,
-    backgroundColor: "#333",
-    marginVertical: 15,
-  },
-  themeContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingVertical: 10,
-  },
-  themeTextContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
-  themeText: {
-    fontSize: 16,
-    fontWeight: "bold",
-    color: "white",
-    marginLeft: 15,
-  },
-  menuItemContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingVertical: 12,
-    borderRadius: 8,
-  },
-  drawerItem: {
-    fontSize: 16,
-    fontWeight: "bold",
-    color: "white",
-    marginLeft: 15,
-  },
-  logoutButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    padding: 12,
-    borderRadius: 8,
-    backgroundColor: "#EF4444",
-    justifyContent: "center",
-  },
-  logoutButtonPressed: {
-    backgroundColor: "#B91C1C",
-  },
-  logoutText: {
-    color: "white",
-    fontSize: 16,
-    fontWeight: "600",
-  },
-  logoImage: {
-    width: 50,   // tamaño de la imagen
-    height: 50,
-    marginRight: 8,  // separación entre la imagen y el texto "Foreign"
-    borderRadius: 8, // opcional, si quieres que esté redondeada
-  },  
+  pressed: { backgroundColor: colors.surface },
+  itemText: { flex: 1 },
 });
-
