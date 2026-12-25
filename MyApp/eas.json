@@ -16,9 +16,9 @@
       "environment": "preview",
       "channel": "preview"
     },
-    "simulator": {
-      "extends": "preview",
-      "ios": { "simulator": true }
+    "prueba": {
+      "distribution": "internal",
+      "environment": "development"
     },
     "production": {
       "environment": "production",
