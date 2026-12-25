@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useCallback, useRef } from 'react';
 import {
   Text,
   View,
@@ -10,7 +10,7 @@ import {
   RefreshControl,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import ErrorState from '../../../components/common/ErrorState';
 import MaxWidthContainer from '../../../components/MaxWidthContainer';
 import AdminCategorySelector from '../../../components/admin/AdminCategorySelector';
@@ -23,6 +23,7 @@ import { getSortOptions } from '../../../utils/adminFilters';
 
 export default function ManagementScreen() {
   const router = useRouter();
+  const { category } = useLocalSearchParams<{ category?: string }>();
   const {
     categories,
     activeCategory,
@@ -33,6 +34,7 @@ export default function ManagementScreen() {
     refreshing,
     error,
     reload,
+    refreshSilently,
     searchQuery,
     setSearchQuery,
     sortOrder,
@@ -41,7 +43,19 @@ export default function ManagementScreen() {
     toggleSortOrder,
     onRefresh,
     handleDeleteItem,
-  } = useManageUsers();
+  } = useManageUsers(category);
+
+  // Al volver de editar o agregar, la lista muestra lo que se guardó.
+  const firstFocus = useRef(true);
+  useFocusEffect(
+    useCallback(() => {
+      if (firstFocus.current) {
+        firstFocus.current = false;
+        return;
+      }
+      refreshSilently();
+    }, [refreshSilently])
+  );
 
   const handleEdit = (itemId: string) =>
     router.push({ pathname: './editItem', params: { itemId, category: activeCategory.id } });

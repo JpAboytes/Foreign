@@ -46,8 +46,13 @@ export function useAuth(): [AuthState, AuthActions] {
   const pathnameRef = useRef(pathname);
   pathnameRef.current = pathname;
 
+  // Cuenta del último evento de sesión. Un perfil que llega cuando ya se cerró sesión (o entró otra
+  // cuenta) se descarta: si no, regresaba a la app a quien acababa de salir.
+  const sessionUserId = useRef<string | null>(null);
+
   // Función para actualizar el estado con datos del usuario
   const refreshUserState = useCallback(async (user: AuthService.AuthUser | null) => {
+    sessionUserId.current = user?.id ?? null;
     if (!user) {
       setState({
         user: null,
@@ -60,6 +65,7 @@ export function useAuth(): [AuthState, AuthActions] {
 
     try {
       const userProfile = await UserService.getUserProfile(user.id);
+      if (sessionUserId.current !== user.id) return null;
       const profile = userProfile ? { ...userProfile, email: user.email ?? null } : null;
 
       setState({
@@ -71,7 +77,13 @@ export function useAuth(): [AuthState, AuthActions] {
       return profile;
     } catch (error) {
       logError('Error refreshing user state', error);
-      setState(prev => ({ ...prev, user, isLoading: false }));
+      if (sessionUserId.current !== user.id) return null;
+      // Se conserva el perfil ya cargado solo si es de la misma cuenta.
+      setState(prev =>
+        prev.user?.id === user.id
+          ? { ...prev, user, isLoading: false }
+          : { user, userProfile: null, isLoading: false, isAdmin: false }
+      );
       return null;
     }
   }, []);
@@ -81,7 +93,7 @@ export function useAuth(): [AuthState, AuthActions] {
     let active = true;
     const unsubscribe = AuthService.subscribeToAuthChanges(async (user) => {
       const profile = await refreshUserState(user);
-      if (!user || !active) return;
+      if (!user || !active || sessionUserId.current !== user.id) return;
 
       // Solo la entrada redirige. Un arranque emite más de un evento de sesión, y el chat y los mensajes
       // también usan este hook: sin esto, un evento tardío saca al usuario de la pantalla que ya abrió.
@@ -194,6 +206,7 @@ export function useAuth(): [AuthState, AuthActions] {
         if (!state.user) throw new Error('No hay usuario autenticado');
         setState(prev => ({ ...prev, isLoading: true }));
         await AuthService.acceptTerms(state.user.id);
+        if (sessionUserId.current !== state.user.id) return; // la sesión terminó mientras se guardaba
         const profile = await refreshUserState(state.user);
         router.replace(profile?.isAdmin ? '/(drawer)/(adminTabs)' : '/(drawer)/(tabs)/feed');
       } catch (error: any) {

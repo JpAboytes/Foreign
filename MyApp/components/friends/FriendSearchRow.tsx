@@ -8,8 +8,8 @@ import Person from '../ui/Person';
 type Props = {
   name: string;
   photo?: string;
-  /** `pending`: te mandó una solicitud y falta tu respuesta. */
-  status: 'none' | 'pending' | 'friend';
+  /** `pending`: te mandó una solicitud y falta tu respuesta. `sent`: se la mandaste tú y falta la suya. */
+  status: 'none' | 'pending' | 'sent' | 'friend';
   busy: boolean;
   onAdd: () => void;
   onAccept: () => void;
@@ -31,6 +31,11 @@ export default function FriendSearchRow({ name, photo, status, busy, onAdd, onAc
         {status === 'friend' && (
           <AppText variant="label" color={colors.textMuted}>
             Amigos
+          </AppText>
+        )}
+        {status === 'sent' && (
+          <AppText variant="label" color={colors.textMuted}>
+            Solicitud enviada
           </AppText>
         )}
         {status === 'none' && (

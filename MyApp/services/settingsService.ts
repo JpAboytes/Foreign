@@ -36,10 +36,13 @@ export const setDiscoverable = async (userId: string, value: boolean): Promise<v
 // puede reconfirmar con contraseña; con Google o Apple no hay contraseña que pedir.
 export const getAccountAccessInfo = async (): Promise<{ email: string | null; hasPassword: boolean }> => {
   const { data } = await supabase.auth.getUser();
-  const user = data.user;
+  // Sin respuesta del servidor se usa la sesión guardada: si no, parecería una cuenta sin contraseña
+  // y se podría borrar sin confirmarla.
+  const user = data.user ?? (await supabase.auth.getSession()).data.session?.user;
+  if (!user) throw new Error('No pudimos verificar tu cuenta. Intenta de nuevo.');
   return {
-    email: user?.email ?? null,
-    hasPassword: !!user?.identities?.some((i) => i.provider === 'email'),
+    email: user.email ?? null,
+    hasPassword: !!user.identities?.some((i) => i.provider === 'email'),
   };
 };
 

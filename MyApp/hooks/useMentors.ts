@@ -1,10 +1,20 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useUser } from '../context/UserContext';
 import { getMentors, getMentorsByUniversity, Mentor } from '../services/mentorService';
+import { excludeBlocked } from '../services/moderationService';
+import { useBlockedIds } from './useBlockedIds';
 
 import { logError } from '../services/monitoring';
+
+const matchesSearch = (mentor: Mentor, term: string) =>
+  mentor.name.toLowerCase().includes(term) ||
+  !!mentor.university?.toLowerCase().includes(term) ||
+  !!mentor.topics?.some((topic) => topic.toLowerCase().includes(term));
+
 export function useMentors(userUniversity?: string) {
+  const { user } = useUser();
+  const { blockedIds, ready: blocksReady } = useBlockedIds(user?.id);
   const [mentors, setMentors] = useState<Mentor[]>([]);
-  const [filteredMentors, setFilteredMentors] = useState<Mentor[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -15,56 +25,40 @@ export function useMentors(userUniversity?: string) {
     university: userUniversity || null,
     searchTerm: ''
   });
+  // Solo cuenta la última carga: al cambiar de filtro, la respuesta del anterior puede llegar después.
+  const lastRequest = useRef(0);
   
   // Cargar mentores
   const loadMentors = useCallback(async () => {
+    const request = ++lastRequest.current;
     setError(null);
     try {
-      let loadedMentors: Mentor[];
-      
-      if (filter.university) {
-        loadedMentors = await getMentorsByUniversity(filter.university);
-      } else {
-        loadedMentors = await getMentors();
-      }
-      
+      const loadedMentors = filter.university
+        ? await getMentorsByUniversity(filter.university)
+        : await getMentors();
+      if (request !== lastRequest.current) return;
       setMentors(loadedMentors);
-      applyFilters(loadedMentors, filter.searchTerm);
     } catch (error) {
       logError('Error cargando mentores', error);
+      if (request !== lastRequest.current) return;
       setError('No pudimos cargar los mentores.');
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
     }
+    setLoading(false);
+    setRefreshing(false);
   }, [filter.university]);
   
-  // Aplicar filtros
-  const applyFilters = (mentorsList: Mentor[], searchTerm: string) => {
-    if (!searchTerm.trim()) {
-      setFilteredMentors(mentorsList);
-      return;
-    }
-    
-    const term = searchTerm.toLowerCase().trim();
-    const filtered = mentorsList.filter(mentor => 
-      mentor.name.toLowerCase().includes(term) ||
-      mentor.university?.toLowerCase().includes(term) ||
-      mentor.topics?.some(topic => topic.toLowerCase().includes(term))
-    );
-    
-    setFilteredMentors(filtered);
-  };
-  
-  // Efecto para cargar mentores iniciales
+  // Carga inicial y al cambiar de universidad: los mentores del filtro anterior no se quedan en pantalla
   useEffect(() => {
+    setMentors([]);
+    setLoading(true);
     loadMentors();
   }, [loadMentors]);
   
-  // Efecto para aplicar filtros cuando cambia el término de búsqueda
-  useEffect(() => {
-    applyFilters(mentors, filter.searchTerm);
-  }, [filter.searchTerm, mentors]);
+  const filteredMentors = useMemo(() => {
+    const visible = excludeBlocked(mentors, blockedIds, (mentor) => mentor.uid);
+    const term = filter.searchTerm.toLowerCase().trim();
+    return term ? visible.filter((mentor) => matchesSearch(mentor, term)) : visible;
+  }, [mentors, blockedIds, filter.searchTerm]);
   
   // Actualizar filtros
   const updateFilter = (newFilter: Partial<typeof filter>) => {
@@ -85,7 +79,8 @@ export function useMentors(userUniversity?: string) {
   
   return {
     mentors: filteredMentors,
-    loading,
+    // Espera a los bloqueos para no mostrar un momento a quien ya bloqueó.
+    loading: loading || !blocksReady,
     refreshing,
     error,
     reload,
