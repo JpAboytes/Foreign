@@ -8,6 +8,7 @@ import IconButton from '../ui/IconButton';
 
 type Props = {
   title: string;
+  subtitle?: string;
   profile: { name?: string; photo?: string } | null;
   hasUnread: boolean;
   onOpenMessages: () => void;
@@ -17,14 +18,21 @@ type Props = {
 
 /** Encabezado de las pestañas: sección, mensajes, notificaciones y tu foto, que abre el menú. */
 export default function TabHeader({
-  title, profile, hasUnread, onOpenMessages, onOpenNotifications, onOpenMenu,
+  title, subtitle, profile, hasUnread, onOpenMessages, onOpenNotifications, onOpenMenu,
 }: Props) {
   const { top } = useSafeAreaInsets();
   return (
     <View style={[styles.header, { paddingTop: top + spacing.sm }]}>
-      <AppText variant="title" accessibilityRole="header" numberOfLines={1} style={styles.title}>
-        {title}
-      </AppText>
+      <View style={styles.title}>
+        <AppText variant="title" accessibilityRole="header" numberOfLines={2}>
+          {title}
+        </AppText>
+        {!!subtitle && (
+          <AppText variant="detail" color={colors.textMuted}>
+            {subtitle}
+          </AppText>
+        )}
+      </View>
       <IconButton icon="chatbubble-outline" accessibilityLabel="Mensajes" testID="header-messages" onPress={onOpenMessages} />
       <IconButton
         icon="notifications-outline"

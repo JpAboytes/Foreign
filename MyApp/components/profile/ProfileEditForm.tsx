@@ -1,22 +1,18 @@
 import React, { useState } from 'react';
-import { 
-  View, 
-  Text, 
-  StyleSheet, 
-  TextInput, 
-  TouchableOpacity,
-  ScrollView
-} from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import CampusPicker, { CampusValue } from './CampusPicker';
 import OriginStatePicker from './OriginStatePicker';
 import InterestChips from './InterestChips';
 import { UserProfile } from '../../services/userService';
 import { PROFILE_NAME_MAX_LENGTH } from '../../utils/profileLimits';
+import { spacing } from '../../theme';
+import AppText from '../ui/AppText';
+import Button from '../ui/Button';
+import Field from '../ui/Field';
 
 interface ProfileEditFormProps {
   profile: UserProfile;
-  onSave: (updates: Partial<UserProfile>) => void;
+  onSave: (updates: Partial<UserProfile>) => Promise<void>;
   onCancel: () => void;
 }
 
@@ -36,13 +32,16 @@ export default function ProfileEditForm({
     profile.interests || []
   );
   
-  const handleSave = () => {
+  const [saving, setSaving] = useState(false);
+
+  const handleSave = async () => {
     if (!name.trim()) {
       alert('Por favor introduce tu nombre');
       return;
     }
     
-    onSave({
+    setSaving(true);
+    await onSave({
       name: name.trim(),
       campusId: campus.campusId,
       university: campus.university,
@@ -50,112 +49,43 @@ export default function ProfileEditForm({
       origin: origin.trim(),
       interests: selectedInterests
     });
+    setSaving(false);
   };
   
   return (
-    <ScrollView style={styles.container}>
-      <Text style={styles.sectionTitle}>Información personal</Text>
-      
-      <View style={styles.inputContainer}>
-        <Text style={styles.label}>Nombre completo</Text>
-        <TextInput
-          style={styles.input}
-          value={name}
-          onChangeText={setName}
-          maxLength={PROFILE_NAME_MAX_LENGTH}
-          placeholder="Tu nombre"
-          placeholderTextColor="#888"
-        />
-      </View>
-      
+    <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <AppText variant="headline" accessibilityRole="header">
+        Información personal
+      </AppText>
+      <Field
+        label="Nombre completo"
+        value={name}
+        onChangeText={setName}
+        maxLength={PROFILE_NAME_MAX_LENGTH}
+        placeholder="Tu nombre"
+      />
       <CampusPicker testID="edit-profile-campus" value={campus} onChange={setCampus} />
       <OriginStatePicker testID="edit-profile-state" value={originState} onChange={setOriginState} />
-
-      <View style={styles.inputContainer}>
-        <Text style={styles.label}>Ciudad de origen (opcional)</Text>
-        <TextInput
-          style={styles.input}
-          value={origin}
-          onChangeText={setOrigin}
-          placeholder="Ej. Hermosillo"
-          placeholderTextColor="#aaa"
-        />
-      </View>
-      
-      <Text style={styles.sectionTitle}>¿Qué te gusta?</Text>
+      <Field
+        label="Ciudad de origen (opcional)"
+        value={origin}
+        onChangeText={setOrigin}
+        placeholder="Ej. Hermosillo"
+      />
+      <AppText variant="headline" accessibilityRole="header">
+        ¿Qué te gusta?
+      </AppText>
       <InterestChips testIDPrefix="edit-profile-interest" selected={selectedInterests} onChange={setSelectedInterests} />
-      
-      <View style={styles.buttonsContainer}>
-        <TouchableOpacity accessibilityRole="button" 
-          style={[styles.button, styles.cancelButton]} 
-          onPress={onCancel}
-        >
-          <Text style={styles.buttonText}>Cancelar</Text>
-        </TouchableOpacity>
-        
-        <TouchableOpacity accessibilityRole="button" 
-          style={[styles.button, styles.saveButton]} 
-          onPress={handleSave}
-        >
-          <Text style={styles.buttonText}>Guardar</Text>
-        </TouchableOpacity>
+      <View style={styles.buttons}>
+        <Button title="Cancelar" variant="secondary" disabled={saving} onPress={onCancel} style={styles.button} />
+        <Button title="Guardar" loading={saving} onPress={handleSave} style={styles.button} />
       </View>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#1e1e1e',
-    padding: 16,
-    borderRadius: 16,
-  },
-  sectionTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: '#bb86fc',
-    marginTop: 16,
-    marginBottom: 12,
-  },
-  inputContainer: {
-    marginBottom: 16,
-  },
-  label: {
-    fontSize: 14,
-    color: '#fff',
-    marginBottom: 8,
-  },
-  input: {
-    backgroundColor: '#2a2a2a',
-    padding: 12,
-    borderRadius: 8,
-    color: '#fff',
-    fontSize: 16,
-  },
-  buttonsContainer: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginTop: 20,
-    marginBottom: 40,
-  },
-  button: {
-    flex: 1,
-    paddingVertical: 12,
-    borderRadius: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginHorizontal: 4,
-  },
-  cancelButton: {
-    backgroundColor: '#333',
-  },
-  saveButton: {
-    backgroundColor: '#bb86fc',
-  },
-  buttonText: {
-    color: '#fff',
-    fontWeight: 'bold',
-    fontSize: 16,
-  },
+  content: { gap: spacing.lg, padding: spacing.lg, paddingBottom: spacing.xxl },
+  buttons: { flexDirection: 'row', gap: spacing.md },
+  button: { flex: 1 },
 });

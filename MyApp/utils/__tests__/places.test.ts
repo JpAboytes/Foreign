@@ -1,5 +1,5 @@
 import { boundingBox, distanceKm } from '../geo';
-import { PlaceFilter, filterPlaces, placeCategory, ratingLabel } from '../places';
+import { PlaceFilter, distanceLabel, filterPlaces, placeCategory, ratingLabel } from '../places';
 
 const cetys = { latitude: 32.65, longitude: -115.41 };
 const tijuana = { latitude: 32.5, longitude: -116.93 };
@@ -12,6 +12,10 @@ describe('distancia', () => {
   it('Mexicali y Tijuana están a unos 143 km', () => {
     expect(distanceKm(cetys, tijuana)).toBeCloseTo(143, -1);
   });
+  it.each([[0.004, 'A 10 m'], [0.6, 'A 600 m'], [0.996, 'A 1.0 km'], [2.34, 'A 2.3 km'], [143.4, 'A 143 km']])(
+    '%s km se lee «%s»',
+    (km, label) => expect(distanceLabel(km)).toBe(label)
+  );
   it('el rectángulo contiene los puntos a 30 km', () => {
     const box = boundingBox(cetys, 30);
     expect(distanceKm(cetys, { ...cetys, latitude: box.maxLatitude })).toBeGreaterThan(29.9);

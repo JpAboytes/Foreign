@@ -1,6 +1,6 @@
 # Store listing: en-US (DRAFT)
 
-Status: draft for owner review. Nothing has been sent to App Store Connect or Play Console. Features are described only as they exist in the code on 2026-11-28, plus community (2026-12-23). Character counts were computed with a script (Python `len()`).
+Status: draft for owner review. Nothing has been sent to App Store Connect or Play Console. Features are described only as they exist in the code on 2026-11-28, plus community (2026-12-23) and rides (2026-12-25). Character counts were computed with a script (Python `len()`).
 
 | Field | Store | Limit | Characters |
 |---|---|---|---|
@@ -9,7 +9,7 @@ Status: draft for owner review. Nothing has been sent to App Store Connect or Pl
 | Short description | Google | 80 | 75 |
 | Promotional text | Apple | 170 | 121 |
 | Keywords | Apple | 100 | 96 |
-| Full description | Apple and Google | 4000 | 2081 |
+| Full description | Apple and Google | 4000 | 2272 |
 
 ## Name
 ```
@@ -32,6 +32,7 @@ New city, new school? Find recommended places, get answers in the forum, talk to
 students,out of town,university,mentors,forum,map,rides,chat,community,recommendations,roommates
 ```
 ## Full description
+The "Rides" paragraph describes the feature turned on. If the build ships with `EXPO_PUBLIC_RAITES_ENABLED` off, use: "Rides between friends. Ask the friends you choose for a ride: pick the destination on the map, they get a notification and, once someone accepts, you see their route".
 ```
 Foreign is the app for students who moved away from home to study: get to know your new city, get answers and build a community.
 
@@ -55,8 +56,8 @@ Meet mentors who have been through the same thing, check their topics and availa
 Friends and chat
 Send friend requests, talk in direct messages and get notified when someone writes to you.
 
-Rides between friends
-Ask the friends you choose for a ride: pick the destination on the map, they get a notification and, once someone accepts, you see their route.
+Rides
+At participating universities, verify your school email and find who is driving to your hometown: ask for a seat or post your trip with city, day, time and seats. Only people with a verified email from your school can see it. Need one right now? Ask your friends from the map. The app does not handle payments, and charging for profit is not allowed.
 
 Notifications
 Stay on top of comments, messages, friend requests and other activity, inside the app and with optional push notifications.

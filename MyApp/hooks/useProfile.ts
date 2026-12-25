@@ -1,5 +1,6 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useCallback } from 'react';
 import { Alert } from 'react-native';
+import { useFocusEffect } from 'expo-router';
 import { UserProfile } from '../services/userService';
 import { ObjectionableContentError } from '../utils/contentFilter';
 import { 
@@ -12,21 +13,23 @@ import {
   acceptFriendRequest,
   rejectFriendRequest,
   removeFriend,
+  getFriendIds,
   FollowStatus
 } from '../services/profileService';
 
+import { MapLocation, getLocationsByUser } from '../services/mapService';
+import type { Post } from '../services/postService';
 import { logError } from '../services/monitoring';
+
 /**
- * `error`/`reload`: fallo al cargar el perfil y reintento. Con `alertOnError: false` la pantalla
- * muestra su propio estado de error en lugar de la alerta.
+ * Perfil propio o ajeno con sus postales y los lugares que agregó. `error`/`reload`: fallo al cargar
+ * y reintento. `friendCount` solo existe en el propio: la base no entrega las amistades de los demás.
  */
-export function useProfile(
-  userId: string,
-  currentUserId: string | null,
-  { alertOnError = true }: { alertOnError?: boolean } = {}
-) {
+export function useProfile(userId: string, currentUserId: string | null) {
   const [profile, setProfile] = useState<UserProfile | null>(null);
-  const [posts, setPosts] = useState<any[]>([]);
+  const [posts, setPosts] = useState<Post[]>([]);
+  const [places, setPlaces] = useState<MapLocation[]>([]);
+  const [friendCount, setFriendCount] = useState<number>();
   const [friendStatus, setFriendStatus] = useState<FollowStatus>({
     isFriend: false,
     isPending: false,
@@ -40,40 +43,45 @@ export function useProfile(
   const isOwnProfile = userId === currentUserId;
   
   // Cargar perfil
-  const loadProfile = useCallback(async () => {
+  const loadProfile = useCallback(async (alertOnError = false) => {
+    if (!userId) return;
+    const own = userId === currentUserId;
     try {
-      const userProfile = await getUserProfileById(userId);
+      const [userProfile, userPosts, userPlaces, status, friendIds] = await Promise.all([
+        getUserProfileById(userId),
+        getUserPosts(userId),
+        // Sin sellos ni número de amigos el perfil sirve igual; los servicios ya registran el error.
+        getLocationsByUser(userId).catch(() => null),
+        currentUserId && !own ? checkFriendshipStatus(currentUserId, userId) : null,
+        own ? getFriendIds(userId).catch(() => null) : null,
+      ]);
       setProfile(userProfile);
-      
-      // Si no es el propio perfil, comprobar estado de amistad
-      if (currentUserId && userId !== currentUserId) {
-        const status = await checkFriendshipStatus(currentUserId, userId);
-        setFriendStatus(status);
-      }
-      
-      // Cargar publicaciones
-      const userPosts = await getUserPosts(userId);
       setPosts(userPosts);
+      if (userPlaces) setPlaces(userPlaces);
+      if (status) setFriendStatus(status);
+      if (friendIds) setFriendCount(friendIds.length);
       setError(null);
     } catch (e) {
       logError('Error cargando perfil', e);
       setError('No pudimos cargar el perfil.');
-      if (alertOnError) Alert.alert('Error', 'No se pudo cargar el perfil del usuario');
+      if (alertOnError) Alert.alert('Error', 'No pudimos actualizar el perfil. Intenta de nuevo.');
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [userId, currentUserId, alertOnError]);
+  }, [userId, currentUserId]);
   
-  // Cargar datos iniciales
-  useEffect(() => {
-    loadProfile();
-  }, [loadProfile]);
+  // También al volver: pudo mandar o borrar una postal.
+  useFocusEffect(
+    useCallback(() => {
+      loadProfile();
+    }, [loadProfile])
+  );
   
   // Refrescar perfil
   const refreshProfile = () => {
     setRefreshing(true);
-    loadProfile();
+    loadProfile(true);
   };
 
   // Reintentar tras un error (muestra el estado de carga)
@@ -91,7 +99,6 @@ export function useProfile(
       await updateUserProfile(currentUserId, updates);
       setProfile(prev => prev ? { ...prev, ...updates } : prev);
       setEditing(false);
-      Alert.alert('Éxito', 'Perfil actualizado correctamente');
     } catch (error) {
       if (error instanceof ObjectionableContentError) {
         Alert.alert('Contenido no permitido', error.message);
@@ -103,12 +110,13 @@ export function useProfile(
   };
   
   // Actualizar foto de perfil
-  const updatePhoto = async (imageUri: string) => {
+  const updatePhoto = async (imageUri: string, onPhotoUpdated?: () => void) => {
     if (!currentUserId || !isOwnProfile) return;
     
     try {
       const photoURL = await updateProfilePhoto(currentUserId, imageUri);
       setProfile(prev => prev ? { ...prev, photo: photoURL } : prev);
+      onPhotoUpdated?.();
       Alert.alert('Éxito', 'Foto de perfil actualizada');
     } catch (error) {
       logError('Error actualizando foto', error);
@@ -163,7 +171,7 @@ export function useProfile(
   };
   
   // Eliminar amigo
-  const removeFromFriends = async () => {
+  const deleteFriend = async () => {
     if (!currentUserId || isOwnProfile) return;
     
     try {
@@ -180,9 +188,17 @@ export function useProfile(
     }
   };
   
+  const removeFromFriends = () =>
+    Alert.alert('Eliminar amigo', '¿Seguro que ya no quieres que sean amigos?', [
+      { text: 'Cancelar', style: 'cancel' },
+      { text: 'Eliminar', style: 'destructive', onPress: deleteFriend },
+    ]);
+  
   return {
     profile,
     posts,
+    places,
+    friendCount,
     friendStatus,
     loading,
     refreshing,

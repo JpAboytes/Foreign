@@ -6,6 +6,10 @@ import { Alert } from 'react-native';
 const mockProfile: any = jest.fn();
 const mockPosts: any = jest.fn();
 const mockStatus: any = jest.fn();
+const mockPlaces: any = jest.fn();
+const mockFriendIds: any = jest.fn();
+jest.mock('../../services/mapService', () => ({ getLocationsByUser: (...a: any[]) => mockPlaces(...a) }));
+jest.mock('expo-router', () => ({ useFocusEffect: (cb: any) => require('react').useEffect(cb, [cb]) }));
 jest.mock('../../services/profileService', () => ({
   getUserProfileById: (...a: any[]) => mockProfile(...a),
   getUserPosts: (...a: any[]) => mockPosts(...a),
@@ -16,15 +20,16 @@ jest.mock('../../services/profileService', () => ({
   acceptFriendRequest: jest.fn(),
   rejectFriendRequest: jest.fn(),
   removeFriend: jest.fn(),
+  getFriendIds: (...a: any[]) => mockFriendIds(...a),
 }));
 jest.mock('../../services/monitoring', () => ({ logError: jest.fn() }));
 
 import { useProfile } from '../useProfile';
 
-function mount(options?: { alertOnError?: boolean }) {
+function mount(userId = 'f1') {
   const ref: { current: ReturnType<typeof useProfile> | null } = { current: null };
   function Harness() {
-    ref.current = useProfile('f1', 'u1', options);
+    ref.current = useProfile(userId, 'u1');
     return null;
   }
   act(() => {
@@ -39,6 +44,8 @@ describe('useProfile: carga, error y reintento', () => {
   beforeEach(() => {
     mockProfile.mockReset();
     mockPosts.mockReset().mockResolvedValue([]);
+    mockPlaces.mockReset().mockResolvedValue([]);
+    mockFriendIds.mockReset().mockResolvedValue(['a', 'b']);
     mockStatus.mockReset().mockResolvedValue({ isFriend: false, isPending: false, isRequested: false });
     alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
   });
@@ -55,9 +62,9 @@ describe('useProfile: carga, error y reintento', () => {
     expect(ref.current!.posts).toHaveLength(1);
   });
 
-  it('con alertOnError false expone el error sin alerta y reload se recupera', async () => {
+  it('expone el error sin alerta y reload se recupera', async () => {
     mockProfile.mockRejectedValueOnce(new Error('boom'));
-    const { ref, done } = mount({ alertOnError: false });
+    const { ref, done } = mount();
     await done;
     expect(ref.current!.loading).toBe(false);
     expect(ref.current!.error).toBe('No pudimos cargar el perfil.');
@@ -72,10 +79,38 @@ describe('useProfile: carga, error y reintento', () => {
     expect(ref.current!.profile).toEqual({ name: 'Ana' });
   });
 
-  it('por defecto conserva la alerta existente', async () => {
-    mockProfile.mockRejectedValueOnce(new Error('boom'));
-    const { done } = mount();
+  it('avisa si falla al jalar para actualizar y conserva lo que ya se veía', async () => {
+    mockProfile.mockResolvedValue({ name: 'Ana' });
+    const { ref, done } = mount();
     await done;
-    expect(alertSpy).toHaveBeenCalledWith('Error', 'No se pudo cargar el perfil del usuario');
+    mockProfile.mockRejectedValueOnce(new Error('boom'));
+    await act(async () => {
+      ref.current!.refreshProfile();
+    });
+    expect(alertSpy).toHaveBeenCalledTimes(1);
+    expect(ref.current!.refreshing).toBe(false);
+    expect(ref.current!.profile).toEqual({ name: 'Ana' });
+  });
+
+  it('muestra el perfil aunque fallen sus lugares', async () => {
+    mockProfile.mockResolvedValue({ name: 'Ana' });
+    mockPlaces.mockRejectedValue(new Error('boom'));
+    const { ref, done } = mount();
+    await done;
+    expect(ref.current!.error).toBeNull();
+    expect(ref.current!.profile).toEqual({ name: 'Ana' });
+    expect(ref.current!.places).toEqual([]);
+  });
+
+  it('cuenta amigos solo en el perfil propio', async () => {
+    mockProfile.mockResolvedValue({ name: 'Ana' });
+    const other = mount();
+    await other.done;
+    expect(other.ref.current!.friendCount).toBeUndefined();
+    expect(mockFriendIds).not.toHaveBeenCalled();
+
+    const own = mount('u1');
+    await own.done;
+    expect(own.ref.current!.friendCount).toBe(2);
   });
 });
