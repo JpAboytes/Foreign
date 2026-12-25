@@ -14,10 +14,9 @@ export function usePlanDetail(planId: string | undefined, userId: string | null 
   const request = useRef(0);
 
   const load = useCallback(async () => {
-    if (!planId || !userId) {
-      setLoading(false);
-      return;
-    }
+    // Sin cuenta todavía sigue cargando: al abrir desde un aviso, la sesión llega después que la pantalla.
+    if (!planId) setLoading(false);
+    if (!planId || !userId) return;
     request.current += 1;
     const current = request.current;
     try {

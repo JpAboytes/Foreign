@@ -163,7 +163,7 @@ function PlanesScreen() {
               {!!error && (
                 <Notice icon="alert-circle-outline" tone="bad" title={error} testID="planes-refresh-error" />
               )}
-              {tab === 'upcoming' && !campusId && (
+              {tab === 'upcoming' && !!userProfile && !campusId && (
                 <View style={styles.paper} testID="planes-no-campus">
                   <AppText variant="headline" color={colors.onLight}>
                     Por ahora solo ves planes de tus amigos

@@ -84,6 +84,13 @@ describe('usePlanDetail', () => {
     expect(ref.current).toMatchObject({ plan: { id: 'p1' }, friendIds: [], error: null, loading: false });
   });
 
+  it('no da el plan por perdido mientras llega la sesión', async () => {
+    const ref = mount(() => usePlanDetail('p1', null));
+    await act(async () => ref.current.load());
+    expect(ref.current.loading).toBe(true);
+    expect(mockFns.getPlan).not.toHaveBeenCalled();
+  });
+
   it('ignora el segundo toque y recarga aunque el servidor rechace', async () => {
     mockFns.getPlan.mockResolvedValue({ id: 'p1' });
     mockFns.getFriendIds.mockResolvedValue([]);
