@@ -330,6 +330,7 @@ export default function PlanForm({ plan, hasCampus, onSave, onSaved, guard = sav
           <Notice
             icon="shield-checkmark-outline"
             tone="good"
+            announce={false}
             title="Queda en un lugar público"
             text="No pongas tu dirección ni la de alguien más."
           />
