@@ -139,7 +139,15 @@ export type Database = {
           state?: string
           university?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "campuses_short_name_fkey"
+            columns: ["short_name"]
+            isOneToOne: false
+            referencedRelation: "universities"
+            referencedColumns: ["short_name"]
+          },
+        ]
       }
       chat_sessions: {
         Row: {
@@ -1209,6 +1217,13 @@ export type Database = {
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "raites_university_fkey"
+            columns: ["university"]
+            isOneToOne: false
+            referencedRelation: "universities"
+            referencedColumns: ["short_name"]
+          },
         ]
       }
       reports: {
@@ -1300,6 +1315,24 @@ export type Database = {
           },
         ]
       }
+      universities: {
+        Row: {
+          created_at: string
+          name: string
+          short_name: string
+        }
+        Insert: {
+          created_at?: string
+          name: string
+          short_name: string
+        }
+        Update: {
+          created_at?: string
+          name?: string
+          short_name?: string
+        }
+        Relationships: []
+      }
       university_domains: {
         Row: {
           created_at: string
@@ -1316,28 +1349,112 @@ export type Database = {
           domain?: string
           university?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "university_domains_university_fkey"
+            columns: ["university"]
+            isOneToOne: false
+            referencedRelation: "universities"
+            referencedColumns: ["short_name"]
+          },
+        ]
+      }
+      university_requests: {
+        Row: {
+          campus: string
+          city: string
+          created_at: string
+          email: string | null
+          email_confirmed_at: string | null
+          email_domain: string | null
+          id: string
+          name: string
+          rejection_reason: string | null
+          resolved_at: string | null
+          state: string
+          status: string
+          university: string | null
+          user_id: string
+        }
+        Insert: {
+          campus: string
+          city: string
+          created_at?: string
+          email?: string | null
+          email_confirmed_at?: string | null
+          email_domain?: never
+          id?: string
+          name: string
+          rejection_reason?: string | null
+          resolved_at?: string | null
+          state: string
+          status: string
+          university?: string | null
+          user_id: string
+        }
+        Update: {
+          campus?: string
+          city?: string
+          created_at?: string
+          email?: string | null
+          email_confirmed_at?: string | null
+          email_domain?: never
+          id?: string
+          name?: string
+          rejection_reason?: string | null
+          resolved_at?: string | null
+          state?: string
+          status?: string
+          university?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "university_requests_university_fkey"
+            columns: ["university"]
+            isOneToOne: false
+            referencedRelation: "universities"
+            referencedColumns: ["short_name"]
+          },
+          {
+            foreignKeyName: "university_requests_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       university_verifications: {
         Row: {
           email: string
+          expiry_reminders: number
           university: string
           user_id: string
           verified_at: string
         }
         Insert: {
           email: string
+          expiry_reminders?: number
           university: string
           user_id: string
           verified_at?: string
         }
         Update: {
           email?: string
+          expiry_reminders?: number
           university?: string
           user_id?: string
           verified_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "university_verifications_university_fkey"
+            columns: ["university"]
+            isOneToOne: false
+            referencedRelation: "universities"
+            referencedColumns: ["short_name"]
+          },
           {
             foreignKeyName: "university_verifications_user_id_fkey"
             columns: ["user_id"]
@@ -1372,6 +1489,14 @@ export type Database = {
     Functions: {
       accept_raite: { Args: { p_requester_id: string }; Returns: undefined }
       admin_delete_user: { Args: { p_user_id: string }; Returns: undefined }
+      admin_list_university_domains: {
+        Args: never
+        Returns: {
+          domain: string
+          university: string
+          verified_count: number
+        }[]
+      }
       admin_list_users: {
         Args: never
         Returns: {
@@ -1389,11 +1514,21 @@ export type Database = {
         Args: { p_hidden: boolean; p_listing_id: string }
         Returns: undefined
       }
+      approve_university_request: {
+        Args: {
+          p_campuses?: Json
+          p_name?: string
+          p_request_id: string
+          p_short_name: string
+        }
+        Returns: Json
+      }
       cancel_plan: { Args: { p_plan_id: string }; Returns: Json }
       cancel_raite: { Args: { p_raite_id: string }; Returns: Json }
       cancel_raite_seat: { Args: { p_raite_id: string }; Returns: Json }
       confirm_university_verification: { Args: { p_code: string }; Returns: Json }
       delete_my_account: { Args: never; Returns: undefined }
+      get_university_badge: { Args: { p_user_id: string }; Returns: string }
       is_admin: { Args: never; Returns: boolean }
       join_plan: {
         Args: { p_accept_blocked?: boolean; p_plan_id: string }
@@ -1414,6 +1549,10 @@ export type Database = {
           title: string
           unread: number
         }[]
+      }
+      my_university_verification: {
+        Args: never
+        Returns: Json
       }
       publish_plan: {
         Args: {
@@ -1438,6 +1577,10 @@ export type Database = {
           p_origin: string
           p_seats: number
         }
+        Returns: Json
+      }
+      reject_university_request: {
+        Args: { p_reason: string; p_request_id: string }
         Returns: Json
       }
       remove_attendee: {
@@ -1482,6 +1625,16 @@ export type Database = {
           title: string
         }[]
       }
+      submit_university_request: {
+        Args: {
+          p_campus: string
+          p_city: string
+          p_email?: string
+          p_name: string
+          p_state: string
+        }
+        Returns: Json
+      }
       suggest_people: {
         Args: { p_limit?: number }
         Returns: {
@@ -1509,6 +1662,10 @@ export type Database = {
           p_title: string
           p_visibility: string
         }
+        Returns: Json
+      }
+      verify_with_account_email: {
+        Args: never
         Returns: Json
       }
     }
