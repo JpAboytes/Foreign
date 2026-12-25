@@ -160,7 +160,7 @@ Criterios:
 20. Un plan se puede publicar con y sin foto; al editarlo se puede cambiar o quitar, y la foto anterior deja de existir.
 21. Quien no puede ver el plan no puede abrir su foto, ni consultando la base directamente.
 22. Si la foto no se sube, el plan no se publica, no se pierde lo escrito y se puede quitar la foto y seguir.
-23. Un plan “Mi campus” usa la hora de la ciudad del campus, aunque el teléfono esté en otra zona; uno “Solo amigos” usa la del teléfono. Si no coinciden, el formulario dice cuál es.
+23. Un plan “Mi campus” usa la hora de la ciudad del campus, aunque el teléfono esté en otra zona; uno “Solo amigos” usa la del teléfono. Si no coinciden, el formulario dice cuál es. Al editarlo se conserva la que ya tenía.
 
 ## Diseño
 

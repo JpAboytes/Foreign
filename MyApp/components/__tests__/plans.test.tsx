@@ -205,7 +205,7 @@ describe('PlanForm', () => {
       expect(result).toEqual({ note: 'Es la hora de tu teléfono.', startsTz: 'America/Denver', time: '17:00' });
     });
 
-    it('si no se pudo leer el campus, dice que usa la del teléfono', async () => {
+    it('con un campus sin zona conocida usa la del teléfono, y lo dice', async () => {
       expect(await save({})).toMatchObject({ note: 'Es la hora de tu teléfono.', startsTz: 'America/Denver' });
     });
 
@@ -215,6 +215,21 @@ describe('PlanForm', () => {
       await press('plan-form-submit');
       expect(onSave.mock.calls[0][0].startsTz).toBe('America/Tijuana');
     });
+  });
+
+  it('al elegir la hora el día ya no cambia solo con la visibilidad', async () => {
+    // En Denver ya es casi medianoche y la sugerencia cae mañana; en Mexicali todavía cae hoy.
+    jest.useFakeTimers({ now: new Date('2027-01-11T05:30:00Z') });
+    try {
+      jest.spyOn(raiteDates, 'deviceTimeZone').mockReturnValue('America/Denver');
+      renderForm({ campus: { city: 'Mexicali', state: 'Baja California' } });
+      expect(byId('plan-form-day').props.value).toBe('2027-01-10');
+      pick('plan-form-time', '23:30');
+      await press('plan-form-visibility-friends');
+      expect(byId('plan-form-day').props.value).toBe('2027-01-10');
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('en la misma zona no dice nada de la hora', () => {

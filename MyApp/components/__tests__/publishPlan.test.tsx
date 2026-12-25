@@ -16,12 +16,15 @@ jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({
 jest.mock('../ui/SelectField', () => ({ __esModule: true, default: () => null }));
 jest.mock('../ui/CardListSkeleton', () => ({ __esModule: true, default: () => null }));
 jest.mock('../../services/supabase/client', () => ({ supabase: {} }));
+const mockGetCampus = jest.fn<() => Promise<unknown>>();
+jest.mock('../../services/campusService', () => ({ getCampus: () => mockGetCampus() }));
 jest.mock('../../services/monitoring', () => ({ logError: jest.fn() }));
 jest.mock('../../services/profileService', () => ({ getFriendIds: jest.fn() }));
 jest.mock('../../services/planTipsService', () => ({ hasSeenPlanTips: jest.fn(), markPlanTipsSeen: jest.fn() }));
 jest.mock('../../services/raiteTipsService', () => ({}));
 jest.mock('../../context/UserContext', () => ({ useUser: () => mockSession }));
 
+import ErrorState from '../common/ErrorState';
 import PublishPlan from '../../app/extra/publishPlan';
 
 let tree: TestRenderer.ReactTestRenderer;
@@ -29,9 +32,20 @@ afterEach(() => {
   act(() => tree.unmount());
 });
 
-it('conserva lo escrito cuando la sesión se renueva', async () => {
+const mexicali = { city: 'Mexicali', state: 'Baja California' };
+const title = () => tree.root.findAll((node) => node.props.testID === 'plan-form-title')[0];
+
+it('si no se pudo leer el campus no abre el formulario, y deja reintentar', async () => {
+  mockGetCampus.mockRejectedValueOnce(new Error('sin red')).mockResolvedValueOnce(mexicali);
   await act(async () => { tree = TestRenderer.create(<PublishPlan />); });
-  const title = () => tree.root.findAll((node) => node.props.testID === 'plan-form-title')[0];
+  expect(title()).toBeUndefined();
+  await act(async () => tree.root.findByType(ErrorState).props.onRetry());
+  expect(title()).toBeDefined();
+});
+
+it('conserva lo escrito cuando la sesión se renueva', async () => {
+  mockGetCampus.mockResolvedValueOnce(mexicali);
+  await act(async () => { tree = TestRenderer.create(<PublishPlan />); });
   act(() => title().props.onChangeText('Tacos'));
 
   mockSession = { ...mockSession, user: { id: 'yo' }, loading: true };

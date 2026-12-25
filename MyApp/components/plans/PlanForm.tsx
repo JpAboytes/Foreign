@@ -48,7 +48,7 @@ type Props = {
   /** Plan que se edita; sin él se arma uno nuevo. */
   plan?: Plan;
   hasCampus: boolean;
-  /** Falta mientras carga o si no se pudo leer. */
+  /** Campus de quien arma el plan: de ahí sale la hora de los planes del campus. */
   campus?: Pick<Campus, 'city' | 'state'>;
   /** Guarda en el servidor y devuelve el id del plan. */
   onSave: (plan: PlanInput) => Promise<string>;
@@ -67,15 +67,14 @@ export default function PlanForm({ plan, hasCampus, campus, onSave, onSaved, gua
     title: plan?.title ?? '',
     category: (plan?.category ?? null) as PlanCategory | null,
     place: plan?.place ?? '',
-    // Sin tocar valen lo de `start`, que depende de la zona.
-    day: null as string | null,
-    time: null as string | null,
     capacity: plan?.capacity ?? 8,
     visibility: (plan?.visibility ?? null) as PlanVisibility | null,
     details: plan?.details ?? '',
     photo: (plan?.photo ?? null) as PlanFormPhoto | null,
   }));
   const [values, setValues] = useState(initial);
+  // Vacío mientras no se toque: la hora sugerida depende de la zona.
+  const [picked, setPicked] = useState<{ day: string; time: string } | null>(null);
   const [errors, setErrors] = useState<Errors>({});
   const [saving, setSaving] = useState(false);
   const [savedId, setSavedId] = useState<string | null>(null);
@@ -97,8 +96,7 @@ export default function PlanForm({ plan, hasCampus, campus, onSave, onSaved, gua
     () => (plan ? zonedParts(plan.startsAt, timeZone) : suggestedStart(timeZone)),
     [plan, timeZone],
   );
-  const day = values.day ?? start.day;
-  const time = values.time ?? start.time;
+  const { day, time } = picked ?? start;
   const chosenStart = fromZoned(day, time, timeZone).toISOString();
   const zoneNote = isOtherTimeZone(chosenStart, timeZone)
     ? `Es la hora ${plan ? 'del lugar del plan' : `de ${campus?.city}`}, no la de tu teléfono.`
@@ -111,9 +109,19 @@ export default function PlanForm({ plan, hasCampus, campus, onSave, onSaved, gua
     if (error) setErrors((current) => ({ ...current, [error]: undefined, form: undefined }));
   };
 
+  // Al tocar uno se fijan los dos: el otro no debe cambiar solo si después cambia la zona.
+  const changeStart = (next: { day: string } | { time: string }) => {
+    setPicked({ day, time, ...next });
+    setErrors((current) => ({ ...current, start: undefined, form: undefined }));
+  };
+
   const dayOptions = useMemo(
-    () => planDays(timeZone).map((value) => ({ value, label: planDayLabel(value, timeZone) })),
-    [timeZone],
+    () =>
+      // El día elegido puede quedar fuera al pasar a una zona donde todavía es ayer.
+      [...new Set([...planDays(timeZone), day])]
+        .sort()
+        .map((value) => ({ value, label: planDayLabel(value, timeZone) })),
+    [timeZone, day],
   );
   const timeOptions = useMemo(
     () =>
@@ -121,7 +129,9 @@ export default function PlanForm({ plan, hasCampus, campus, onSave, onSaved, gua
     [start.time],
   );
 
-  const dirty = (Object.keys(initial) as (keyof typeof initial)[]).some((key) => values[key] !== initial[key]);
+  const sameStart = day === start.day && time === start.time;
+  const dirty =
+    !sameStart || (Object.keys(initial) as (keyof typeof initial)[]).some((key) => values[key] !== initial[key]);
   usePreventRemove(dirty && !savedId && !leaving, ({ repeat }) => {
     const [title, message, stay] = saving
       ? ['Tu plan se está guardando', 'Si sales ahora, revisa en «Mis planes» si quedó guardado.', 'Esperar']
@@ -187,7 +197,7 @@ export default function PlanForm({ plan, hasCampus, campus, onSave, onSaved, gua
     const place = values.place.trim();
     const { category } = values;
     // Un plan que se edita sin tocar la hora conserva sus segundos: así no se avisa de un cambio que no hubo.
-    const sameTime = !!plan && day === start.day && time === start.time;
+    const sameTime = !!plan && sameStart;
     const startsAt = sameTime ? new Date(plan.startsAt) : fromZoned(day, time, timeZone);
     const found: Errors = {
       title: title ? undefined : 'Escribe qué se arma.',
@@ -279,7 +289,7 @@ export default function PlanForm({ plan, hasCampus, campus, onSave, onSaved, gua
                   icon="calendar-outline"
                   value={day}
                   options={dayOptions}
-                  onChange={(value) => change('day', value, 'start')}
+                  onChange={(value) => changeStart({ day: value })}
                   testID="plan-form-day"
                 />
               </View>
@@ -289,7 +299,7 @@ export default function PlanForm({ plan, hasCampus, campus, onSave, onSaved, gua
                   icon="time-outline"
                   value={time}
                   options={timeOptions}
-                  onChange={(value) => change('time', value, 'start')}
+                  onChange={(value) => changeStart({ time: value })}
                   testID="plan-form-time"
                 />
               </View>
