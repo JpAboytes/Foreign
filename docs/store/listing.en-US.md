@@ -1,6 +1,6 @@
 # Store listing: en-US (DRAFT)
 
-Status: draft for owner review. Nothing has been sent to App Store Connect or Play Console. Features are described only as they exist in the code on 2026-11-28, plus community (2026-12-23) and rides (2026-12-25). Character counts were computed with a script (Python `len()`).
+Status: draft for owner review. Nothing has been sent to App Store Connect or Play Console. Features are described only as they exist in the code on 2026-11-28, plus community (2026-12-23) and rides and plans (2026-12-25). Character counts were computed with a script (Python `len()`).
 
 | Field | Store | Limit | Characters |
 |---|---|---|---|
@@ -9,7 +9,7 @@ Status: draft for owner review. Nothing has been sent to App Store Connect or Pl
 | Short description | Google | 80 | 75 |
 | Promotional text | Apple | 170 | 121 |
 | Keywords | Apple | 100 | 96 |
-| Full description | Apple and Google | 4000 | 2272 |
+| Full description | Apple and Google | 4000 | 2589 |
 
 ## Name
 ```
@@ -33,6 +33,8 @@ students,out of town,university,mentors,forum,map,rides,chat,community,recommend
 ```
 ## Full description
 The "Rides" paragraph describes the feature turned on. If the build ships with `EXPO_PUBLIC_RAITES_ENABLED` off, use: "Rides between friends. Ask the friends you choose for a ride: pick the destination on the map, they get a notification and, once someone accepts, you see their route".
+
+The "Plans" paragraph also describes the feature turned on. If the build ships with `EXPO_PUBLIC_PLANES_ENABLED` off, remove it and do not mention plans under "A safer community".
 ```
 Foreign is the app for students who moved away from home to study: get to know your new city, get answers and build a community.
 
@@ -59,6 +61,9 @@ Send friend requests, talk in direct messages and get notified when someone writ
 Rides
 At participating universities, verify your school email and find who is driving to your hometown: ask for a seat or post your trip with city, day, time and seats. Only people with a verified email from your school can see it. Need one right now? Ask your friends from the map. The app does not handle payments, and charging for profit is not allowed.
 
+Plans
+Set something up for today or the next 14 days: tacos, a pickup game, a study session. Add a place, a time and a number of spots, and choose whether your campus or only your friends can see it. Whoever is in taps "Yo jalo" and joins the plan's group chat. For ages 18 and over, always in public places.
+
 Notifications
 Stay on top of comments, messages, friend requests and other activity, inside the app and with optional push notifications.
 
@@ -67,7 +72,7 @@ Add your name, campus, home state, interests and a profile photo. Sign in with e
 
 A SAFER COMMUNITY
 
-- Report posts, comments, messages or users that break the rules; our moderation team reviews every report.
+- Report posts, comments, plans, messages or users that break the rules; our moderation team reviews every report.
 - Block anyone: you will stop seeing their content.
 - By creating an account you accept the Terms and Conditions.
 - You can delete your account and your data at any time from Settings.

@@ -1,6 +1,6 @@
 # Ficha de tienda: es-MX (BORRADOR)
 
-Estado: borrador para revisión del dueño. No se ha enviado nada a App Store Connect ni a Play Console. Las funciones descritas se basan solo en lo que existe en el código al 2026-11-28, más comunidad (2026-12-23) y raites (2026-12-25) (feed, foro, mapa, mentores, chat y amistades, raites, notificaciones, reportar y bloquear, borrado de cuenta). Los conteos de caracteres se calcularon con script (`len()` de Python, caracteres Unicode).
+Estado: borrador para revisión del dueño. No se ha enviado nada a App Store Connect ni a Play Console. Las funciones descritas se basan solo en lo que existe en el código al 2026-11-28, más comunidad (2026-12-23) y raites y planes (2026-12-25) (feed, foro, mapa, mentores, chat y amistades, raites, planes, notificaciones, reportar y bloquear, borrado de cuenta). Los conteos de caracteres se calcularon con script (`len()` de Python, caracteres Unicode).
 
 | Campo | Tienda | Límite | Caracteres |
 |---|---|---|---|
@@ -9,7 +9,7 @@ Estado: borrador para revisión del dueño. No se ha enviado nada a App Store Co
 | Descripción corta | Google | 80 | 73 |
 | Texto promocional | Apple | 170 | 145 |
 | Palabras clave | Apple | 100 | 97 |
-| Descripción completa | Apple y Google | 4000 | 2401 |
+| Descripción completa | Apple y Google | 4000 | 2699 |
 
 ## Nombre
 ```
@@ -33,6 +33,8 @@ estudiantes,foráneos,universidad,mentores,foro,mapa,raites,chat,comunidad,recom
 ```
 ## Descripción completa
 El párrafo «Raites» describe la función encendida. Si se envía con `EXPO_PUBLIC_RAITES_ENABLED` apagado, usar: «Raites entre amigos. Pide raite a las amistades que elijas: eliges el destino en el mapa, les llega una notificación y, cuando alguien acepta, ves su ruta».
+
+El párrafo «Planes» también describe la función encendida. Si se envía con `EXPO_PUBLIC_PLANES_ENABLED` apagado, quitarlo y no mencionar planes en «Una comunidad segura».
 ```
 Foreign es la app para estudiantes foráneos: personas que dejaron su ciudad para estudiar y necesitan conocer su nuevo lugar, resolver dudas y hacer comunidad.
 
@@ -59,6 +61,9 @@ Envía solicitudes de amistad, conversa en mensajes directos y recibe avisos cua
 Raites
 En universidades participantes, verifica tu correo escolar y encuentra quién va a tu tierra: pide lugar o publica tu viaje con ciudad, día, hora y lugares. Solo lo ve gente con correo verificado de tu uni. ¿Lo necesitas ahorita? Pide raite a tus amistades desde el mapa. La app no maneja pagos y está prohibido cobrar para ganar dinero con un raite.
 
+Planes
+Arma algo para hoy o para los próximos 14 días: unos tacos, una cascarita, una sesión de estudio. Pon lugar, hora y cupo, y elige si lo ve tu campus o solo tus amigos. Quien se anima toca «Yo jalo» y entra al chat del plan. Es para mayores de 18 años y siempre en lugares públicos.
+
 Notificaciones
 Entérate de comentarios, mensajes, solicitudes de amistad y otras actividades, dentro de la app y con notificaciones push (opcionales).
 
@@ -67,7 +72,7 @@ Agrega tu nombre, campus, estado de origen e intereses y una foto de perfil. Ent
 
 UNA COMUNIDAD SEGURA
 
-- Reporta publicaciones, comentarios, mensajes o usuarios que incumplan las reglas; el equipo de moderación revisa cada reporte.
+- Reporta publicaciones, comentarios, planes, mensajes o usuarios que incumplan las reglas; el equipo de moderación revisa cada reporte.
 - Bloquea a cualquier persona: dejarás de ver su contenido.
 - Al crear tu cuenta aceptas los Términos y Condiciones.
 - Puedes eliminar tu cuenta y tus datos en cualquier momento desde Configuración.
