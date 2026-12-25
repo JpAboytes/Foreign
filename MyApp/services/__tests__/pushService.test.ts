@@ -16,6 +16,9 @@ jest.mock('../supabase/client', () => ({
     }),
   },
 }));
+const mockLastResponse: any = jest.fn(async () => null);
+const mockClearLast: any = jest.fn();
+let mockTap: any;
 jest.mock('expo-notifications', () => ({
   getPermissionsAsync: (...a: any[]) => mockGetPerms(...a),
   requestPermissionsAsync: (...a: any[]) => mockRequestPerms(...a),
@@ -23,9 +26,13 @@ jest.mock('expo-notifications', () => ({
   setNotificationChannelAsync: jest.fn(async () => undefined),
   setNotificationHandler: jest.fn(),
   AndroidImportance: { DEFAULT: 3 },
-  addNotificationReceivedListener: jest.fn(),
-  addNotificationResponseReceivedListener: jest.fn(),
-  getLastNotificationResponseAsync: jest.fn(async () => null),
+  addNotificationReceivedListener: jest.fn(() => ({ remove: jest.fn() })),
+  addNotificationResponseReceivedListener: (listener: any) => {
+    mockTap = listener;
+    return { remove: jest.fn() };
+  },
+  getLastNotificationResponseAsync: (...a: any[]) => mockLastResponse(...a),
+  clearLastNotificationResponse: () => mockClearLast(),
 }));
 jest.mock('expo-device', () => ({
   get isDevice() {
@@ -43,6 +50,8 @@ jest.mock('expo-constants', () => ({
 
 import {
   getExpoPushToken,
+  getInitialPushRoute,
+  subscribeToPushEvents,
   registerForPushNotifications,
   unregisterPushToken,
   getRouteForPushData,
@@ -182,5 +191,26 @@ describe('getRouteForPushData', () => {
     expect(getRouteForPushData({ type: 'friend_request' })).toEqual({ pathname: '/extra/notifications' });
     expect(getRouteForPushData({})).toBeNull();
     expect(getRouteForPushData(null)).toBeNull();
+  });
+});
+
+describe('notificación tocada', () => {
+  const response = (identifier: string) => ({
+    notification: { request: { identifier, content: { data: { type: 'raite_request', contentId: 'r1' } } } },
+  });
+
+  it('se atiende una sola vez aunque llegue por el listener y como la última guardada', async () => {
+    const onOpened = jest.fn();
+    subscribeToPushEvents({ onOpened });
+    mockLastResponse.mockResolvedValue(response('a'));
+
+    expect(await getInitialPushRoute()).not.toBeNull();
+    mockTap(response('a'));
+    expect(onOpened).not.toHaveBeenCalled();
+    expect(await getInitialPushRoute()).toBeNull();
+    expect(mockClearLast).toHaveBeenCalled();
+
+    mockTap(response('b'));
+    expect(onOpened).toHaveBeenCalledTimes(1);
   });
 });

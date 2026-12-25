@@ -9,13 +9,29 @@ const MONTHS = [
 
 export type ZonedTime = { year: number; month: number; day: number; hour: number; minute: number };
 
+// Los teléfonos viejos no conocen America/Ciudad_Juarez (es de 2022); Denver tiene la misma hora.
+const knownZone = (zone: string): string => (zone === 'America/Ciudad_Juarez' ? 'America/Denver' : zone);
+
+const formatInZone = (instant: Date, timeZone: string): string => {
+  const options = {
+    year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: true,
+  } as const;
+  try {
+    return new Intl.DateTimeFormat('en-US', { ...options, timeZone: knownZone(timeZone) }).format(instant);
+  } catch (error) {
+    // El teléfono no conoce la zona: es mejor su propia hora que tirar la app.
+    if (!(error instanceof RangeError)) throw error;
+    return new Intl.DateTimeFormat('en-US', options).format(instant);
+  }
+};
+
 /** Fecha y hora de un instante en la zona indicada, sin importar la del teléfono. */
 export const toZoned = (instant: Date | string | number, timeZone: string): ZonedTime => {
-  const text = new Intl.DateTimeFormat('en-US', {
-    timeZone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: true,
-  }).format(new Date(instant));
+  const text = formatInZone(new Date(instant), timeZone);
   const [month, day, year, hour, minute] = (text.match(/\d+/g) ?? []).map(Number);
-  return { year, month, day, hour: (hour % 12) + (/p/i.test(text) ? 12 : 0), minute };
+  // Un iPhone en formato de 24 horas ignora `hour12` y no escribe AM ni PM.
+  const twelveHours = /[ap]\.?\s?m/i.test(text);
+  return { year, month, day, hour: twelveHours ? (hour % 12) + (/p/i.test(text) ? 12 : 0) : hour % 24, minute };
 };
 
 const pad = (value: number): string => String(value).padStart(2, '0');
@@ -80,5 +96,5 @@ export const departureError = (departure: Date, now = Date.now()): string | null
 /** Zona del teléfono; el servidor solo acepta las de América. */
 export const deviceTimeZone = (): string => {
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  return zone?.startsWith('America/') ? zone : 'America/Tijuana';
+  return zone?.startsWith('America/') ? knownZone(zone) : 'America/Tijuana';
 };

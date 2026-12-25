@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useAnnouncement } from '../../hooks/useAnnouncement';
 import { colors, spacing, touchTarget } from '../../theme';
 import AppText from '../ui/AppText';
 import Button from '../ui/Button';
@@ -43,10 +44,11 @@ export default function SafetySheet({
   title = 'Antes de viajar',
   intro = 'Foreign verifica el correo de la universidad, no a la persona, su licencia ni su coche.',
   tips = RAITE_TIPS,
-  dismissLabel,
+  dismissLabel = 'Ahora no',
   testID = 'raite',
 }: Props) {
   const [checked, setChecked] = useState(false);
+  useAnnouncement(error);
 
   useEffect(() => {
     if (visible) setChecked(false);
@@ -93,7 +95,7 @@ export default function SafetySheet({
         loading={saving}
         onPress={onAccept}
       />
-      {!!dismissLabel && <TextLink title={dismissLabel} onPress={onClose} />}
+      <TextLink title={dismissLabel} onPress={onClose} testID={`${testID}-safety-close`} />
     </Sheet>
   );
 }

@@ -8,6 +8,7 @@ import { whenRaitesEnabled } from '../../components/raites/whenRaitesEnabled';
 import AppText from '../../components/ui/AppText';
 import Button from '../../components/ui/Button';
 import Field from '../../components/ui/Field';
+import { useAnnouncement } from '../../hooks/useAnnouncement';
 import { CODE_LENGTH, useUniversityVerification } from '../../hooks/useUniversityVerification';
 import { colors, spacing } from '../../theme';
 
@@ -28,6 +29,8 @@ function VerifyUniversityScreen() {
   );
   const verification = useUniversityVerification(onVerified);
   const { step, email, code, error, busy, resendIn } = verification;
+  // En el paso del correo lo anuncia el campo.
+  useAnnouncement(step === 'email' ? null : error);
 
   return (
     <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'android' ? 'height' : undefined}>

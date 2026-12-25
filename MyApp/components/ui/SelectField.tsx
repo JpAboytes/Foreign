@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Picker } from '@react-native-picker/picker';
+import { useAnnouncement } from '../../hooks/useAnnouncement';
 import { colors, radius, spacing, type } from '../../theme';
 import AppText from './AppText';
 import Button from './Button';
@@ -21,6 +22,7 @@ type Props = {
 /** Elegir de una lista: rueda en una hoja en iPhone, lista desplegable en Android. */
 export default function SelectField({ label, value, options, onChange, icon, hideLabel, error, testID }: Props) {
   const [open, setOpen] = useState(false);
+  useAnnouncement(error);
   const selected = options.find((option) => option.value === value)?.label ?? '';
 
   const items = options.map((option) => (

@@ -42,6 +42,8 @@ export default {
     ios: {
       bundleIdentifier: "mx.foreign.app",
       usesAppleSignIn: true,
+      // La app siempre es oscura: en modo claro, iOS ponía la hora y la batería en negro sobre negro.
+      userInterfaceStyle: "dark",
       supportsTablet: true,
       infoPlist: {
         ITSAppUsesNonExemptEncryption: false,
