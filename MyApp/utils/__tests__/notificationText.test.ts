@@ -34,6 +34,18 @@ describe('notificationText', () => {
     });
   });
 
+  it('usa el texto de la base en los planes y cuenta a quienes se sumaron', () => {
+    const contentText = 'Ana se sumó a tu plan Tacos';
+    expect(notificationText({ type: 'plan_joined', contentText, senders: [{ name: 'Ana' }] })).toEqual({ action: contentText });
+    expect(notificationText({ type: 'plan_joined', contentText, senders: [{ name: 'Ana' }, { name: 'Luis' }] })).toEqual({
+      name: 'Ana',
+      action: 'y 1 más se sumaron a tu plan',
+    });
+    expect(notificationText({ type: 'plan_updated', contentText: 'Cambió la hora de Tacos', senders: [{ name: 'Yo' }] })).toEqual({
+      action: 'Cambió la hora de Tacos',
+    });
+  });
+
   it('no nombra a nadie en reportes ni en tipos desconocidos', () => {
     expect(notificationText({ type: 'report_created', fromUserName: 'Ana' })).toEqual({ action: 'Nuevo reporte por revisar' });
     expect(notificationText({ type: 'otra_cosa', fromUserName: 'Ana' })).toEqual({ action: 'Nueva notificación' });

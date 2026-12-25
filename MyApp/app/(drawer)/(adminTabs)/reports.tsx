@@ -5,6 +5,7 @@ import {
 } from 'react-native';
 import { useUser } from '../../../context/UserContext';
 import type { AdminReport, ReportTarget } from '../../../services/moderationService';
+import { deletePlan, deletePlanMessage } from '../../../services/planService';
 import { deleteRaite } from '../../../services/raiteTripService';
 import { useReportsQueue } from '../../../hooks/useReportsQueue';
 import ReportedListingActions from '../../../components/roomies/ReportedListingActions';
@@ -22,6 +23,32 @@ const TARGET_LABELS: Record<ReportTarget, string> = {
   map_location: 'Ubicación del mapa',
   raite: 'Raite',
   housing_listing: 'Anuncio de vivienda',
+  plan: 'Plan',
+  plan_message: 'Mensaje de un plan',
+};
+
+/** Contenido que se borra desde aquí. Los anuncios de vivienda tienen sus propias acciones. */
+const DELETABLE: Partial<
+  Record<ReportTarget, { what: string; gone: string; consequence: string; remove: (id: string) => Promise<void> }>
+> = {
+  raite: {
+    what: 'raite',
+    gone: 'Raite no disponible',
+    consequence: 'Avisaremos a los pasajeros aceptados. No se puede deshacer.',
+    remove: deleteRaite,
+  },
+  plan: {
+    what: 'plan',
+    gone: 'Plan no disponible',
+    consequence: 'Se borra con su chat. Si no ha pasado, avisaremos a quienes van. No se puede deshacer.',
+    remove: deletePlan,
+  },
+  plan_message: {
+    what: 'mensaje',
+    gone: 'Mensaje no disponible',
+    consequence: 'Desaparece del chat del plan. No se puede deshacer.',
+    remove: deletePlanMessage,
+  },
 };
 
 export default function ReportesModeracion() {
@@ -42,20 +69,22 @@ export default function ReportesModeracion() {
     }
   };
 
-  const onDeleteRaite = (report: AdminReport) => {
-    Alert.alert('¿Borrar este raite?', 'Avisaremos a los pasajeros aceptados. No se puede deshacer.', [
+  const onDelete = (report: AdminReport) => {
+    const target = DELETABLE[report.targetType];
+    if (!target) return;
+    Alert.alert(`¿Borrar este ${target.what}?`, target.consequence, [
       { text: 'Cancelar', style: 'cancel' },
       {
-        text: 'Borrar raite',
+        text: `Borrar ${target.what}`,
         style: 'destructive',
         onPress: async () => {
           setBusyId(report.id);
           try {
-            await deleteRaite(report.targetId);
+            await target.remove(report.targetId);
             await onResolve(report, 'reviewed');
           } catch (e) {
-            logError('Error al borrar el raite reportado', e);
-            Alert.alert('Error', 'No se pudo borrar el raite. Inténtalo de nuevo.');
+            logError(`Error al borrar el ${target.what} reportado`, e);
+            Alert.alert('Error', `No se pudo borrar el ${target.what}. Inténtalo de nuevo.`);
           } finally {
             setBusyId(null);
           }
@@ -66,12 +95,13 @@ export default function ReportesModeracion() {
 
   const renderReport = ({ item }: { item: AdminReport }) => {
     const busy = busyId === item.id;
+    const deletable = DELETABLE[item.targetType];
     return (
       <View style={styles.card}>
         <Text style={styles.type}>{TARGET_LABELS[item.targetType] ?? item.targetType}</Text>
         {item.targetSummary
           ? <Text style={styles.summary}>“{item.targetSummary}”</Text>
-          : <Text style={styles.muted}>{item.targetType === 'raite' ? 'Raite no disponible' : `ID: ${item.targetId}`}</Text>}
+          : <Text style={styles.muted}>{deletable?.gone ?? `ID: ${item.targetId}`}</Text>}
         <Text style={styles.reason}>Motivo: {item.reason}</Text>
         <Text style={styles.muted}>
           Reportado por {item.reporterName || 'usuario'} · {new Date(item.createdAt).toLocaleString('es-MX')}
@@ -106,14 +136,14 @@ export default function ReportesModeracion() {
             </TouchableOpacity>
           </View>
         )}
-        {item.targetType === 'raite' && item.targetSummary && (
+        {deletable && item.targetSummary && (
           <TouchableOpacity accessibilityRole="button"
-            testID={`report-delete-raite-${item.id}`}
-            style={[styles.button, styles.deleteRaite, busy && styles.disabled]}
+            testID={`report-delete-${item.targetType}-${item.id}`}
+            style={[styles.button, styles.delete, busy && styles.disabled]}
             disabled={busy}
-            onPress={() => onDeleteRaite(item)}
+            onPress={() => onDelete(item)}
           >
-            <Text style={styles.deleteRaiteText}>Borrar raite</Text>
+            <Text style={styles.deleteText}>Borrar {deletable.what}</Text>
           </TouchableOpacity>
         )}
       </View>
@@ -166,7 +196,7 @@ const styles = StyleSheet.create({
   dismissText: { color: '#fff' },
   review: { backgroundColor: '#b388ff' },
   reviewText: { color: '#000', fontWeight: 'bold' },
-  deleteRaite: { marginTop: 12, marginLeft: 0, alignItems: 'center', borderWidth: 1, borderColor: '#ff8a80' },
-  deleteRaiteText: { color: '#ff8a80', fontWeight: 'bold' },
+  delete: { marginTop: 12, marginLeft: 0, alignItems: 'center', borderWidth: 1, borderColor: '#ff8a80' },
+  deleteText: { color: '#ff8a80', fontWeight: 'bold' },
   disabled: { opacity: 0.5 },
 });

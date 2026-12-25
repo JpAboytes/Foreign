@@ -5,11 +5,14 @@ import { hasSeenRaiteTips, markRaiteTipsSeen } from '../services/raiteTipsServic
 
 const CONNECTION_ERROR = 'No se pudo. Revisa tu conexión e inténtalo de nuevo.';
 
+const RAITE_TIPS = { hasSeen: hasSeenRaiteTips, markSeen: markRaiteTipsSeen };
+
 /**
  * Antes de la primera publicación o solicitud muestra «Antes de viajar». `guard(acción)` la ejecuta de una vez si ya
  * se vio y se declaró la mayoría de edad, y espera a que termine; si no, la guarda y la retoma al continuar.
+ * Planes la usa con sus propios consejos (`tips`, una constante).
  */
-export function useRaiteSafety(userId: string | null | undefined) {
+export function useRaiteSafety(userId: string | null | undefined, tips = RAITE_TIPS) {
   const [visible, setVisible] = useState(false);
   const [needsAdult, setNeedsAdult] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -19,7 +22,7 @@ export function useRaiteSafety(userId: string | null | undefined) {
   const guard = useCallback(
     async (action: () => unknown) => {
       if (!userId) return;
-      const [adult, seen] = await Promise.all([hasConfirmedAdult(userId), hasSeenRaiteTips(userId)]);
+      const [adult, seen] = await Promise.all([hasConfirmedAdult(userId), tips.hasSeen(userId)]);
       if (adult && seen) {
         await action();
         return;
@@ -29,7 +32,7 @@ export function useRaiteSafety(userId: string | null | undefined) {
       setError(null);
       setVisible(true);
     },
-    [userId],
+    [userId, tips],
   );
 
   const accept = useCallback(async () => {
@@ -38,7 +41,7 @@ export function useRaiteSafety(userId: string | null | undefined) {
     setError(null);
     try {
       if (needsAdult) await confirmAdult();
-      await markRaiteTipsSeen(userId);
+      await tips.markSeen(userId);
       setVisible(false);
       void pending.current?.();
       pending.current = null;
@@ -48,7 +51,7 @@ export function useRaiteSafety(userId: string | null | undefined) {
     } finally {
       setSaving(false);
     }
-  }, [userId, needsAdult]);
+  }, [userId, needsAdult, tips]);
 
   const dismiss = useCallback(() => {
     pending.current = null;
