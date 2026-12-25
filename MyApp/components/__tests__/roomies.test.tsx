@@ -239,6 +239,8 @@ describe('detalle de un anuncio', () => {
     mockConfirm.mockRejectedValue(new Error('red'));
     await render(<RoomieDetailScreen />);
     await press('roomie-contact');
+    // La hoja de la prueba anterior acaba de cerrarse: en iPhone esta espera a que termine de bajar.
+    await act(() => new Promise<void>((resolve) => setTimeout(resolve, 650)));
     await press('adult-check');
     await press('adult-confirm');
     expect(mockRouter.push).not.toHaveBeenCalled();
