@@ -1,5 +1,5 @@
 import React from 'react';
-import { Alert } from 'react-native';
+import { Alert } from '../../utils/alerts';
 import { describe, it, expect, jest, beforeEach } from '@jest/globals';
 import TestRenderer, { act } from 'react-test-renderer';
 

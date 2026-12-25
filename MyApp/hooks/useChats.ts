@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Alert } from 'react-native';
+import { Alert } from '../utils/alerts';
 import { ObjectionableContentError } from '../utils/contentFilter';
 import { 
   getReceivedChatSessions, 

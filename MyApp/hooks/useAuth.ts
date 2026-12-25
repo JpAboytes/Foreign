@@ -4,7 +4,7 @@ import * as UserService from '../services/userService';
 import { uploadProfileImage } from '../services/imageService';
 import { savePendingProfilePhoto } from '../services/pendingPhotoService';
 import { usePathname, useRouter } from 'expo-router';
-import { Alert } from 'react-native';
+import { Alert } from '../utils/alerts';
 
 import { logError } from '../services/monitoring';
 export interface AuthState {

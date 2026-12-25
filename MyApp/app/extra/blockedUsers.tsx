@@ -1,5 +1,6 @@
 import React, { useCallback } from 'react';
-import { Alert, FlatList, StyleSheet, View } from 'react-native';
+import { FlatList, StyleSheet, View } from 'react-native';
+import { Alert } from '../../utils/alerts';
 import { useFocusEffect } from 'expo-router';
 import { useUser } from '../../context/UserContext';
 import MaxWidthContainer from '../../components/MaxWidthContainer';

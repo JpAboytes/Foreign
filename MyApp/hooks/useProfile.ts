@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'react';
-import { Alert } from 'react-native';
+import { Alert } from '../utils/alerts';
 import { useFocusEffect } from 'expo-router';
 import { UserProfile } from '../services/userService';
 import { ObjectionableContentError } from '../utils/contentFilter';

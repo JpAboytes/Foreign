@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
-import { Alert } from 'react-native';
+import { Alert } from '../utils/alerts';
 import { useFocusEffect } from 'expo-router';
 import { confirmAdult, hasConfirmedAdult } from '../services/adultConfirmationService';
 import { logError } from '../services/monitoring';

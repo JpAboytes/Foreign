@@ -46,7 +46,7 @@ jest.mock('../../services/moderationService', () => ({
   REPORT_REASONS: ['Spam'],
 }));
 
-import { Alert } from 'react-native';
+import { Alert } from '../../utils/alerts';
 import PostScreen from '../../app/extra/post';
 import PostcardStack from '../feed/PostcardStack';
 import SwipeArea from '../feed/SwipeArea';

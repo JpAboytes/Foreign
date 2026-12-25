@@ -25,7 +25,7 @@ jest.mock('../../context/UserContext', () => ({ useUser: () => mockSession }));
 jest.mock('../../hooks/useCompleteProfilePrompt', () => ({ useCompleteProfilePrompt: jest.fn() }));
 jest.mock('../../services/auth', () => ({ logout: () => mockLogout() }));
 
-import { Alert } from 'react-native';
+import { Alert } from '../../utils/alerts';
 import { Redirect } from 'expo-router';
 import DrawerLayout from '../../app/(drawer)/_layout';
 

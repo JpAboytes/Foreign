@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, jest, beforeEach, afterEach } from '@jest/globals';
-import { Alert } from 'react-native';
+import { Alert } from '../../utils/alerts';
 import TestRenderer, { act } from 'react-test-renderer';
 
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));

@@ -1,6 +1,7 @@
 import React from 'react';
 import { describe, it, expect, jest, beforeEach } from '@jest/globals';
-import { Alert, TextInput } from 'react-native';
+import { TextInput } from 'react-native';
+import { Alert } from '../../utils/alerts';
 import TestRenderer, { act } from 'react-test-renderer';
 
 // El proyecto no incluye los tipos de Node.
