@@ -13,6 +13,10 @@ solicitante sigue viendo la suya, pedir raite no da error y al desbloquear vuelv
 acentos, leetspeak, letras repetidas, separadores, plurales y frases; limpios y falsos positivos como «computadora»
 o «Culiacán»), los triggers `content_filter_check` de cada tabla y que `authenticated` no pueda leer la lista.
 
+`supabase/tests/database/fotos_storage.test.sql` prueba `20261224000038_leer_fotos_propias.sql`: que cada quien suba, reemplace
+y borre fotos solo en su carpeta, que un admin borre las de `post-images` y que nadie más pueda listarlas. No usa la API de
+Storage, solo las políticas que esta aplica.
+
 `supabase/tests/database/report_admin_notifications.test.sql` prueba el aviso a administradores al crear un reporte
 (`20261208000026_notify_admins_on_report.sql`): cada admin recibe una notificación `report_created` (y su push en
 `push_queue`), los usuarios normales no, el admin que reporta no se avisa a sí mismo y el texto no incluye el motivo.
