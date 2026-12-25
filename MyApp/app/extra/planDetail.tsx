@@ -10,7 +10,7 @@ import PlanJoinSheets from '../../components/plans/PlanJoinSheets';
 import PlanPeople from '../../components/plans/PlanPeople';
 import { planImage } from '../../components/plans/planScenes';
 import { whenPlansEnabled } from '../../components/plans/whenPlansEnabled';
-import Notice from '../../components/raites/Notice';
+import Notice from '../../components/ui/Notice';
 import PersonRow from '../../components/raites/PersonRow';
 import { GlassPill } from '../../components/raites/RaiteScene';
 import AppText from '../../components/ui/AppText';

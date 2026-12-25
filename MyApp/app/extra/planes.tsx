@@ -8,7 +8,7 @@ import ErrorState from '../../components/common/ErrorState';
 import PlanCard from '../../components/plans/PlanCard';
 import PlanJoinSheets from '../../components/plans/PlanJoinSheets';
 import { whenPlansEnabled } from '../../components/plans/whenPlansEnabled';
-import Notice from '../../components/raites/Notice';
+import Notice from '../../components/ui/Notice';
 import AppText from '../../components/ui/AppText';
 import Button from '../../components/ui/Button';
 import FilterPill from '../../components/ui/FilterPill';

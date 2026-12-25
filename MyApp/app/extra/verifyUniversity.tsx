@@ -4,7 +4,7 @@ import { Alert } from '../../utils/alerts';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import MaxWidthContainer from '../../components/MaxWidthContainer';
-import CodeField from '../../components/raites/CodeField';
+import CodeField from '../../components/ui/CodeField';
 import { whenRaitesEnabled } from '../../components/raites/whenRaitesEnabled';
 import AppText from '../../components/ui/AppText';
 import Button from '../../components/ui/Button';
