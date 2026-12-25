@@ -18,9 +18,15 @@ export default function CategoryFilter({ categories, selected, onSelect }: Props
   const positions = useRef<Record<string, number>>({});
   const options = [{ slug: null, name: 'Todas' }, ...categories];
 
+  // La última que ya se dejó a la vista: si no cambió, se respeta a dónde deslizó la persona.
+  const revealed = useRef<string | null>(null);
   const reveal = useCallback(() => {
+    if (revealed.current === selected) return;
     const x = positions.current[String(selected)];
-    if (x !== undefined) scroll.current?.scrollTo({ x: Math.max(0, x - spacing.lg), animated: true });
+    // Fuera de «Todas», cero es que la fila sigue tapada en web; la medida buena llega por `onLayout`.
+    if (x === undefined || (selected !== null && x === 0)) return;
+    revealed.current = selected;
+    scroll.current?.scrollTo({ x: Math.max(0, x - spacing.lg), animated: true });
   }, [selected]);
 
   // Al publicar, la categoría cambia con el foro todavía tapado y ahí no se desliza: se hace al enfocarlo.
@@ -48,8 +54,7 @@ export default function CategoryFilter({ categories, selected, onSelect }: Props
           onPress={() => onSelect(slug)}
           onLayout={(event) => {
             positions.current[String(slug)] = event.nativeEvent.layout.x;
-            // Mientras está tapado, en web mide cero: la posición buena llega después de enfocar.
-            if (slug === selected && slug !== null) reveal();
+            if (slug === selected) reveal();
           }}
           testID={`forum-category-${slug ?? 'todas'}`}
         />

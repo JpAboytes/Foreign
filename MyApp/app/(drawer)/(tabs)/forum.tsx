@@ -78,21 +78,18 @@ export default function ForumScreen() {
     ? `Nadie ha preguntado por “${shown.term}”${shownCategory ? ` en ${shownCategory}` : ''}.`
     : `Todavía no hay preguntas${shownCategory ? ` de ${shownCategory}` : ''}.`;
 
-  const announcement = error
-    ? error
-    : !shown
-      ? ''
-      : questions.length === 0
-        ? emptyMessage
-        : !shown.term
-          ? ''
-          : hasMore
-          ? `Más de ${questions.length} resultados`
-          : `${questions.length} ${questions.length === 1 ? 'resultado' : 'resultados'}`;
   // Se anuncia al llegar resultados, no al cargar otra página de los mismos.
   useEffect(() => {
-    if (announcement) AccessibilityInfo.announceForAccessibility(announcement);
-  }, [shown, error]);
+    if (!shown) return;
+    if (questions.length === 0) AccessibilityInfo.announceForAccessibility(emptyMessage);
+    else if (shown.term) {
+      const count = `${questions.length} ${questions.length === 1 ? 'resultado' : 'resultados'}`;
+      AccessibilityInfo.announceForAccessibility(hasMore ? `Más de ${count}` : count);
+    }
+  }, [shown]);
+  useEffect(() => {
+    if (error) AccessibilityInfo.announceForAccessibility(error);
+  }, [error]);
   useEffect(() => {
     if (moreError) AccessibilityInfo.announceForAccessibility('No pudimos cargar más.');
   }, [moreError]);

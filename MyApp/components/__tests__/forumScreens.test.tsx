@@ -1,5 +1,5 @@
 import React from 'react';
-import { describe, it, expect, beforeEach, jest } from '@jest/globals';
+import { describe, it, expect, beforeEach, afterEach, jest } from '@jest/globals';
 import { AccessibilityInfo, BackHandler } from 'react-native';
 import TestRenderer, { act } from 'react-test-renderer';
 
@@ -49,9 +49,16 @@ const question = {
 };
 const flush = () => act(async () => { await new Promise((resolve) => setTimeout(resolve, 320)); });
 
+let mounted: TestRenderer.ReactTestRenderer | undefined;
+afterEach(() => {
+  act(() => mounted?.unmount());
+  mounted = undefined;
+});
+
 async function render(element: React.ReactElement) {
   let renderer!: TestRenderer.ReactTestRenderer;
   await act(async () => { renderer = TestRenderer.create(element); });
+  mounted = renderer;
   const one = (props: any) => renderer.root.findAll((node) => Object.keys(props).every((k) => node.props[k] === props[k]))[0];
   const all = () =>
     renderer.root

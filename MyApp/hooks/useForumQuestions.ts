@@ -67,10 +67,6 @@ export function useForumQuestions(userId: string | null | undefined, category: s
     // Actualizar la misma lista no es otra búsqueda.
     const sameFilter = shownRef.current?.term === term && shownRef.current.category === category;
     morePending.current = false;
-    if (!sameFilter) {
-      searchPending.current = null;
-      openPending.current = false;
-    }
     setLoadingMore(false);
     setMoreError(false);
     setError(null);
@@ -83,7 +79,10 @@ export function useForumQuestions(userId: string | null | undefined, category: s
         setShown(shownRef.current);
         setQuestions(page.questions);
         setNext(page.next);
-        if (!term || sameFilter) return;
+        if (sameFilter) return;
+        searchPending.current = null;
+        openPending.current = false;
+        if (!term) return;
         // Nunca el texto buscado. `more` avisa que hay más resultados que los de la primera página.
         searchPending.current = () => {
           searchPending.current = null;
@@ -101,6 +100,8 @@ export function useForumQuestions(userId: string | null | undefined, category: s
         setError('No pudimos cargar las preguntas.');
         // Si solo se estaba actualizando la misma lista, se queda la que había.
         if (sameFilter) return;
+        searchPending.current = null;
+        openPending.current = false;
         shownRef.current = null;
         setShown(null);
         setQuestions([]);

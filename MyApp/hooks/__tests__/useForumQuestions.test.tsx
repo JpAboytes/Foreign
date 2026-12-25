@@ -174,6 +174,15 @@ describe('useForumQuestions', () => {
     expect(mockSearch).toHaveBeenCalledTimes(1);
   });
 
+  it('ir a otra categoría y regresar antes de que cargue no pierde la búsqueda', async () => {
+    await show('renta');
+    mockSearch.mockReturnValueOnce(new Promise(() => {}));
+    await show('renta', 'salud');
+    await show('renta');
+    act(() => current.trackOpen());
+    expect(mockTrack.mock.calls.map(([name]: any[]) => name)).toEqual(['forum_search', 'forum_search_open']);
+  });
+
   it('no cuenta las búsquedas a medio escribir', async () => {
     await show('ren');
     await wait(300);
