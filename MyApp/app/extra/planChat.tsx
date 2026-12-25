@@ -31,7 +31,7 @@ function PlanChatScreen() {
   const insets = useSafeAreaInsets();
   const { planId } = useLocalSearchParams<{ planId?: string }>();
   const { user } = useUser();
-  const { chat, loading, error, reload, refresh } = usePlanChat(planId, user?.id);
+  const { chat, loading, error, reload, refresh, loadOlder } = usePlanChat(planId, user?.id);
   const { openReportMenu, confirmBlock } = useModeration(user?.id);
   const [input, setInput] = useState('');
 
@@ -68,6 +68,7 @@ function PlanChatScreen() {
       // Ya no va al plan o el chat cerró: al volver a leer, la pantalla lo dice.
       if ((e as { code?: string })?.code === '42501') {
         refresh();
+        Alert.alert('No se pudo enviar', 'Este chat ya no acepta tus mensajes.');
         return;
       }
       logError('Error enviando mensaje al plan', e);
@@ -140,6 +141,7 @@ function PlanChatScreen() {
             renderItem={renderItem}
             keyExtractor={(item) => item.id}
             contentContainerStyle={styles.list}
+            onEndReached={loadOlder}
             keyboardShouldPersistTaps="handled"
             testID="plan-chat-list"
           />

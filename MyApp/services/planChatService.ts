@@ -29,18 +29,18 @@ export interface PlanChatSummary {
 }
 
 export const MAX_MESSAGE = 2000;
-const MESSAGES_LIMIT = 100;
+export const MESSAGES_PAGE = 100;
 
 type MessageRow = { id: string; sender_id: string; text: string; created_at: string; sender: PersonRow };
 
-const fetchMessages = async (planId: string): Promise<PlanMessage[]> => {
+const fetchMessages = async (planId: string, limit: number): Promise<PlanMessage[]> => {
   const { data, error } = await supabase
     .from('plan_messages')
     .select('id, sender_id, text, created_at, sender:profiles!plan_messages_sender_id_fkey(name, photo_url)')
     .eq('plan_id', planId)
     .order('created_at', { ascending: false })
     .order('id', { ascending: false })
-    .limit(MESSAGES_LIMIT);
+    .limit(limit);
   if (error) throw error;
   return (data as unknown as MessageRow[])
     .map((row) => ({
@@ -53,21 +53,34 @@ const fetchMessages = async (planId: string): Promise<PlanMessage[]> => {
 };
 
 // El plan se vuelve a leer con cada mensaje: así se sabe si todavía voy, si cambió la hora o si se canceló.
-const fetchPlanChat = async (planId: string, userId: string): Promise<PlanChat> => {
-  const [plan, messages] = await Promise.all([getPlan(planId, userId), fetchMessages(planId)]);
+const fetchPlanChat = async (planId: string, userId: string, limit: number): Promise<PlanChat> => {
+  const [plan, messages] = await Promise.all([getPlan(planId, userId), fetchMessages(planId, limit)]);
   // Un admin puede leer mensajes reportados de un plan al que no va: eso se ve en Reportes, no aquí.
   return { plan, messages: plan?.myStatus === 'going' ? messages : [] };
 };
 
+// Trae los `limit` mensajes más recientes.
 export const subscribeToPlanChat = (
   planId: string,
   userId: string,
+  limit: number,
   callback: (chat: PlanChat) => void,
   onError?: (error: unknown) => void
 ): (() => void) =>
-  liveQuery('chat del plan', () => fetchPlanChat(planId, userId), callback, `plan_id=eq.${planId}`, onError, 'plan_messages');
+  liveQuery(
+    'chat del plan',
+    () => fetchPlanChat(planId, userId, limit),
+    callback,
+    `plan_id=eq.${planId}`,
+    onError,
+    'plan_messages'
+  );
+
+// Lecturas que aún no confirma la base. La lista las espera: si no, saldrían como no leídos los que acaba de ver.
+let markingRead: Promise<unknown> = Promise.resolve();
 
 const fetchPlanChats = async (): Promise<PlanChatSummary[]> => {
+  await markingRead;
   const { data, error } = await supabase.rpc('my_plan_chats');
   if (error) throw error;
   return data.map((row) => ({
@@ -104,7 +117,12 @@ export const sendPlanMessage = async (planId: string, text: string): Promise<voi
 };
 
 // También marca como leído su aviso.
-export const markPlanChatRead = async (planId: string): Promise<void> => {
-  const { error } = await supabase.rpc('mark_plan_chat_read', { p_plan_id: planId });
-  if (error) throw error;
+export const markPlanChatRead = (planId: string): Promise<void> => {
+  const mark = async () => {
+    const { error } = await supabase.rpc('mark_plan_chat_read', { p_plan_id: planId });
+    if (error) throw error;
+  };
+  const running = mark();
+  markingRead = Promise.allSettled([markingRead, running]);
+  return running;
 };

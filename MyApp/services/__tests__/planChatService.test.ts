@@ -10,7 +10,7 @@ jest.mock('../analyticsService', () => ({ track: jest.fn() }));
 jest.mock('../monitoring', () => ({ logError: jest.fn() }));
 
 import { ObjectionableContentError } from '../../utils/contentFilter';
-import { sendPlanMessage, subscribeToPlanChat, subscribeToPlanChats, type PlanChat } from '../planChatService';
+import { markPlanChatRead, sendPlanMessage, subscribeToPlanChat, subscribeToPlanChats, type PlanChat } from '../planChatService';
 
 const plan = (status: string) => ({
   id: 'p1', organizer_id: 'org', campus_id: 'c1', title: 'Tacos', category: 'food', place: 'Centro',
@@ -35,7 +35,7 @@ describe('chat del plan', () => {
     mock.queue('plans', plan('going'));
     mock.queue('plan_messages', [message('2', '30'), message('1', '10')]);
     const seen: PlanChat[] = [];
-    const stop = subscribeToPlanChat('p1', 'yo', (chat) => seen.push(chat));
+    const stop = subscribeToPlanChat('p1', 'yo', 100, (chat) => seen.push(chat));
     await flush();
     expect(seen[0].plan?.title).toBe('Tacos');
     expect(seen[0].messages.map(({ id }) => id)).toEqual(['1', '2']);
@@ -82,5 +82,22 @@ it('lista los chats de mis planes, también los que nadie ha estrenado', async (
     { planId: 'p1', title: 'Tacos', category: 'food', unread: 3, last: { text: 'Va', senderId: 'org', senderName: 'Sofía O.', timestamp: Date.parse('2027-01-10T20:00:00Z') } },
     { planId: 'p2', title: 'Cine', category: 'food', unread: 0, last: null },
   ]);
+  stop();
+});
+
+it('la lista espera a que termine de marcarse lo que acaba de leer', async () => {
+  let finish: (value: { error: null }) => void = () => {};
+  mockRpc.mockImplementation((name) =>
+    name === 'mark_plan_chat_read'
+      ? new Promise((resolve) => { finish = resolve; })
+      : Promise.resolve({ data: [], error: null }));
+  const marking = markPlanChatRead('p1');
+  const stop = subscribeToPlanChats(jest.fn());
+  await flush();
+  expect(mockRpc).toHaveBeenCalledTimes(1);
+  finish({ error: null });
+  await marking;
+  await flush();
+  expect(mockRpc).toHaveBeenLastCalledWith('my_plan_chats');
   stop();
 });

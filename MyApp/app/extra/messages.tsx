@@ -126,15 +126,20 @@ export default function MessagesScreen() {
           sections={sections}
           keyExtractor={(item) => (item.kind === 'plan' ? `plan-${item.chat.planId}` : item.person.id)}
           stickySectionHeadersEnabled={false}
+          ItemSeparatorComponent={Separator}
           ListHeaderComponent={
-            plans.failed && plans.chats.length === 0 ? (
-              <View style={styles.failed} testID="messages-plans-error">
-                <AppText variant="detail" color={colors.textMuted} style={styles.failedText}>
-                  No pudimos cargar los chats de tus planes.
-                </AppText>
-                <TextLink title="Reintentar" onPress={plans.retry} />
-              </View>
-            ) : undefined
+            <>
+              {plans.failed && plans.chats.length === 0 && (
+                <LoadFailure
+                  text="No pudimos cargar los chats de tus planes."
+                  onRetry={plans.retry}
+                  testID="messages-plans-error"
+                />
+              )}
+              {!!error && friends.length === 0 && (
+                <LoadFailure text={error} onRetry={reload} testID="messages-people-error" />
+              )}
+            </>
           }
           // Los títulos solo hacen falta cuando hay chats de planes que separar.
           renderSectionHeader={({ section }) =>
@@ -186,11 +191,27 @@ export default function MessagesScreen() {
   );
 }
 
+function LoadFailure({ text, onRetry, testID }: { text: string; onRetry: () => void; testID: string }) {
+  return (
+    <View style={styles.failed} testID={testID}>
+      <AppText variant="detail" color={colors.textMuted} style={styles.failedText}>
+        {text}
+      </AppText>
+      <TextLink title="Reintentar" accessibilityLabel={`${text} Reintentar`} onPress={onRetry} />
+    </View>
+  );
+}
+
+function Separator() {
+  return <View style={styles.separator} />;
+}
+
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
   search: { paddingHorizontal: spacing.lg, paddingVertical: spacing.sm },
-  list: { gap: spacing.sm, paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl },
-  sectionTitle: { paddingTop: spacing.sm },
+  list: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl },
+  separator: { height: spacing.sm },
+  sectionTitle: { paddingTop: spacing.lg, paddingBottom: spacing.sm },
   scene: { width: 48, height: 48 },
   failed: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' },
   failedText: { flexShrink: 1 },

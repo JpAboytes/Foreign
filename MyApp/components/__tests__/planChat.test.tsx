@@ -5,11 +5,13 @@ import TestRenderer, { act } from 'react-test-renderer';
 
 jest.mock('../../utils/features', () => ({ plansEnabled: () => true }));
 const mockPush = jest.fn();
+let mockFocus = 0;
 const mockRouter = { push: mockPush, back: jest.fn(), dismissTo: jest.fn(), canGoBack: () => true };
 jest.mock('expo-router', () => ({
   useRouter: () => mockRouter,
   useLocalSearchParams: () => ({ planId: 'p1' }),
-  useFocusEffect: (effect: () => any) => require('react').useEffect(effect, [effect]),
+  // `mockFocus` sube cuando la pantalla vuelve a quedar a la vista.
+  useFocusEffect: (effect: () => any) => require('react').useEffect(effect, [effect, mockFocus]),
 }));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 jest.mock('expo-image', () => ({ Image: () => null }));
@@ -28,8 +30,9 @@ jest.mock('../../hooks/useModeration', () => ({
   useModeration: () => ({ openReportMenu: mockReport, confirmBlock: mockBlock }),
 }));
 let mockConversations: any[] = [];
+let mockError: string | null = null;
 jest.mock('../../hooks/useDirectConversations', () => ({
-  useDirectConversations: () => ({ conversations: mockConversations, loading: false, error: null, reload: jest.fn() }),
+  useDirectConversations: () => ({ conversations: mockConversations, loading: false, error: mockError, reload: jest.fn() }),
 }));
 
 let mockChat: any;
@@ -39,8 +42,9 @@ const mockRead = jest.fn<(...a: any[]) => Promise<void>>();
 const mockSubscribe = jest.fn();
 jest.mock('../../services/planChatService', () => ({
   MAX_MESSAGE: 2000,
-  subscribeToPlanChat: (_plan: string, _user: string, onChat: (chat: any) => void) => {
-    mockSubscribe();
+  MESSAGES_PAGE: 3,
+  subscribeToPlanChat: (_plan: string, _user: string, limit: number, onChat: (chat: any) => void) => {
+    mockSubscribe(limit);
     onChat(mockChat);
     return () => {};
   },
@@ -121,6 +125,26 @@ describe('pantalla del chat del plan', () => {
     await send();
     expect(mockSubscribe).toHaveBeenCalledTimes(2);
     expect(byId('plan-chat-no-access')).toBeDefined();
+    expect(alert).toHaveBeenLastCalledWith('No se pudo enviar', 'Este chat ya no acepta tus mensajes.');
+  });
+
+  it('al volver a la pantalla se da cuenta de que ya no va', async () => {
+    await render(<PlanChat />);
+    mockChat = { plan: plan({ myStatus: 'left' }), messages: [] };
+    mockFocus += 1;
+    await act(async () => tree.update(<PlanChat />));
+    expect(byId('plan-chat-no-access')).toBeDefined();
+    expect(byId('plan-chat-input')).toBeUndefined();
+  });
+
+  it('al llegar arriba pide los mensajes anteriores hasta que no hay más', async () => {
+    await render(<PlanChat />);
+    const reachTop = () => act(async () => byId('plan-chat-list').props.onEndReached());
+    await reachTop();
+    expect(mockSubscribe).toHaveBeenLastCalledWith(6);
+    const calls = mockSubscribe.mock.calls.length;
+    await reachTop();
+    expect(mockSubscribe).toHaveBeenCalledTimes(calls);
   });
 
   it('cerrado se lee pero no se escribe', async () => {
@@ -159,6 +183,16 @@ describe('Mensajes', () => {
     expect(byId('messages-plan-p1')).toBeDefined();
     expect(byId('messages-plan-p2')).toBeUndefined();
     expect(byId('messages-item-diego')).toBeUndefined();
+  });
+
+  it('si solo fallan las personas, lo dice arriba de los planes', async () => {
+    mockChats = chats;
+    mockConversations = [];
+    mockError = 'No pudimos cargar tus conversaciones.';
+    await render(<Messages />);
+    mockError = null;
+    expect(byId('messages-plan-p1')).toBeDefined();
+    expect(byId('messages-people-error')).toBeDefined();
   });
 
   it('sin chats de planes la lista no lleva títulos', async () => {
