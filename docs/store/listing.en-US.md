@@ -9,7 +9,7 @@ Status: draft for owner review. Nothing has been sent to App Store Connect or Pl
 | Short description | Google | 80 | 75 |
 | Promotional text | Apple | 170 | 121 |
 | Keywords | Apple | 100 | 96 |
-| Full description | Apple and Google | 4000 | 2589 |
+| Full description | Apple and Google | 4000 | 2606 |
 
 ## Name
 ```
@@ -62,7 +62,7 @@ Rides
 At participating universities, verify your school email and find who is driving to your hometown: ask for a seat or post your trip with city, day, time and seats. Only people with a verified email from your school can see it. Need one right now? Ask your friends from the map. The app does not handle payments, and charging for profit is not allowed.
 
 Plans
-Set something up for today or the next 14 days: tacos, a pickup game, a study session. Add a place, a time and a number of spots, and choose whether your campus or only your friends can see it. Whoever is in taps "Yo jalo" and joins the plan's group chat. For ages 18 and over, always in public places.
+Set something up for today or the next 14 days: tacos, a pickup game, a study session. Add a place, a time and a number of spots, and choose whether your campus or only your friends can see it. Whoever is in taps "Yo jalo" and joins the plan's group chat. For ages 18 and over; we ask everyone to meet in public places.
 
 Notifications
 Stay on top of comments, messages, friend requests and other activity, inside the app and with optional push notifications.

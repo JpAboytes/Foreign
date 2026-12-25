@@ -9,7 +9,7 @@ Estado: borrador para revisión del dueño. No se ha enviado nada a App Store Co
 | Descripción corta | Google | 80 | 73 |
 | Texto promocional | Apple | 170 | 145 |
 | Palabras clave | Apple | 100 | 97 |
-| Descripción completa | Apple y Google | 4000 | 2699 |
+| Descripción completa | Apple y Google | 4000 | 2710 |
 
 ## Nombre
 ```
@@ -62,7 +62,7 @@ Raites
 En universidades participantes, verifica tu correo escolar y encuentra quién va a tu tierra: pide lugar o publica tu viaje con ciudad, día, hora y lugares. Solo lo ve gente con correo verificado de tu uni. ¿Lo necesitas ahorita? Pide raite a tus amistades desde el mapa. La app no maneja pagos y está prohibido cobrar para ganar dinero con un raite.
 
 Planes
-Arma algo para hoy o para los próximos 14 días: unos tacos, una cascarita, una sesión de estudio. Pon lugar, hora y cupo, y elige si lo ve tu campus o solo tus amigos. Quien se anima toca «Yo jalo» y entra al chat del plan. Es para mayores de 18 años y siempre en lugares públicos.
+Arma algo para hoy o para los próximos 14 días: unos tacos, una cascarita, una sesión de estudio. Pon lugar, hora y cupo, y elige si lo ve tu campus o solo tus amigos. Quien se anima toca «Yo jalo» y entra al chat del plan. Es para mayores de 18 años y pedimos que queden en lugares públicos.
 
 Notificaciones
 Entérate de comentarios, mensajes, solicitudes de amistad y otras actividades, dentro de la app y con notificaciones push (opcionales).
