@@ -1,5 +1,5 @@
 import { describe, it, expect } from '@jest/globals';
-import { groupByDay, longDate, mergePosts, postStamp, suggestionTitle } from '../itinerary';
+import { groupByDay, longDate, mergePosts, postDay, suggestionTitle } from '../itinerary';
 
 const at = (day: number, hour: number) => new Date(2026, 11, day, hour).toISOString();
 const post = (id: string, createdAt: string, university?: string): any => ({ id, createdAt, user: { university } });
@@ -17,10 +17,10 @@ describe('itinerario del inicio', () => {
     expect(days[0].posts.map((p) => p.id)).toEqual(['a', 'b']);
   });
 
-  it('el sello lleva siglas y fecha, o solo la fecha si la uni no cabe', () => {
-    expect(postStamp(post('a', at(23, 9), 'CETYS'))).toEqual({ title: 'CETYS', detail: '23 dic' });
-    expect(postStamp(post('a', at(23, 9), 'Universidad de Sonora'))).toEqual({ title: '23 dic' });
-    expect(postStamp(post('a', at(23, 9)))).toEqual({ title: '23 dic' });
+  it('dice el día en que se mandó', () => {
+    const now = new Date(2026, 11, 23, 20).getTime();
+    expect(postDay(post('a', at(23, 9)), now)).toBe('Hoy');
+    expect(postDay(post('a', at(3, 9)), now)).toBe('3 dic');
   });
 
   it('escribe la fecha del encabezado', () => {

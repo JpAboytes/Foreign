@@ -1,8 +1,6 @@
-import * as Crypto from 'expo-crypto';
 import { supabase } from './supabase/client';
 import { track } from './analyticsService';
-import { uploadPrivateImage } from './imageService';
-import { logError } from './monitoring';
+import { privatePhotos, wasRejected, type DraftPhoto } from './privatePhotoService';
 import { assertCleanContent, mapServerContentError } from '../utils/contentFilter';
 import type {
   Habit,
@@ -14,10 +12,10 @@ import type {
 } from '../utils/housing';
 import type { Tables } from '../types/supabase';
 
-const BUCKET = 'housing-photos';
-// Las fotos son privadas: cada enlace dura una hora y se pide otro al volver a cargar.
-const PHOTO_URL_SECONDS = 60 * 60;
+const photos = privatePhotos('housing-photos');
 const LIST_LIMIT = 100;
+
+export { PhotoUploadError, type DraftPhoto } from './privatePhotoService';
 
 export interface ListingOwner {
   id: string;
@@ -59,9 +57,6 @@ export interface ListingFilters {
   availableBy?: string;
 }
 
-/** Foto del formulario: ya guardada (`path`) o recién elegida (`uri`). */
-export type DraftPhoto = { path: string } | { uri: string };
-
 export interface ListingInput {
   kind: ListingKind;
   campusId: string;
@@ -94,15 +89,6 @@ export class HousingRuleError extends Error {
     super(message);
     this.name = 'HousingRuleError';
     Object.setPrototypeOf(this, HousingRuleError.prototype);
-  }
-}
-
-/** Fotos que no se pudieron subir, para que la pantalla ofrezca reintentar o quitarlas. */
-export class PhotoUploadError extends Error {
-  constructor(public readonly failedUris: string[]) {
-    super(failedUris.length === 1 ? 'No se subió una foto.' : `No se subieron ${failedUris.length} fotos.`);
-    this.name = 'PhotoUploadError';
-    Object.setPrototypeOf(this, PhotoUploadError.prototype);
   }
 }
 
@@ -163,17 +149,6 @@ const toListing = (row: ListingRow, urls: Map<string, string>): HousingListing =
   createdAt: row.created_at,
 });
 
-// Si no se pueden firmar, el anuncio se muestra sin fotos en vez de fallar.
-const signPhotos = async (paths: string[]): Promise<Map<string, string>> => {
-  if (paths.length === 0) return new Map();
-  const { data, error } = await supabase.storage.from(BUCKET).createSignedUrls(paths, PHOTO_URL_SECONDS);
-  if (error) {
-    logError('Error obteniendo las fotos de vivienda', error);
-    return new Map();
-  }
-  return new Map(data.flatMap((item) => (item.path && item.signedUrl ? [[item.path, item.signedUrl] as const] : [])));
-};
-
 // Anuncios vigentes de un campus, los más recientes primero. Cada uno trae solo el enlace de su portada.
 export const listListings = async (filters: ListingFilters): Promise<HousingListing[]> => {
   // La base también le entrega a cada quien sus anuncios vencidos u ocultos (y todos a un admin): aquí no van.
@@ -191,7 +166,7 @@ export const listListings = async (filters: ListingFilters): Promise<HousingList
   const { data, error } = await query.order('created_at', { ascending: false }).limit(LIST_LIMIT);
   if (error) throw error;
   const rows = (data ?? []) as unknown as ListingRow[];
-  const urls = await signPhotos(rows.flatMap((row) => row.photo_paths.slice(0, 1)));
+  const urls = await photos.sign(rows.flatMap((row) => row.photo_paths.slice(0, 1)));
   return rows.map((row) => toListing(row, urls));
 };
 
@@ -205,7 +180,7 @@ export const getListing = async (listingId: string): Promise<HousingListing | nu
   if (error) throw error;
   if (!data) return null;
   const row = data as unknown as ListingRow;
-  return toListing(row, await signPhotos(row.photo_paths));
+  return toListing(row, await photos.sign(row.photo_paths));
 };
 
 export const listMyListings = async (userId: string): Promise<HousingListing[]> => {
@@ -216,7 +191,7 @@ export const listMyListings = async (userId: string): Promise<HousingListing[]> 
     .order('created_at', { ascending: false });
   if (error) throw error;
   const rows = (data ?? []) as unknown as ListingRow[];
-  const urls = await signPhotos(rows.flatMap((row) => row.photo_paths.slice(0, 1)));
+  const urls = await photos.sign(rows.flatMap((row) => row.photo_paths.slice(0, 1)));
   return rows.map((row) => toListing(row, urls));
 };
 
@@ -236,40 +211,6 @@ export const getRoommateMatches = async (listingIds: string[]): Promise<Map<stri
       },
     ])
   );
-};
-
-const removePhotos = async (paths: string[]): Promise<void> => {
-  if (paths.length === 0) return;
-  const { error } = await supabase.storage.from(BUCKET).remove(paths);
-  if (error) throw error;
-};
-
-// Limpieza después de una operación que ya terminó: si falla, no cambia el resultado.
-const discardPhotos = (paths: string[]): Promise<void> =>
-  removePhotos(paths).catch((error) => logError('Error limpiando fotos de vivienda', error));
-
-// Sube las fotos nuevas y devuelve todas las rutas en el orden del formulario. Si una falla, borra las demás.
-const uploadDraftPhotos = async (userId: string, photos: DraftPhoto[]) => {
-  const uploaded: string[] = [];
-  const failedUris: string[] = [];
-  const paths = await Promise.all(
-    photos.map(async (photo) => {
-      if ('path' in photo) return photo.path;
-      const path = `${userId}/${Crypto.randomUUID()}.jpg`;
-      try {
-        await uploadPrivateImage(photo.uri, BUCKET, path, { width: 1200, quality: 0.8 });
-        uploaded.push(path);
-      } catch {
-        failedUris.push(photo.uri); // uploadPrivateImage ya lo registró
-      }
-      return path;
-    })
-  );
-  if (failedUris.length > 0) {
-    await discardPhotos(uploaded);
-    throw new PhotoUploadError(failedUris);
-  }
-  return { paths, uploaded };
 };
 
 const toRow = (input: ListingInput, photoPaths: string[]) => ({
@@ -292,19 +233,16 @@ const assertCleanListing = (input: ListingInput): void => {
   assertCleanContent(input.description);
 };
 
-// Sin código no hubo respuesta: el anuncio pudo guardarse y borrar sus fotos lo dejaría roto.
-const wasRejected = (error: { code?: string }): boolean => !!error.code;
-
 export const createListing = async (userId: string, input: ListingInput): Promise<string> => {
   assertCleanListing(input);
-  const { paths, uploaded } = await uploadDraftPhotos(userId, input.photos);
+  const { paths, uploaded } = await photos.upload(userId, input.photos);
   const { data, error } = await supabase
     .from('housing_listings')
     .insert(toRow(input, paths))
     .select('id')
     .single();
   if (error) {
-    if (wasRejected(error)) await discardPhotos(uploaded);
+    if (wasRejected(error)) await photos.discard(uploaded);
     throw mapHousingError(error);
   }
   void track('housing_listing_created');
@@ -317,7 +255,7 @@ export const updateListing = async (
   input: ListingInput
 ): Promise<void> => {
   assertCleanListing(input);
-  const { paths, uploaded } = await uploadDraftPhotos(userId, input.photos);
+  const { paths, uploaded } = await photos.upload(userId, input.photos);
   // El select distingue «actualizado» de «ya no existe», que no da error.
   const { error } = await supabase
     .from('housing_listings')
@@ -326,10 +264,10 @@ export const updateListing = async (
     .select('id')
     .single();
   if (error) {
-    if (wasRejected(error)) await discardPhotos(uploaded);
+    if (wasRejected(error)) await photos.discard(uploaded);
     throw mapHousingError(error);
   }
-  await discardPhotos(listing.photos.map((photo) => photo.path).filter((path) => !paths.includes(path)));
+  await photos.discard(listing.photos.map((photo) => photo.path).filter((path) => !paths.includes(path)));
 };
 
 export const setListingStatus = async (listingId: string, status: ListingStatus): Promise<void> => {
@@ -358,7 +296,7 @@ export const deleteListing = async (listingId: string): Promise<void> => {
     .maybeSingle();
   if (error) throw error;
   if (!data) return;
-  await removePhotos(data.photo_paths);
+  await photos.remove(data.photo_paths);
   const { error: deleteError } = await supabase.from('housing_listings').delete().eq('id', listingId);
   if (deleteError) throw deleteError;
 };

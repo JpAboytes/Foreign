@@ -17,7 +17,6 @@ import { logError } from '../../services/monitoring';
 import { createPost } from '../../services/postService';
 import { colors, radius, spacing, type } from '../../theme';
 import { ObjectionableContentError } from '../../utils/contentFilter';
-import { postStamp } from '../../utils/itinerary';
 import { formatOrigin } from '../../utils/profileOptions';
 
 /** Tope de la columna `posts.caption`. */
@@ -169,13 +168,6 @@ export default function CreatePostScreen() {
               photo: userProfile?.photo || undefined,
               detail: origin && `De ${origin}`,
             }}
-            stamp={postStamp({
-              id: '',
-              image,
-              userId: '',
-              createdAt: new Date(),
-              user: { id: '', name: '', university: userProfile?.university },
-            })}
             photoAction={
               <Button
                 title="Cambiar foto"

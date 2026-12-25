@@ -11,6 +11,7 @@ import { useReportsQueue } from '../../../hooks/useReportsQueue';
 import ReportedListingActions from '../../../components/roomies/ReportedListingActions';
 import ErrorState from '../../../components/common/ErrorState';
 import EmptyState from '../../../components/common/EmptyState';
+import Photo from '../../../components/ui/Photo';
 
 import { logError } from '../../../services/monitoring';
 const TARGET_LABELS: Record<ReportTarget, string> = {
@@ -102,6 +103,13 @@ export default function ReportesModeracion() {
         {item.targetSummary
           ? <Text style={styles.summary}>“{item.targetSummary}”</Text>
           : <Text style={styles.muted}>{deletable?.gone ?? `ID: ${item.targetId}`}</Text>}
+        {item.targetPhoto && (
+          <Photo
+            source={{ uri: item.targetPhoto.url, cacheKey: item.targetPhoto.path }}
+            alt="Foto del plan reportado"
+            style={styles.photo}
+          />
+        )}
         <Text style={styles.reason}>Motivo: {item.reason}</Text>
         <Text style={styles.muted}>
           Reportado por {item.reporterName || 'usuario'} · {new Date(item.createdAt).toLocaleString('es-MX')}
@@ -188,6 +196,7 @@ const styles = StyleSheet.create({
   card: { padding: 16, margin: 8, borderRadius: 8, backgroundColor: '#1a1a1a' },
   type: { color: '#b388ff', fontSize: 14, fontWeight: 'bold', marginBottom: 4 },
   summary: { color: '#fff', fontSize: 16, marginBottom: 6 },
+  photo: { height: 200, marginBottom: 6 },
   reason: { color: '#ccc', marginBottom: 4 },
   muted: { color: '#888', fontSize: 12 },
   actions: { flexDirection: 'row', justifyContent: 'flex-end', marginTop: 12 },

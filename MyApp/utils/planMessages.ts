@@ -14,6 +14,7 @@ const MESSAGES: Record<PlanFailure, string> = {
   invalid_visibility: 'Elige quién ve el plan.',
   campus_required: 'Para abrirlo a tu campus, primero elige tu campus en tu perfil.',
   too_many_active: 'Ya tienes 3 planes activos. Para armar otro, espera a que pase uno o cancela alguno.',
+  invalid_photo: 'No pudimos usar esa foto. Elige otra o quítala.',
   not_found: 'Este plan ya no está disponible.',
   cancelled: 'Este plan se canceló.',
   started: 'Este plan ya empezó.',

@@ -24,7 +24,7 @@ export const colors = {
   star: '#ffd54f',
   /** Fondo de las iniciales de quien no tiene foto. */
   avatars: ['#7a4a2e', '#2e5f7a', '#3f6b45', '#7a2e5f', '#5a4a8a'],
-  /** Fondo translúcido para píldoras y sellos sobre fotos. */
+  /** Fondo translúcido para píldoras sobre fotos y sellos. */
   glass: 'rgba(18,18,18,0.6)',
   /** Fondo de los avisos y diálogos sobre la pantalla. */
   scrim: 'rgba(0,0,0,0.6)',

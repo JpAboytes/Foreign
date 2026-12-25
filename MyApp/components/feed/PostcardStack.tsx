@@ -3,7 +3,6 @@ import { StyleSheet, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import type { Post } from '../../services/postService';
 import { colors, radius, spacing } from '../../theme';
-import { postStamp } from '../../utils/itinerary';
 import { formatOrigin } from '../../utils/profileOptions';
 import AppText from '../ui/AppText';
 import Button from '../ui/Button';
@@ -47,7 +46,6 @@ export default function PostcardStack({ posts, currentUserId, onOpen }: Props) {
             text={post.caption}
             numberOfLines={3}
             author={{ name, photo: post.user?.photo, detail: origin && `De ${origin}` }}
-            stamp={postStamp(post)}
             tilt={reduceMotion ? 0 : TILT}
             onPress={() => onOpen(post, false)}
             action={
