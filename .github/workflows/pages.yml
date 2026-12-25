@@ -18,7 +18,31 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Mientras Pages esté apagado en el repo no hay dónde publicar: se omite con un aviso
+  # en vez de dejar el run en rojo. Al encenderlo (docs/store/README.md) se publica solo.
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      enabled: ${{ steps.pages.outputs.enabled }}
+    steps:
+      - name: Revisar si Pages está encendido
+        id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if out="$(gh api "repos/$GITHUB_REPOSITORY/pages" --silent 2>&1)"; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          elif grep -q 'HTTP 404' <<< "$out"; then
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::warning title=Sitio sin publicar::GitHub Pages está apagado. Para publicar docs/web: Settings -> Pages -> Source: GitHub Actions, y luego Run workflow."
+          else
+            echo "$out" >&2
+            exit 1
+          fi
+
   build:
+    needs: check
+    if: needs.check.outputs.enabled == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
