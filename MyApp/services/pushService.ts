@@ -158,6 +158,18 @@ export const getRouteForPushData = (data: PushData | null | undefined): PushRout
   return { pathname: '/extra/notifications' };
 };
 
+let lastOpenedId: string | null = null;
+
+// El mismo toque puede llegar dos veces: por el listener y como la última respuesta guardada. Se atiende una vez
+// y se borra; si no, volvía a abrirse al cerrar sesión y entrar de nuevo.
+const takeRoute = (response: Notifications.NotificationResponse): PushRoute | null => {
+  const { identifier, content } = response.notification.request;
+  Notifications.clearLastNotificationResponse();
+  if (identifier === lastOpenedId) return null;
+  lastOpenedId = identifier;
+  return getRouteForPushData((content.data ?? {}) as PushData);
+};
+
 // Escucha notificaciones recibidas (primer plano) y tocadas. Devuelve la función de limpieza.
 export const subscribeToPushEvents = (handlers: {
   onReceived?: (data: PushData) => void;
@@ -167,7 +179,7 @@ export const subscribeToPushEvents = (handlers: {
     handlers.onReceived?.((n.request.content.data ?? {}) as PushData);
   });
   const response = Notifications.addNotificationResponseReceivedListener(r => {
-    const route = getRouteForPushData((r.notification.request.content.data ?? {}) as PushData);
+    const route = takeRoute(r);
     if (route) handlers.onOpened(route);
   });
   return () => {
@@ -179,6 +191,5 @@ export const subscribeToPushEvents = (handlers: {
 // Notificación que abrió la app desde cerrada (arranque en frío).
 export const getInitialPushRoute = async (): Promise<PushRoute | null> => {
   const response = await Notifications.getLastNotificationResponseAsync();
-  if (!response) return null;
-  return getRouteForPushData((response.notification.request.content.data ?? {}) as PushData);
+  return response ? takeRoute(response) : null;
 };

@@ -5,7 +5,7 @@ const STATE_BY_CITY: Record<string, string> = {
   Rosarito: 'Baja California', Hermosillo: 'Sonora', 'Ciudad Obregón': 'Sonora', Obregón: 'Sonora', Guaymas: 'Sonora',
   Navojoa: 'Sonora', Nogales: 'Sonora', 'Puerto Peñasco': 'Sonora', Caborca: 'Sonora', Culiacán: 'Sinaloa',
   Mazatlán: 'Sinaloa', 'Los Mochis': 'Sinaloa', 'La Paz': 'Baja California Sur', 'Los Cabos': 'Baja California Sur',
-  Monterrey: 'Nuevo León', Guadalajara: 'Jalisco', Torreón: 'Coahuila', 'Ciudad Juárez': 'Chihuahua',
+  Monterrey: 'Nuevo León', Guadalajara: 'Jalisco', Torreón: 'Coahuila', 'Ciudad Juárez': 'Chihuahua', Juárez: 'Chihuahua',
   'San Felipe': 'Baja California', 'Guerrero Negro': 'Baja California Sur', 'San Quintín': 'Baja California', 'Agua Prieta': 'Sonora',
   'San José del Cabo': 'Baja California Sur', 'Cabo San Lucas': 'Baja California Sur', Tepic: 'Nayarit',
   Cancún: 'Quintana Roo', 'Playa del Carmen': 'Quintana Roo', Chetumal: 'Quintana Roo', Tulum: 'Quintana Roo',
@@ -31,7 +31,7 @@ const CENTRAL_STATES = [
 // Estas fronteras van con Estados Unidos y no con su estado. America/Denver tiene la misma hora y existe en
 // teléfonos viejos, que no conocen America/Ciudad_Juarez.
 const TIME_ZONE_BY_CITY: Record<string, string> = {
-  'Ciudad Juárez': 'America/Denver', Reynosa: 'America/Matamoros', Matamoros: 'America/Matamoros',
+  'Ciudad Juárez': 'America/Denver', Juárez: 'America/Denver', Reynosa: 'America/Matamoros', Matamoros: 'America/Matamoros',
   'Nuevo Laredo': 'America/Matamoros',
 };
 

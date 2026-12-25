@@ -12,6 +12,7 @@ import Field from '../../components/ui/Field';
 import IconButton from '../../components/ui/IconButton';
 import SelectField from '../../components/ui/SelectField';
 import { useUser } from '../../context/UserContext';
+import { useAnnouncement } from '../../hooks/useAnnouncement';
 import { useRaiteSafety } from '../../hooks/useRaiteSafety';
 import { logError } from '../../services/monitoring';
 import { publishRaite, RaiteError } from '../../services/raiteTripService';
@@ -52,6 +53,10 @@ function PublishRaiteScreen() {
   const published = useRef(false);
   const [publishedId, setPublishedId] = useState<string | null>(null);
 
+  const seatsText = seats === 1 ? '1 lugar' : `${seats} lugares`;
+  useAnnouncement(seatsText);
+  useAnnouncement(errors.departure);
+
   // La hora es la del lugar de salida; si no lo conocemos, la del teléfono.
   const originZone = placeTimeZone(origin);
   const timeZone = originZone ?? deviceTimeZone();
@@ -70,19 +75,24 @@ function PublishRaiteScreen() {
     const [title, message, stay] = saving
       ? ['Tu raite se está publicando', 'Si sales ahora, revisa en «Mis raites» si quedó publicado.', 'Esperar']
       : ['¿Salir sin publicar?', 'Se borrará lo que escribiste.', 'Seguir escribiendo'];
-    Alert.alert(title, message, [
-      { text: stay, style: 'cancel' },
-      {
-        text: 'Salir',
-        style: 'destructive',
-        onPress: () => {
-          // Se publicó con el aviso abierto: ya se está mostrando el raite.
-          if (published.current) return;
-          setLeaving(true);
-          repeat();
+    Alert.alert(
+      title,
+      message,
+      [
+        { text: stay, style: 'cancel' },
+        {
+          text: 'Salir',
+          style: 'destructive',
+          onPress: () => {
+            // Se publicó con el aviso abierto: ya se está mostrando el raite.
+            if (published.current) return;
+            setLeaving(true);
+            repeat();
+          },
         },
-      },
-    ]);
+      ],
+      { cancelable: true },
+    );
   });
 
   // Hasta que el raite está publicado deja de pedirse confirmación para salir; por eso se navega aquí.
@@ -231,7 +241,7 @@ function PublishRaiteScreen() {
             />
             <AppText
               variant="title"
-              accessibilityLabel={seats === 1 ? '1 lugar' : `${seats} lugares`}
+              accessibilityLabel={seatsText}
               accessibilityLiveRegion="polite"
               style={styles.count}
               testID="publish-seats"
@@ -259,6 +269,7 @@ function PublishRaiteScreen() {
           <Notice
             icon="shield-checkmark-outline"
             tone="good"
+            announce={false}
             title="Escribe solo la ciudad o zona"
             text="No pongas tu dirección ni un precio. Un raite publicado no se edita: se cancela y se publica otro."
           />

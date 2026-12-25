@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useAnnouncement } from '../../hooks/useAnnouncement';
 import { colors, spacing, touchTarget } from '../../theme';
 import AppText from '../ui/AppText';
 import Button from '../ui/Button';
 import Sheet from '../ui/Sheet';
+import TextLink from '../ui/TextLink';
 
 const TIPS: { icon: React.ComponentProps<typeof Ionicons>['name']; text: string }[] = [
   { icon: 'person-outline', text: 'Revisa el perfil y platiquen antes de salir.' },
@@ -26,6 +28,7 @@ type Props = {
 /** «Antes de viajar»: consejos y declaración de mayoría de edad. */
 export default function SafetySheet({ visible, needsAdult, saving, error, onAccept, onClose }: Props) {
   const [checked, setChecked] = useState(false);
+  useAnnouncement(error);
 
   useEffect(() => {
     if (visible) setChecked(false);
@@ -72,6 +75,7 @@ export default function SafetySheet({ visible, needsAdult, saving, error, onAcce
         loading={saving}
         onPress={onAccept}
       />
+      <TextLink title="Ahora no" onPress={onClose} testID="raite-safety-close" />
     </Sheet>
   );
 }
