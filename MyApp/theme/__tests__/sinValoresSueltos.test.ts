@@ -57,6 +57,7 @@ const REDESIGNED = [
   'app/extra/friendRequest.tsx',
   'app/extra/mentorList.tsx',
   'app/extra/messages.tsx',
+  'app/extra/newQuestion.tsx',
   'app/extra/notifications.tsx',
   'app/extra/post.tsx',
   'app/extra/questionDetail.tsx',

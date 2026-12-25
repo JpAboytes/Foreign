@@ -24,6 +24,7 @@ export default function ExtraLayout() {
       <Stack.Screen name="post" options={{ title: 'Postal', headerShown: false }} />
       <Stack.Screen name="completeProfile" options={{ title: 'Completa tu perfil', headerShown: false }} />
       <Stack.Screen name="questionDetail" options={{ title: 'Pregunta', headerShown: false }} />
+      <Stack.Screen name="newQuestion" options={{ title: 'Nueva pregunta', headerShown: false }} />
       <Stack.Screen name="answerDetail" options={{ title: 'Respuesta', headerShown: false }} />
       <Stack.Screen name="mentorList" options={{ title: 'Mentores' }} />
       <Stack.Screen name="friendRequest" options={{ title: 'Buscar amigos' }} />
