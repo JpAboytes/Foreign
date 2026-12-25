@@ -333,26 +333,60 @@ export type Database = {
           },
         ]
       }
+      forum_categories: {
+        Row: {
+          icon: string
+          is_active: boolean
+          name: string
+          position: number
+          slug: string
+        }
+        Insert: {
+          icon: string
+          is_active?: boolean
+          name: string
+          position?: number
+          slug: string
+        }
+        Update: {
+          icon?: string
+          is_active?: boolean
+          name?: string
+          position?: number
+          slug?: string
+        }
+        Relationships: []
+      }
       forum_questions: {
         Row: {
+          category: string
           created_at: string
           id: string
           title: string
           user_id: string
         }
         Insert: {
+          category?: string
           created_at?: string
           id?: string
           title: string
           user_id: string
         }
         Update: {
+          category?: string
           created_at?: string
           id?: string
           title?: string
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "forum_questions_category_fkey"
+            columns: ["category"]
+            isOneToOne: false
+            referencedRelation: "forum_categories"
+            referencedColumns: ["slug"]
+          },
           {
             foreignKeyName: "forum_questions_user_id_fkey"
             columns: ["user_id"]
@@ -1229,6 +1263,28 @@ export type Database = {
           listing_id: string
           matches: string[]
           similar_habits: string[]
+        }[]
+      }
+      search_forum: {
+        Args: {
+          p_after_created_at?: string
+          p_after_id?: string
+          p_after_rank?: number
+          p_category?: string
+          p_limit?: number
+          p_query?: string
+        }
+        Returns: {
+          answer_count: number
+          answer_excerpt: string
+          author_id: string
+          author_name: string
+          author_photo_url: string
+          category: string
+          created_at: string
+          id: string
+          match_rank: number
+          title: string
         }[]
       }
       suggest_people: {

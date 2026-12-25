@@ -10,6 +10,7 @@ import { useState } from "react";
 import { Platform } from "react-native";
 import { useUser } from '../../context/UserContext';
 import { logout } from '../../services/auth';
+import { raitesEnabled } from '../../utils/features';
 import { useCompleteProfilePrompt } from '../../hooks/useCompleteProfilePrompt';
 
 import { logError } from '../../services/monitoring';
@@ -94,11 +95,14 @@ function CustomDrawerContent({ isAdmin, isGuest }: { isAdmin: boolean; isGuest: 
   const roomiesItem: MenuItem[] = isGuest
     ? []
     : [{ title: "Roomies y vivienda", icon: "bed", path: '/extra/roomies' }];
+  const raitesItem: MenuItem[] =
+    raitesEnabled() && !isGuest ? [{ title: "Raites", icon: "car", path: '/extra/raites' }] : [];
 
   const menuItems: MenuItem[] = [
     { title: "Perfil", icon: "account", path: '/(tabs)/profile' },
     { title: "Mensajes", icon: "message", path: '/extra/messages' }, 
     ...roomiesItem,
+    ...raitesItem,
     { title: "Solicitudes de amistad", icon: "account-plus", path: '/extra/friendRequest' },
     { title: "Configuración", icon: "cog", path: '/settings' },  // Esta línea debe apuntar a '/settings'
   ];
@@ -107,6 +111,7 @@ function CustomDrawerContent({ isAdmin, isGuest }: { isAdmin: boolean; isGuest: 
     { title: "Perfil", icon: "account", path: '/(tabs)/profile' },
     { title: "Mensajes", icon: "message", path: '/extra/messages' }, 
     ...roomiesItem,
+    ...raitesItem,
     { title: "Solicitudes de amistad", icon: "account-plus", path: '/extra/friendRequest' },
     { title: "Configuración", icon: "cog", path: '/settings' },  // Esta línea debe apuntar a '/settings'
     { title: "Panel de administración", icon: "powershell", path: '/(adminTabs)' },

@@ -1,0 +1,74 @@
+import React from 'react';
+import { act, create } from 'react-test-renderer';
+import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
+import { useRaiteFlow } from '../useRaiteFlow';
+
+const mockGetRaiteRequest = jest.fn<(id: string) => Promise<unknown>>();
+let mockParams: Record<string, string> = {};
+
+jest.mock('../../services/raiteService', () => ({
+  getRaiteRequest: (id: string) => mockGetRaiteRequest(id),
+  subscribeToRaitesForMe: () => () => {},
+}));
+jest.mock('../../services/monitoring', () => ({ logError: jest.fn() }));
+jest.mock('../../context/RaiteContext', () => ({ useRaite: () => ({ setHasActiveRaiteRequest: jest.fn() }) }));
+// Como el router: los parámetros son un objeto nuevo en cada render.
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ push: jest.fn() }),
+  useLocalSearchParams: () => ({ ...mockParams }),
+}));
+
+const HERE = { latitude: 32.6, longitude: -115.4 };
+let flow: ReturnType<typeof useRaiteFlow>;
+let tree: ReturnType<typeof create> | undefined;
+
+function Probe({ location }: { location: typeof HERE | null }) {
+  flow = useRaiteFlow('yo', location);
+  return null;
+}
+
+const show = async (params: Record<string, string>, location: typeof HERE | null = HERE) => {
+  mockParams = params;
+  await act(async () => {
+    if (tree) tree.update(<Probe location={location} />);
+    else tree = create(<Probe location={location} />);
+  });
+};
+
+beforeEach(() => {
+  jest.useFakeTimers();
+  mockGetRaiteRequest.mockReset();
+  mockGetRaiteRequest.mockResolvedValue({ requesterId: 'ana', requesterName: 'Ana', to: HERE, status: 'pending' });
+});
+afterEach(() => {
+  act(() => tree?.unmount());
+  tree = undefined;
+  jest.useRealTimers();
+});
+
+describe('useRaiteFlow', () => {
+  it('la alerta de un aviso se consulta una vez, se cierra y vuelve a abrir con otro aviso del mismo amigo', async () => {
+    const params = { showRaiteRequest: 'ana', fromUserId: 'ana' };
+    await show({ ...params, openedAt: '1' });
+    expect(flow.raiteAlertModalVisible).toBe(true);
+    await act(async () => flow.rejectRaiteAlert());
+    expect(flow.raiteAlertModalVisible).toBe(false);
+    expect(mockGetRaiteRequest).toHaveBeenCalledTimes(1);
+
+    await show({ ...params, openedAt: '2' });
+    expect(flow.raiteAlertModalVisible).toBe(true);
+    expect(mockGetRaiteRequest).toHaveBeenCalledTimes(2);
+  });
+
+  it('«Pedir raite» desde Raites espera la ubicación y empieza una sola vez por toque', async () => {
+    await show({ askRaite: '1' }, null);
+    expect(flow).toMatchObject({ isRaiteActive: false, waitingForLocation: true });
+    await show({ askRaite: '1' });
+    expect(flow).toMatchObject({ isRaiteActive: true, waitingForLocation: false });
+    await act(async () => flow.toggleRaiteMode());
+    await show({ askRaite: '1' }, { ...HERE });
+    expect(flow.isRaiteActive).toBe(false);
+    await show({ askRaite: '2' });
+    expect(flow.isRaiteActive).toBe(true);
+  });
+});

@@ -20,6 +20,8 @@ import SuggestionsCarousel from '../../../components/suggestions/SuggestionsCaro
 import PostDetailModal from '../../../components/feed/PostDetailModal';
 import ErrorState from '../../../components/common/ErrorState';
 import EmptyState from '../../../components/common/EmptyState';
+import HometownRaite from '../../../components/raites/HometownRaite';
+import { formatOrigin } from '../../../utils/profileOptions';
 import { usePosts } from '../../../hooks/usePosts';
 import { useSuggestions } from '../../../hooks/useSuggestions';
 import { useComments } from '../../../hooks/useComments';
@@ -149,6 +151,7 @@ export default function FeedScreen() {
           renderItem={renderPost}
           ListHeaderComponent={
             <>
+              <HometownRaite userId={user?.is_anonymous ? null : user?.id} home={formatOrigin(currentUserData ?? {})} />
               <SuggestionsCarousel {...suggestions} />
               <FriendsSlider 
                 friendPosts={friendPosts} 

@@ -112,7 +112,7 @@ export interface AdminReport {
   reason: string;
   status: ReportStatus;
   createdAt: string;
-  // Resumen del contenido reportado, si es posible obtenerlo (los raites no se resumen; los mensajes solo los puede leer un admin mientras el reporte siga abierto).
+  // Resumen del contenido reportado, si es posible obtenerlo (los mensajes solo los puede leer un admin mientras el reporte siga abierto).
   targetSummary?: string;
   /** Solo en anuncios de vivienda que aún existen: si está oculto. */
   listingHidden?: boolean;
@@ -150,6 +150,15 @@ const fetchSummaries = async (rows: { target_type: ReportTarget; target_id: stri
       }
     })
   );
+  const raiteIds = [...new Set(rows.filter((r) => r.target_type === 'raite').map((r) => r.target_id))];
+  if (raiteIds.length > 0) {
+    // Completo: lo que se reporta suele estar en las notas.
+    const { data } = await supabase.from('raites').select('id, origin, destination, notes').in('id', raiteIds);
+    for (const raite of data ?? []) {
+      const notes = raite.notes.trim();
+      summaries.set(`raite:${raite.id}`, `${raite.origin} a ${raite.destination}${notes ? `. Notas: ${notes}` : ''}`);
+    }
+  }
   return summaries;
 };
 

@@ -146,9 +146,12 @@ export default function AdminItemCard({ category, item, onEdit, onDelete }: Prop
       <View style={styles.itemInfo}>{renderInfo(category, item)}</View>
 
       <View style={styles.itemActions}>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Editar" style={[styles.actionButton, styles.editButton]} onPress={() => onEdit(item.id)}>
-          <Feather name="edit-2" size={16} color="#fff" />
-        </TouchableOpacity>
+        {/* Publicaciones, ubicaciones y foros solo se moderan: no hay pantalla para editarlos */}
+        {(category === 'users' || category === 'mentors') && (
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Editar" style={[styles.actionButton, styles.editButton]} onPress={() => onEdit(item.id)}>
+            <Feather name="edit-2" size={16} color="#fff" />
+          </TouchableOpacity>
+        )}
 
         <TouchableOpacity accessibilityRole="button" accessibilityLabel="Eliminar" style={[styles.actionButton, styles.deleteButton]} onPress={() => onDelete(item.id)}>
           <Feather name="trash-2" size={16} color="#fff" />

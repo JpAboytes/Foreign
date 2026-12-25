@@ -25,6 +25,7 @@ export default function AddMentor() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [areasInput, setAreasInput] = useState('');
+  const [saving, setSaving] = useState(false);
 
   // Cargar usuarios
   useEffect(() => {
@@ -66,6 +67,7 @@ export default function AddMentor() {
   };
 
   const handleSave = async () => {
+    if (saving) return;
     if (!selectedUser) {
       return Alert.alert('Error', 'Selecciona un usuario para convertir en mentor');
     }
@@ -75,6 +77,7 @@ export default function AddMentor() {
       return Alert.alert('Error', 'Ingresa al menos un área de especialidad');
     }
 
+    setSaving(true);
     try {
       await addMentor(selectedUser.id, areas);
       
@@ -93,6 +96,8 @@ export default function AddMentor() {
       }
       logError('Error al agregar mentor', e);
       Alert.alert('Error', 'No se pudo convertir al usuario en mentor');
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -145,8 +150,15 @@ export default function AddMentor() {
             multiline
           />
           
-          <TouchableOpacity accessibilityRole="button" style={styles.saveButton} onPress={handleSave}>
-            <Text style={styles.buttonText}>Guardar</Text>
+          <TouchableOpacity
+            testID="add-mentor-save"
+            accessibilityRole="button"
+            accessibilityState={{ disabled: saving, busy: saving }}
+            style={[styles.saveButton, saving && styles.saveButtonDisabled]}
+            onPress={handleSave}
+            disabled={saving}
+          >
+            {saving ? <ActivityIndicator color="#000" /> : <Text style={styles.buttonText}>Guardar</Text>}
           </TouchableOpacity>
         </View>
       ) : (
@@ -325,6 +337,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderRadius: 8,
     marginTop: 20,
+  },
+  saveButtonDisabled: {
+    opacity: 0.6,
   },
   buttonText: {
     color: '#000',

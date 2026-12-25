@@ -1,5 +1,6 @@
 import { supabase } from './supabase/client';
 import { assertCleanContent, mapServerContentError } from '../utils/contentFilter';
+import { removePostImages } from './postImageCleanup';
 
 import { logError } from './monitoring';
 // Servicio del panel de administración. Todas las operaciones dependen de RLS y de las
@@ -62,12 +63,6 @@ export interface AdminCounts {
   locations: number;
   forums: number;
 }
-
-const TABLE_BY_CATEGORY = {
-  posts: 'posts',
-  locations: 'map_locations',
-  forums: 'forum_questions',
-} as const;
 
 // Conteos para el tablero. Cada conteo falla de forma independiente (null).
 export const getAdminCounts = async (): Promise<Record<keyof AdminCounts, number | null>> => {
@@ -216,7 +211,7 @@ export const sortAdminItems = <T extends AdminItem>(items: T[], field: string, o
 };
 
 // Eliminar un elemento. Usuarios: Edge Function admin-delete-user (borra también Storage). Mentores: solo se quita el
-// rol de mentor (el usuario sigue existiendo). El resto: delete bajo la política de admin.
+// rol de mentor (el usuario sigue existiendo). El resto: delete bajo la política de admin, y después sus fotos.
 export const deleteAdminItem = async (category: AdminCategory, id: string): Promise<void> => {
   if (category === 'users') {
     const { error } = await supabase.functions.invoke('admin-delete-user', { body: { user_id: id } });
@@ -228,7 +223,29 @@ export const deleteAdminItem = async (category: AdminCategory, id: string): Prom
     if (error) throw error;
     return;
   }
-  const { error } = await supabase.from(TABLE_BY_CATEGORY[category]).delete().eq('id', id);
+  if (category === 'posts') {
+    const { data, error } = await supabase
+      .from('posts')
+      .delete()
+      .eq('id', id)
+      .select('user_id, image_url')
+      .maybeSingle();
+    if (error) throw error;
+    if (data) await removePostImages(data.user_id, [data.image_url]);
+    return;
+  }
+  if (category === 'locations') {
+    const { data, error } = await supabase
+      .from('map_locations')
+      .delete()
+      .eq('id', id)
+      .select('created_by, image_urls')
+      .maybeSingle();
+    if (error) throw error;
+    if (data) await removePostImages(data.created_by, data.image_urls);
+    return;
+  }
+  const { error } = await supabase.from('forum_questions').delete().eq('id', id);
   if (error) throw error;
 };
 

@@ -2,7 +2,7 @@
 <!--
   BORRADOR: este texto es una propuesta técnica y NO ha sido revisado por el dueño ni por un abogado.
   Debe revisarse y aprobarse (legal, jurisdicción, plazos, responsable, datos de contacto) antes de publicarse.
-  Describe lo que el código hace al 2026-11-08, más comunidad (2026-12-23) (app.config.js, supabase/migrations, services/). Si cambian los datos
+  Describe lo que el código hace al 2026-11-08, más comunidad y roomies (2026-12-23) (app.config.js, supabase/migrations, services/). Si cambian los datos
   recolectados o los proveedores, actualiza esta página, el formulario Data Safety de Google Play y las etiquetas
   de privacidad de Apple.
 -->
@@ -42,6 +42,7 @@
       <tr><td>Mensajes de chat</td><td>Texto de tus conversaciones con mentores y contactos, y su estado de lectura.</td></tr>
       <tr><td>Relaciones y notificaciones</td><td>Solicitudes de amistad, lista de usuarios que bloqueas, y notificaciones dentro de la app generadas por la actividad (por ejemplo, un comentario o un mensaje).</td></tr>
       <tr><td>Solicitudes de raite</td><td>Si pides un raite, se guardan coordenadas de recogida (opcionales) y de destino, la lista de personas a las que se envía y el estado de la solicitud.</td></tr>
+      <tr><td>Roomies y vivienda</td><td>Si publicas un anuncio: tipo, campus, zona o colonia, precio o presupuesto, fecha de entrada, estancia mínima, servicios, descripción, fotos y, si quieres, con quién prefieres compartir. Si contestas «Mis hábitos»: horario, limpieza, visitas, ruido, si fumas y si tienes mascotas. También la fecha en que declaraste tener 18 años o más.</td></tr>
       <tr><td>Reportes</td><td>Los reportes que envías (qué contenido o usuario y el motivo) para que el equipo de moderación los revise.</td></tr>
       <tr><td>Uso de la app y errores</td><td>Registramos en nuestra base de datos qué pantallas abres y algunas acciones (por ejemplo, que publicaste o enviaste un mensaje, nunca su contenido), con la plataforma y la versión, ligadas a tu cuenta. Si la app falla, se envía un reporte técnico con el tipo de dispositivo, el sistema y la versión.</td></tr>
       <tr><td>Token de notificaciones push</td><td>Si aceptas recibir notificaciones, guardamos el token del dispositivo, la plataforma (iOS o Android) y la fecha de actualización.</td></tr>
@@ -58,13 +59,15 @@
     <li>Enviar mensajes de chat y notificaciones (dentro de la app y push).</li>
     <li>Sugerirte personas afines y sugerirte a ti a otras personas, según campus, estado de origen e intereses en común.</li>
     <li>Mostrar en el mapa lugares y recomendaciones cerca de tu campus o de tu ubicación.</li>
+    <li>Mostrar anuncios de cuarto y vivienda, y calcular qué tan compatible eres con otra persona para compartir casa.</li>
     <li>Entender cómo se usa la app y corregir errores.</li>
     <li>Moderar contenido, atender reportes y bloqueos, y prevenir abuso y fraude.</li>
     <li>Cumplir obligaciones legales y atender tus solicitudes de derechos.</li>
   </ul>
-  <p>Tu perfil y el contenido que publicas pueden ser visibles para otras personas usuarias de la app, y las imágenes se guardan en almacenamiento con enlace público; no publiques nada que no quieras compartir.</p>
+  <p>Tu perfil y el contenido que publicas pueden ser visibles para otras personas usuarias de la app, y las imágenes, salvo las de vivienda, se guardan en almacenamiento con enlace público; no publiques nada que no quieras compartir.</p>
   <p><strong>Sugerencias («Foráneos como tú»).</strong> En cada sugerencia otras personas con cuenta ven tu nombre, foto, universidad y lo que tienen en común contigo: campus, estado de origen o intereses. Al tocarla se abre tu perfil, donde también ven tu ciudad y estado de origen, todos tus intereses y tus publicaciones. El orden sale de contar esas coincidencias; no usamos tu ubicación, tus mensajes ni inteligencia artificial. Esta opción viene encendida: apareces cuando tu perfil tiene nombre y al menos uno de esos datos coincide con los de otra persona. Puedes salirte en Configuración con «Aparecer en sugerencias»: dejas de salir ahí y en la lista para agregar amigos, salvo para tus amistades y quien ya tenga una solicitud contigo. Tu perfil se sigue viendo en lo que publiques.</p>
   <p><strong>Lugares del mapa.</strong> Los lugares que agregas los ve toda la comunidad, junto con tu nombre, a menos que elijas «Solo amigos». El equipo de moderación puede ver todos los lugares. Las fotos de un lugar «Solo amigos» se guardan en un enlace público: la app no lo muestra a otras personas, pero quien tenga el enlace exacto puede abrirlas. No publiques tu casa ni la de alguien más.</p>
+  <p><strong>Roomies y vivienda.</strong> Tus anuncios activos los puede ver cualquier persona con cuenta registrada, excepto si hay un bloqueo entre ustedes. El equipo de moderación puede ver todos los anuncios y sus fotos, también los pausados, vencidos u ocultos. Escribe solo la zona, nunca tu dirección ni tu teléfono. Las fotos de vivienda no tienen enlace público: se abren con enlaces temporales. Tus respuestas de hábitos no se muestran a nadie, pero quien también contestó ve el nivel de compatibilidad y en qué hábitos coinciden o chocan; comparándolo con sus propias respuestas podría deducir las tuyas. Contestar es opcional y puedes borrar tus respuestas cuando quieras.</p>
 
   <h2>4. Proveedores que tratan datos por nuestra cuenta</h2>
   <ul>
@@ -82,12 +85,13 @@
   <ul>
     <li><strong>Ubicación (solo mientras usas la app):</strong> para mostrarte lugares y recomendaciones cerca de ti en el mapa, y para ubicar solicitudes de raite. La app no guarda un historial de tu ubicación. La ubicación se almacena solo si tú la incluyes en algo que publicas (por ejemplo, un lugar en el mapa o una solicitud de raite). Puedes negar el permiso: el mapa abre en tu campus o, si no elegiste uno, en una vista general de México. Para pedir un raite sí necesitas activarla; lo demás funciona sin ella.</li>
     <li><strong>Cámara:</strong> para tomar fotos de tu perfil y tus publicaciones.</li>
-    <li><strong>Fotos (biblioteca):</strong> para elegir imágenes de tu perfil y tus publicaciones. Solo accedemos a las imágenes que eliges.</li>
+    <li><strong>Fotos (biblioteca):</strong> para elegir imágenes de tu perfil, tus publicaciones y tus anuncios de vivienda. Solo accedemos a las imágenes que eliges.</li>
     <li><strong>Notificaciones:</strong> para avisarte de actividad y mensajes. Puedes desactivarlas en los ajustes del sistema.</li>
   </ul>
   <p>Puedes retirar cualquier permiso en los ajustes de tu dispositivo.</p>
 
   <h2>6. Conservación</h2>
+  <p>Los anuncios de vivienda dejan de mostrarse a los 30 días si no los renuevas, pero se conservan en tu cuenta hasta que los borres.</p>
   <p>Conservamos tus datos mientras tu cuenta esté activa. Al eliminar tu cuenta se borran tu perfil, contenido, mensajes, amistades, notificaciones, solicitudes de raite, tokens push y los archivos que subiste (ver sección 8). Podemos conservar de forma limitada lo que la ley exija o sea necesario para prevenir abuso y fraude, y las copias de seguridad del proveedor pueden retener datos por un periodo limitado (plazos por confirmar). Los registros de reportes de moderación no cuentan hoy con un plazo de conservación propio (por definir).</p>
 
   <h2>7. Tus derechos ARCO</h2>
@@ -97,7 +101,7 @@
   <p>Puedes eliminar tu cuenta y tus datos en cualquier momento desde la app o por correo. Consulta los pasos y qué se elimina en <a href="borrar-cuenta.html">Eliminar tu cuenta de Foreign</a>.</p>
 
   <h2>9. Menores de edad</h2>
-  <p>Foreign está dirigida a estudiantes de nivel superior y no está dirigida a menores de 13 años; no recolectamos a sabiendas datos de menores de esa edad. La edad mínima para usar la app (y si se requiere consentimiento de madre, padre o tutor para menores de 18) está por confirmar con asesoría legal. Si crees que un menor nos dio datos sin autorización, escríbenos y los eliminaremos.</p>
+  <p>Foreign está dirigida a estudiantes de nivel superior y no está dirigida a menores de 13 años; no recolectamos a sabiendas datos de menores de esa edad. La edad mínima para usar la app (y si se requiere consentimiento de madre, padre o tutor para menores de 18) está por confirmar con asesoría legal. La sección de roomies y vivienda es solo para mayores de 18 años; pedimos que lo declares, pero no lo verificamos. Si crees que un menor nos dio datos sin autorización, escríbenos y los eliminaremos.</p>
 
   <h2>10. Seguridad</h2>
   <p>Los datos viajan cifrados (HTTPS) y el acceso a la base de datos está restringido con reglas de seguridad por usuario. Ningún sistema es totalmente seguro, por lo que no podemos garantizar una seguridad absoluta.</p>
