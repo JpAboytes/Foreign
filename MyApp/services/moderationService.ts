@@ -145,7 +145,9 @@ const fetchSummaries = async (rows: { target_type: ReportTarget; target_id: stri
   await Promise.all(
     (Object.keys(SUMMARY_SOURCES) as ReportTarget[]).map(async (type) => {
       const source = SUMMARY_SOURCES[type];
-      const ids = [...new Set(rows.filter((r) => r.target_type === type).map((r) => r.target_id))];
+      // target_id es texto libre: en los mensajes de plan, un id que no es UUID dejaría sin resumen a todos.
+      const valid = (id: string) => type !== 'plan_message' || UUID.test(id);
+      const ids = [...new Set(rows.filter((r) => r.target_type === type && valid(r.target_id)).map((r) => r.target_id))];
       if (!source || ids.length === 0) return;
       const { data, error } = await supabase.from(source.table).select(`id, ${source.column}`).in('id', ids);
       if (error || !data) return;

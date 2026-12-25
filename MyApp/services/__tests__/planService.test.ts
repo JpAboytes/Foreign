@@ -56,12 +56,13 @@ describe('listas', () => {
     expect(args.find(([name]) => name === 'gt')?.[1]).toBe('starts_at');
   });
 
-  it('un admin no ve entre los suyos los de otro campus que tienen un reporte', async () => {
+  it('un admin no ve entre los suyos los ajenos que tienen un reporte', async () => {
     mockResult.data = [
       row({ id: 'mio' }),
       row({ id: 'otro', campus_id: 'c2' }),
       row({ id: 'voy', campus_id: 'c2', attendees: [attendee('yo')] }),
-      row({ id: 'amigos', campus_id: 'c2', visibility: 'friends' }),
+      row({ id: 'amigos', campus_id: 'c2', visibility: 'friends', attendees: [attendee('org')] }),
+      row({ id: 'ajeno', visibility: 'friends' }),
     ];
     expect((await listUpcomingPlans('yo', 'c1')).map((plan) => plan.id)).toEqual(['mio', 'voy', 'amigos']);
   });

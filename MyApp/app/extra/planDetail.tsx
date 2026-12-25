@@ -31,7 +31,7 @@ import { isExpectedPlanError, planErrorMessage } from '../../utils/planMessages'
 
 const HOUR_MS = 60 * 60 * 1000;
 /** Rechazos que la pantalla ya explica con el estado del plan al recargar. */
-const SHOWN_AS_STATE: PlanFailure[] = ['full', 'cancelled', 'started', 'removed', 'already_going', 'not_found'];
+const SHOWN_AS_STATE: PlanFailure[] = ['full', 'cancelled', 'started', 'removed', 'already_going', 'not_going', 'not_found'];
 
 function PlanDetailScreen() {
   const router = useRouter();
@@ -82,7 +82,7 @@ function PlanDetailScreen() {
   };
 
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/extra/planes'));
-  const openPlans = () => router.navigate('/extra/planes');
+  const openPlans = () => router.dismissTo('/extra/planes');
   const openProfile = (person: PlanPerson) =>
     router.push({ pathname: '/extra/friendProfile', params: { uid: person.id } });
 
@@ -243,8 +243,9 @@ function PlanDetailScreen() {
                   userId={user?.id}
                   friendIds={inPlan ? friendIds : []}
                   title={inPlan ? undefined : 'Tus amigos que van'}
+                  // Siempre, no solo cuando falta alguien: si no, le confirmaría un bloqueo a quien fue bloqueado.
                   note={
-                    inPlan && plan.people.length < plan.attendeeCount
+                    inPlan && plan.attendeeCount > 1
                       ? 'Puede que no veas a todas las personas de la lista.'
                       : undefined
                   }

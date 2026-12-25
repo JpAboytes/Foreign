@@ -26,7 +26,10 @@ export function usePlanJoin(
         await joinPlan(planId, acceptBlocked);
         await onSettled(planId, null);
       } catch (error) {
-        if (error instanceof PlanError && error.status === 'blocked_attendee') setBlockedId(planId);
+        const status = error instanceof PlanError ? error.status : null;
+        if (status === 'blocked_attendee') setBlockedId(planId);
+        // Ya había confirmado, desde otro teléfono o en un intento cuya respuesta se perdió.
+        else if (status === 'already_going') await onSettled(planId, null);
         else await onSettled(planId, error);
       } finally {
         running.current = false;

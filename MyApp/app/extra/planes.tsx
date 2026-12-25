@@ -98,7 +98,8 @@ function PlanesScreen() {
   };
 
   const renderBody = () => {
-    if (loading || loadingUser) {
+    // La sesión se renueva sola y vuelve a marcar carga: solo cuenta mientras no hay perfil.
+    if (loading || (loadingUser && !userProfile)) {
       return (
         <SkeletonGroup label="Cargando planes" testID="planes-loading" style={styles.loading}>
           <Skeleton height={52} rounded="full" />
@@ -171,7 +172,7 @@ function PlanesScreen() {
                   <Button
                     title="Elegir campus"
                     variant="dark"
-                    onPress={() => router.push('/extra/editProfile')}
+                    onPress={() => router.push('/extra/completeProfile')}
                     style={styles.paperButton}
                     testID="planes-choose-campus"
                   />

@@ -137,6 +137,15 @@ describe('usePlanJoin', () => {
     expect(settled).toHaveBeenCalledWith('p1', null);
   });
 
+  it('si ya iba, abre el plan en vez de decir que no quedó', async () => {
+    mockFns.hasConfirmedAdult.mockResolvedValue(true);
+    mockFns.hasSeenPlanTips.mockResolvedValue(true);
+    mockFns.joinPlan.mockRejectedValue(new PlanError('already_going'));
+    const { ref, settled } = mountJoin();
+    await act(async () => ref.current.join('p1'));
+    expect(settled).toHaveBeenCalledWith('p1', null);
+  });
+
   it('dos toques confirman una vez y el rechazo llega a la pantalla', async () => {
     mockFns.hasConfirmedAdult.mockResolvedValue(true);
     mockFns.hasSeenPlanTips.mockResolvedValue(true);

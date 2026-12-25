@@ -27,9 +27,11 @@ function PublishPlanScreen() {
     void load();
   }, [load]);
 
+  // Al renovarse la sesión vuelve a marcarse como cargando: quitar el formulario borraría lo escrito.
+  const waitingUser = loadingUser && !user;
   const hasCampus = !!userProfile?.campusId;
 
-  if (!planId && !loadingUser) {
+  if (!planId && !waitingUser) {
     return (
       <View style={styles.screen}>
         <PlanForm
@@ -44,7 +46,7 @@ function PublishPlanScreen() {
       </View>
     );
   }
-  if (loading || loadingUser) {
+  if (loading || waitingUser) {
     return (
       <View style={styles.screen}>
         <CardListSkeleton label="Cargando el plan" height={96} rounded="photo" testID="plan-form-loading" />

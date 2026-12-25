@@ -115,8 +115,15 @@ const toPlan = (row: PlanRow, userId: string): Plan => {
   };
 };
 
-// Planes que aún no empiezan, por hora. La RLS decide cuáles me tocan; lo único que se quita aquí son los de otro
-// campus que un admin puede leer porque tienen un reporte abierto.
+// Un admin también puede leer los planes con un reporte abierto: en su lista solo van los que le tocan como a cualquiera.
+// Si quien organiza es mi amigo, la base me deja verlo entre quienes van.
+const isForMe = (plan: Plan, campusId: string | null): boolean =>
+  plan.myStatus === 'going' ||
+  (plan.visibility === 'campus'
+    ? plan.campusId === campusId
+    : plan.people.some((person) => person.id === plan.organizer.id));
+
+// Planes que aún no empiezan, por hora.
 export const listUpcomingPlans = async (userId: string, campusId: string | null): Promise<Plan[]> => {
   const { data, error } = await supabase
     .from('plans')
@@ -128,7 +135,7 @@ export const listUpcomingPlans = async (userId: string, campusId: string | null)
   if (error) throw error;
   return (data as unknown as PlanRow[])
     .map((row) => toPlan(row, userId))
-    .filter((plan) => plan.visibility === 'friends' || plan.campusId === campusId || plan.myStatus === 'going');
+    .filter((plan) => isForMe(plan, campusId));
 };
 
 // Los que organizo o a los que voy, con los que ya pasaron. Del más lejano al más viejo.
