@@ -16,7 +16,9 @@ const json = (body: unknown, status = 200) =>
     headers: { ...CORS, 'Content-Type': 'application/json' },
   });
 
-const HTTP_STATUS: Record<string, number> = { invalid_email: 400, unknown_domain: 400, rate_limited: 429 };
+// unknown_domain: ni está en la lista ni hay una solicitud de esta cuenta esperando ese correo.
+// daily_limit: se acabaron los códigos del día para dominios fuera de la lista; los aprobados siguen saliendo.
+const HTTP_STATUS: Record<string, number> = { invalid_email: 400, unknown_domain: 400, rate_limited: 429, daily_limit: 429 };
 
 async function sendEmail(apiKey: string, from: string, to: string, code: string): Promise<void> {
   const res = await fetch('https://api.resend.com/emails', {

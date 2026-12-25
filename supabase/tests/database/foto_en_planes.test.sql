@@ -23,6 +23,7 @@ create function public.__guardada(p_n text) returns text language sql security d
 create function public.__ve() returns int language sql as
   $$select count(*)::int from storage.objects where bucket_id = 'plan-photos'$$;
 
+insert into public.universities (short_name, name) values ('UPX', 'Uni de prueba');
 insert into public.campuses (id, university, short_name, campus, city, state, latitude, longitude) values
   (public.__uid('8'), 'Uni de prueba', 'UPX', 'Uno', 'X', 'X', 0, 0), (public.__uid('9'), 'Uni de prueba', 'UPX', 'Dos', 'X', 'X', 0, 0);
 insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at, updated_at)
