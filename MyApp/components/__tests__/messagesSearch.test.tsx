@@ -2,7 +2,9 @@ import React from 'react';
 import { describe, it, expect, jest, afterEach } from '@jest/globals';
 import TestRenderer, { act } from 'react-test-renderer';
 
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn() }) }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn() }), useFocusEffect: jest.fn() }));
+// Sin variables de entorno en las pruebas: cualquier servicio que importe la pantalla tronaría al crear el cliente.
+jest.mock('../../services/supabase/client', () => ({ supabase: {} }));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 // La animación de las siluetas necesita el módulo nativo.
 jest.mock('../ui/Skeleton', () => ({ __esModule: true, default: () => null, SkeletonGroup: () => null }));
