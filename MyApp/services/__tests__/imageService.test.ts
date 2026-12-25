@@ -18,7 +18,7 @@ jest.mock('../supabase/client', () => ({
   supabase: { storage: { from: (...a: any[]) => mockStorageFrom(...a) } },
 }));
 
-import { pickImageFromLibrary, processImage, uploadImageToSupabase, uploadProfileImage } from '../imageService';
+import { pickImageFromLibrary, processImage, uploadImageToSupabase, uploadPrivateImage, uploadProfileImage } from '../imageService';
 
 const originalFetch = globalThis.fetch;
 const buffer = new ArrayBuffer(4);
@@ -122,5 +122,18 @@ describe('uploadProfileImage', () => {
   it('propaga el error de subida', async () => {
     mockUpload.mockResolvedValue({ error: new Error('x') });
     await expect(uploadProfileImage('u', 'u1')).rejects.toThrow('x');
+  });
+});
+
+describe('uploadPrivateImage', () => {
+  it('sube la foto ya codificada otra vez, sin pedir URL pública ni reemplazar', async () => {
+    await uploadPrivateImage('file://con-ubicacion.jpg', 'housing-photos', 'u1/a.jpg', { width: 1200 });
+    expect(mockFetch).toHaveBeenCalledWith('file://proc.jpg');
+    expect(mockUpload).toHaveBeenCalledWith('u1/a.jpg', buffer, { contentType: 'image/jpeg' });
+    expect(mockGetPublicUrl).not.toHaveBeenCalled();
+  });
+  it('relanza el error de Storage', async () => {
+    mockUpload.mockResolvedValue({ error: { message: 'muy grande' } });
+    await expect(uploadPrivateImage('u', 'housing-photos', 'u1/a.jpg')).rejects.toEqual({ message: 'muy grande' });
   });
 });

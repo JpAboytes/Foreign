@@ -1,11 +1,15 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import MaxWidthContainer from '../../components/MaxWidthContainer';
+import EmptyState from '../../components/common/EmptyState';
+import ErrorState from '../../components/common/ErrorState';
 import SuggestionRow from '../../components/suggestions/SuggestionRow';
-import { SuggestionsEmpty, SuggestionsError } from '../../components/suggestions/SuggestionsNotice';
+import AppText from '../../components/ui/AppText';
+import CardListSkeleton from '../../components/ui/CardListSkeleton';
 import { useSuggestions } from '../../hooks/useSuggestions';
+import { colors, spacing } from '../../theme';
 
 // Tope de suggest_people.
 const LIMIT = 50;
@@ -22,38 +26,50 @@ export default function SuggestionsScreen() {
     setRefreshing(false);
   };
 
+  const renderEmpty = () => {
+    if (error) return <ErrorState message={error} onRetry={reload} />;
+    return (
+      <EmptyState
+        testID="suggestions-empty"
+        icon="people-outline"
+        message={
+          profileIncomplete
+            ? 'Agrega tu campus, tu estado y lo que te gusta para ver gente como tú.'
+            : 'Cuando se una alguien de tu campus, de tu estado o con tus gustos, lo verás aquí.'
+        }
+        action={
+          profileIncomplete
+            ? { label: 'Completar mi perfil', onPress: () => router.push('/extra/completeProfile') }
+            : undefined
+        }
+      />
+    );
+  };
+
   return (
     <View style={styles.screen}>
       <MaxWidthContainer>
         {loading ? (
-          <View style={styles.centered} testID="suggestions-loading">
-            <ActivityIndicator size="large" color="#bb86fc" />
-          </View>
+          <CardListSkeleton testID="suggestions-loading" label="Cargando sugerencias" height={72} />
         ) : (
           <FlatList
             testID="suggestions-list"
             data={suggestions}
             keyExtractor={(item) => item.id}
             extraData={requests}
-            contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 20 }]}
-            refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#bb86fc" />}
+            contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.xl }]}
+            refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
             ListHeaderComponent={
               suggestions.length > 0 ? (
-                <Text style={styles.intro}>Ordenados por lo que tienen en común contigo.</Text>
+                <AppText variant="detail" color={colors.textMuted}>
+                  Ordenados por lo que tienen en común contigo.
+                </AppText>
               ) : undefined
             }
-            ListEmptyComponent={
-              error ? (
-                <SuggestionsError onRetry={reload} />
-              ) : (
-                <SuggestionsEmpty
-                  profileIncomplete={profileIncomplete}
-                  onCompleteProfile={() => router.push('/extra/completeProfile')}
-                />
-              )
-            }
+            ListEmptyComponent={renderEmpty()}
             renderItem={({ item }) => (
               <SuggestionRow
+                allReasons
                 suggestion={item}
                 status={requests[item.id]}
                 onPress={() => router.push(`/extra/friendProfile?uid=${item.id}`)}
@@ -68,8 +84,6 @@ export default function SuggestionsScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#121212' },
-  centered: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  content: { padding: 16 },
-  intro: { color: '#bbb', fontSize: 14, marginBottom: 12 },
+  screen: { flex: 1, backgroundColor: colors.background },
+  content: { gap: spacing.md, padding: spacing.lg },
 });

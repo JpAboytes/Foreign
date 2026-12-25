@@ -1,11 +1,9 @@
 import React, { createContext, useState, useContext, useEffect, useCallback, useRef } from 'react';
-import { useRouter } from 'expo-router';
+import PushNavigation from '../components/PushNavigation';
 import { subscribeToAuthChanges } from '../services/auth';
 import {
   configureForegroundHandler,
-  getInitialPushRoute,
   registerForPushNotifications,
-  subscribeToPushEvents,
 } from '../services/pushService';
 import {
   Notification,
@@ -132,7 +130,6 @@ export const NotificationProvider: React.FC<{children: React.ReactNode}> = ({ ch
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const userIdRef = useRef<string | null>(null);
-  const router = useRouter();
   userIdRef.current = userId;
 
   const systemNotifications = allNotifications.filter(n => n.type !== 'chat_message');
@@ -181,8 +178,13 @@ export const NotificationProvider: React.FC<{children: React.ReactNode}> = ({ ch
   // Marcar una notificación específica como leída
   const markAsRead = async (notificationId: string) => {
     try {
-      await markNotificationRead(notificationId);
-      setAllNotifications(prev => prev.map(n => (n.id === notificationId ? { ...n, read: true } : n)));
+      // La lista agrupa por tipo y contenido: abrir el grupo lee todos sus avisos.
+      const opened = allNotifications.find(n => n.id === notificationId);
+      const ids = allNotifications
+        .filter(n => !n.read && n.type === opened?.type && n.contentId === opened?.contentId)
+        .map(n => n.id);
+      await Promise.all(ids.map(markNotificationRead));
+      setAllNotifications(prev => prev.map(n => (ids.includes(n.id) ? { ...n, read: true } : n)));
     } catch (error) {
       logError('Error al marcar notificación como leída', error);
     }
@@ -209,25 +211,10 @@ export const NotificationProvider: React.FC<{children: React.ReactNode}> = ({ ch
     );
   }, [userId]);
 
-  // Push: navegación al tocar una notificación (app abierta, en segundo plano o cerrada).
   useEffect(() => {
     if (!userId) return;
     configureForegroundHandler();
-    let active = true;
-    getInitialPushRoute()
-      .then(route => {
-        if (active && route) router.push(route as any);
-      })
-      .catch(error => logError('Error al leer la notificación inicial', error));
-    const unsubscribe = subscribeToPushEvents({
-      onReceived: () => fetchNotifications(),
-      onOpened: route => router.push(route as any),
-    });
-    return () => {
-      active = false;
-      unsubscribe();
-    };
-  }, [userId, fetchNotifications, router]);
+  }, [userId]);
 
   // Carga inicial + Realtime; el canal se cierra en el cleanup
   useEffect(() => {
@@ -253,6 +240,7 @@ export const NotificationProvider: React.FC<{children: React.ReactNode}> = ({ ch
       markAsRead
     }}>
       {children}
+      <PushNavigation userId={userId} onReceived={fetchNotifications} />
     </NotificationContext.Provider>
   );
 };

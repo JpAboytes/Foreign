@@ -20,6 +20,13 @@ describe('filterAdminItems', () => {
     expect(filterAdminItems(users, 'users', 'ana').map((u) => u.id)).toEqual(['2']);
     expect(filterAdminItems(users, 'users', 'Z.MX').map((u) => u.id)).toEqual(['3']);
   });
+  it('no distingue acentos ni espacios de más', () => {
+    const jose: any[] = [{ id: '1', name: 'José Pérez', email: 'jp@x.mx' }];
+    for (const query of ['jose', 'JOSÉ ', ' perez', 'jose perez']) {
+      expect(filterAdminItems(jose, 'users', query)).toHaveLength(1);
+    }
+    expect(filterAdminItems(jose, 'users', 'ana')).toHaveLength(0);
+  });
   it('usa los campos de cada categoría', () => {
     const posts: any[] = [{ id: 'p', caption: 'Hola', userName: 'Luis' }];
     expect(filterAdminItems(posts, 'posts', 'luis')).toHaveLength(1);

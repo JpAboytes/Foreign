@@ -3,12 +3,12 @@ import { Coords, distanceKm } from './geo';
 import { normalizeText } from './profileOptions';
 
 export const PLACE_CATEGORIES = [
-  { id: 'restaurant', label: 'Comida' },
-  { id: 'housing', label: 'Vivienda' },
-  { id: 'transport', label: 'Transporte' },
-  { id: 'entertainment', label: 'Diversión' },
-  { id: 'university', label: 'Escuela' },
-  { id: 'other', label: 'Otro' },
+  { id: 'restaurant', label: 'Comida', icon: 'restaurant-outline' },
+  { id: 'housing', label: 'Vivienda', icon: 'home-outline' },
+  { id: 'transport', label: 'Transporte', icon: 'bus-outline' },
+  { id: 'entertainment', label: 'Diversión', icon: 'star-outline' },
+  { id: 'university', label: 'Escuela', icon: 'school-outline' },
+  { id: 'other', label: 'Otro', icon: 'location-outline' },
 ] as const;
 export type PlaceCategory = (typeof PLACE_CATEGORIES)[number]['id'];
 
@@ -29,6 +29,10 @@ export const placeCategory = (types: string[]) =>
 
 export const averageRating = (ratings: { stars: number }[]): number | null =>
   ratings.length ? ratings.reduce((sum, rating) => sum + rating.stars, 0) / ratings.length : null;
+
+/** «A 600 m», «A 2.3 km» */
+export const distanceLabel = (km: number): string =>
+  km < 0.995 ? `A ${Math.max(10, Math.round(km * 100) * 10)} m` : `A ${km < 10 ? km.toFixed(1) : Math.round(km)} km`;
 
 /** «4.6 (12)» o null si nadie ha calificado. */
 export const ratingLabel = (ratings: { stars: number }[]): string | null => {

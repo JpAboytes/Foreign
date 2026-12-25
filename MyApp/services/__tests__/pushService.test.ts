@@ -16,6 +16,9 @@ jest.mock('../supabase/client', () => ({
     }),
   },
 }));
+const mockLastResponse: any = jest.fn(async () => null);
+const mockClearLast: any = jest.fn();
+let mockTap: any;
 jest.mock('expo-notifications', () => ({
   getPermissionsAsync: (...a: any[]) => mockGetPerms(...a),
   requestPermissionsAsync: (...a: any[]) => mockRequestPerms(...a),
@@ -23,9 +26,13 @@ jest.mock('expo-notifications', () => ({
   setNotificationChannelAsync: jest.fn(async () => undefined),
   setNotificationHandler: jest.fn(),
   AndroidImportance: { DEFAULT: 3 },
-  addNotificationReceivedListener: jest.fn(),
-  addNotificationResponseReceivedListener: jest.fn(),
-  getLastNotificationResponseAsync: jest.fn(async () => null),
+  addNotificationReceivedListener: jest.fn(() => ({ remove: jest.fn() })),
+  addNotificationResponseReceivedListener: (listener: any) => {
+    mockTap = listener;
+    return { remove: jest.fn() };
+  },
+  getLastNotificationResponseAsync: (...a: any[]) => mockLastResponse(...a),
+  clearLastNotificationResponse: () => mockClearLast(),
 }));
 jest.mock('expo-device', () => ({
   get isDevice() {
@@ -43,6 +50,8 @@ jest.mock('expo-constants', () => ({
 
 import {
   getExpoPushToken,
+  getInitialPushRoute,
+  subscribeToPushEvents,
   registerForPushNotifications,
   unregisterPushToken,
   getRouteForPushData,
@@ -144,6 +153,35 @@ describe('getRouteForPushData', () => {
       getRouteForPushData({ type: 'forum_answer_like', content_id: 'a1', related_content_id: 'q1' })
     ).toEqual({ pathname: '/extra/questionDetail', params: { questionId: 'q1', scrollToAnswerId: 'a1' } });
   });
+  it.each(['raite_seat_requested', 'raite_seat_accepted', 'raite_seat_rejected', 'raite_seat_cancelled', 'raite_trip_cancelled'])(
+    '%s abre el detalle del raite',
+    (type) => {
+      expect(getRouteForPushData({ type, content_id: 't1' })).toEqual({
+        pathname: '/extra/raiteDetail',
+        params: { raiteId: 't1' },
+      });
+    }
+  );
+  it.each(['plan_created', 'plan_joined', 'plan_updated', 'plan_cancelled', 'plan_reminder'])(
+    '%s abre el plan',
+    (type) => {
+      expect(getRouteForPushData({ type, content_id: 'p1' })).toEqual({
+        pathname: '/extra/planDetail',
+        params: { planId: 'p1' },
+      });
+    }
+  );
+  it('plan_message abre el chat del plan', () => {
+    expect(getRouteForPushData({ type: 'plan_message', content_id: 'p1' })).toEqual({
+      pathname: '/extra/planChat',
+      params: { planId: 'p1' },
+    });
+  });
+  it('raite_request sigue abriendo el mapa', () => {
+    expect(getRouteForPushData({ type: 'raite_request', content_id: 'x', from_user_id: 'u2' })?.pathname).toBe(
+      '/(drawer)/(tabs)/map'
+    );
+  });
   it('report_created lleva a la cola de moderación de admin', () => {
     expect(getRouteForPushData({ type: 'report_created', content_id: 'r1', from_user_id: 'u9' })).toEqual({
       pathname: '/(drawer)/(adminTabs)/reports',
@@ -153,5 +191,26 @@ describe('getRouteForPushData', () => {
     expect(getRouteForPushData({ type: 'friend_request' })).toEqual({ pathname: '/extra/notifications' });
     expect(getRouteForPushData({})).toBeNull();
     expect(getRouteForPushData(null)).toBeNull();
+  });
+});
+
+describe('notificación tocada', () => {
+  const response = (identifier: string) => ({
+    notification: { request: { identifier, content: { data: { type: 'raite_request', contentId: 'r1' } } } },
+  });
+
+  it('se atiende una sola vez aunque llegue por el listener y como la última guardada', async () => {
+    const onOpened = jest.fn();
+    subscribeToPushEvents({ onOpened });
+    mockLastResponse.mockResolvedValue(response('a'));
+
+    expect(await getInitialPushRoute()).not.toBeNull();
+    mockTap(response('a'));
+    expect(onOpened).not.toHaveBeenCalled();
+    expect(await getInitialPushRoute()).toBeNull();
+    expect(mockClearLast).toHaveBeenCalled();
+
+    mockTap(response('b'));
+    expect(onOpened).toHaveBeenCalledTimes(1);
   });
 });

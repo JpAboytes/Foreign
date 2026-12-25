@@ -16,6 +16,7 @@ import AppText from '../../components/ui/AppText';
 import Card from '../../components/ui/Card';
 import CardListSkeleton from '../../components/ui/CardListSkeleton';
 import MessageBar from '../../components/ui/MessageBar';
+import Tag from '../../components/ui/Tag';
 import { formatTimeAgo } from '../../utils/formatters';
 import { ObjectionableContentError } from '../../utils/contentFilter';
 import { logError } from '../../services/monitoring';
@@ -24,7 +25,8 @@ import { colors, spacing } from '../../theme';
 export default function QuestionDetailScreen() {
   const router = useRouter();
   const { bottom } = useSafeAreaInsets();
-  const { questionId } = useLocalSearchParams();
+  // `reply` llega al tocar «Responder»: abre con el teclado listo.
+  const { questionId, reply } = useLocalSearchParams();
   const [newAnswer, setNewAnswer] = useState('');
   const { user } = useUser();
   const {
@@ -182,6 +184,11 @@ export default function QuestionDetailScreen() {
                 />
               </AuthorRow>
               <AppText variant="title">{question.title}</AppText>
+              {!!question.categoryName && (
+                <View style={styles.category}>
+                  <Tag label={question.categoryName} />
+                </View>
+              )}
               <AppText variant="headline" accessibilityRole="header">
                 Respuestas ({answers.length})
               </AppText>
@@ -193,6 +200,8 @@ export default function QuestionDetailScreen() {
         <MessageBar
           label="Tu respuesta"
           placeholder="Escribe una respuesta"
+          autoFocus={reply === '1'}
+          inputTestID="question-answer-input"
           value={newAnswer}
           onChangeText={setNewAnswer}
           onSend={sendAnswer}
@@ -221,6 +230,7 @@ const styles = StyleSheet.create({
   centered: { flex: 1, justifyContent: 'center' },
   list: { gap: spacing.md, paddingHorizontal: spacing.lg, paddingBottom: spacing.xl },
   header: { gap: spacing.lg, paddingTop: spacing.sm },
+  category: { flexDirection: 'row' },
   card: { gap: spacing.md, padding: spacing.lg },
   pressed: { opacity: 0.75 },
   stats: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },

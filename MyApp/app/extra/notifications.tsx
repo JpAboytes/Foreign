@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
+import { isPlanNotification, planNotificationPath, isRaiteTripNotification } from '../../utils/notificationText';
 import * as Haptics from 'expo-haptics';
 import { useNotifications } from '../../context/NotificationContext';
 import MaxWidthContainer from '../../components/MaxWidthContainer';
@@ -53,8 +54,8 @@ export default function NotificationsScreen() {
     } else if (item.type.startsWith('post_')) {
       // Navegar al post
       router.push({
-        pathname: '/(drawer)/(tabs)/feed',
-        params: { showPostId: item.contentId }
+        pathname: '/extra/post',
+        params: { id: item.contentId }
       });
     } else if (item.type.startsWith('forum_question_')) {
       // Navegar a la pregunta del foro
@@ -74,13 +75,18 @@ export default function NotificationsScreen() {
     } else if (item.type === 'report_created') {
       // Aviso a administradores: cola de moderación
       router.push('/(drawer)/(adminTabs)/reports' as any);
+    } else if (isRaiteTripNotification(item.type)) {
+      router.push({ pathname: '/extra/raiteDetail', params: { raiteId: item.contentId } });
+    } else if (isPlanNotification(item.type)) {
+      router.push({ pathname: planNotificationPath(item.type), params: { planId: item.contentId } });
     } else if (item.type === 'raite_request') {
-      // Navegar al mapa y mostrar la solicitud de raite
-      router.push({
+      // Regresar al mapa que ya está abierto y mostrar la solicitud de raite
+      router.dismissTo({
         pathname: '/(drawer)/(tabs)/map',
         params: { 
           showRaiteRequest: item.contentId,
-          fromUserId: item.fromUserId
+          fromUserId: item.fromUserId,
+          openedAt: String(Date.now()),
         }
       });
     }

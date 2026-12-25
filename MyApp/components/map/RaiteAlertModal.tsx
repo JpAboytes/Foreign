@@ -1,6 +1,6 @@
 import React from 'react';
-import { View, Text, Modal, TouchableOpacity } from 'react-native';
-import { styles } from './mapScreenStyles';
+import TextLink from '../ui/TextLink';
+import MapDialog from './MapDialog';
 
 type Props = {
   visible: boolean;
@@ -12,33 +12,16 @@ type Props = {
 
 export default function RaiteAlertModal({ visible, friendName, onReject, onAccept, onViewRoute }: Props) {
   return (
-    <Modal visible={visible} transparent animationType="slide">
-      <View style={styles.modalOverlay}>
-        <View style={styles.modalContainer}>
-          <Text style={styles.modalTitle}>Solicitud de Raite</Text>
-
-          {friendName !== null && (
-            <Text style={{ color: '#fff', textAlign: 'center', marginBottom: 10 }}>
-              Tu amigo <Text style={{ fontWeight: 'bold' }}>{friendName}</Text> necesita un raite.
-            </Text>
-          )}
-
-          <View style={styles.modalButtons}>
-            <TouchableOpacity accessibilityRole="button" style={[styles.modalButton, styles.modalButtonCancel]} onPress={onReject}>
-              <Text style={styles.modalButtonText}>Rechazar</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity accessibilityRole="button" style={styles.modalButton} onPress={onAccept}>
-              <Text style={styles.modalButtonText}>Aceptar</Text>
-            </TouchableOpacity>
-          </View>
-
-          {/* Botón separado para ver la ruta */}
-          <TouchableOpacity accessibilityRole="button" onPress={onViewRoute} style={styles.viewRouteButton}>
-            <Text style={styles.viewRouteText}>📍 Ver ruta</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
-    </Modal>
+    <MapDialog
+      visible={visible}
+      title="Te piden raite"
+      message={friendName !== null ? `${friendName} necesita un raite.` : undefined}
+      cancel={{ label: 'Rechazar', onPress: onReject }}
+      confirm={{ label: 'Aceptar', onPress: onAccept }}
+      // Atrás no contesta la solicitud: la deja a la vista en el mapa.
+      onRequestClose={onViewRoute}
+    >
+      <TextLink title="Ver la ruta" onPress={onViewRoute} />
+    </MapDialog>
   );
 }

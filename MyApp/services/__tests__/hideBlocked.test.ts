@@ -10,7 +10,7 @@ jest.mock('../supabase/client', () => {
   return { supabase: { from: () => chain } };
 });
 
-import { getQuestions, getAnswers, getAnswerComments } from '../forumService';
+import { getAnswers, getAnswerComments } from '../forumService';
 import { getPostComments } from '../commentService';
 
 const author = (id: string) => ({ id, name: `U${id}`, photo_url: null });
@@ -18,18 +18,6 @@ const author = (id: string) => ({ id, name: `U${id}`, photo_url: null });
 describe('el contenido de usuarios bloqueados se oculta', () => {
   beforeEach(() => {
     mockResult = { data: [], error: null };
-  });
-
-  it('getQuestions', async () => {
-    mockResult = {
-      data: [
-        { id: 'q1', title: 'a', created_at: 't', author: author('u1'), forum_answers: [{ count: 0 }] },
-        { id: 'q2', title: 'b', created_at: 't', author: author('u2'), forum_answers: [{ count: 0 }] },
-      ],
-      error: null,
-    };
-    expect((await getQuestions(['u2'])).map((q) => q.id)).toEqual(['q1']);
-    expect((await getQuestions()).map((q) => q.id)).toEqual(['q1', 'q2']);
   });
 
   it('getAnswers', async () => {

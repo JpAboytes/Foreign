@@ -10,8 +10,6 @@ const mockBlocked: any = jest.fn();
 jest.mock('../../services/postService', () => ({
   getPostsByUniversity: (...a: any[]) => mockByUni(...a),
   getPostsByFriends: (...a: any[]) => mockByFriends(...a),
-  togglePostLike: jest.fn(),
-  deletePost: jest.fn(),
 }));
 jest.mock('../../services/profileService', () => ({ getFriendIds: (...a: any[]) => mockFriendIds(...a) }));
 jest.mock('../../services/moderationService', () => ({ getBlockedIds: (...a: any[]) => mockBlocked(...a) }));
@@ -50,7 +48,7 @@ describe('usePosts: loading, error y reintento', () => {
     });
     expect(ref.current!.loading).toBe(false);
     expect(ref.current!.error).toBeNull();
-    expect(ref.current!.universityPosts).toHaveLength(1);
+    expect(ref.current!.posts).toHaveLength(1);
   });
 
   it('expone el error en es-MX y lo limpia al reintentar', async () => {
@@ -60,13 +58,27 @@ describe('usePosts: loading, error y reintento', () => {
       await ref.current!.reload();
     });
     expect(ref.current!.loading).toBe(false);
-    expect(ref.current!.error).toBe('No pudimos cargar las publicaciones.');
+    expect(ref.current!.error).toBe('No pudimos cargar las postales.');
 
     mockByUni.mockResolvedValue([{ id: 'p1', userId: 'a' }]);
     await act(async () => {
       await ref.current!.reload();
     });
     expect(ref.current!.error).toBeNull();
-    expect(ref.current!.universityPosts).toHaveLength(1);
+    expect(ref.current!.posts).toHaveLength(1);
+  });
+
+  it('junta uni, amigos y propias sin repetir, de la más nueva a la más vieja y sin bloqueados', async () => {
+    const post = (id: string, userId: string, createdAt: string) => ({ id, userId, createdAt });
+    mockFriendIds.mockResolvedValue(['b']);
+    mockBlocked.mockResolvedValue(['x']);
+    mockByUni.mockResolvedValue([post('p3', 'b', '2026-12-23T10:00:00Z'), post('p2', 'x', '2026-12-22T10:00:00Z')]);
+    mockByFriends.mockResolvedValue([post('p4', 'u1', '2026-12-24T10:00:00Z'), post('p3', 'b', '2026-12-23T10:00:00Z')]);
+    const ref = mount();
+    await act(async () => {
+      await ref.current!.fetchPosts();
+    });
+    expect(mockByFriends).toHaveBeenLastCalledWith(['b', 'u1']);
+    expect(ref.current!.posts.map((p) => p.id)).toEqual(['p4', 'p3']);
   });
 });

@@ -45,7 +45,7 @@ update public.posts set caption = 'editado', created_at = '2099-01-01' where id 
 select is((select created_at from public.posts where id = '10000000-0000-0000-0000-000000000001'), '2026-01-01'::timestamptz, 'el autor no cambia la fecha de su publicación');
 select is((select caption from public.posts where id = '10000000-0000-0000-0000-000000000001'), 'editado', 'el resto de la edición se guarda');
 select lives_ok($$update public.chat_sessions set last_message = 'otro', last_message_at = '2099-01-01' where id = '20000000-0000-0000-0000-000000000001'$$, 'un teléfono con la hora mal puesta manda su mensaje sin error');
-select is((select last_message_at from public.chat_sessions where id = '20000000-0000-0000-0000-000000000001'), now(), 'y la conversación queda con la hora del servidor');
+select is((select last_message_at from public.chat_sessions where id = '20000000-0000-0000-0000-000000000001'), '2026-01-01'::timestamptz, 'y la fecha de la conversación no la cambia el cliente');
 
 select * from finish();
 rollback;

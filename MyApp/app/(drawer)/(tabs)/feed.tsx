@@ -1,284 +1,182 @@
-import React, { useState, useCallback, useEffect } from 'react';
-import {
-  View,
-  StyleSheet,
-  FlatList,
-  TouchableOpacity,
-  Text,
-  SafeAreaView,
-  RefreshControl,
-  Platform,
-  Dimensions,
-  ActivityIndicator
-} from 'react-native';
-import { Image } from 'expo-image';
-import { useRouter, useFocusEffect } from 'expo-router';
+import React, { useCallback, useMemo } from 'react';
+import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useUser } from '../../../context/UserContext';
 import MaxWidthContainer from '../../../components/MaxWidthContainer';
-import FriendsSlider from '../../../components/feed/FriendsSlider';
-import SuggestionsCarousel from '../../../components/suggestions/SuggestionsCarousel';
-import PostDetailModal from '../../../components/feed/PostDetailModal';
 import ErrorState from '../../../components/common/ErrorState';
-import EmptyState from '../../../components/common/EmptyState';
+import InviteCard from '../../../components/feed/InviteCard';
+import PostcardStack from '../../../components/feed/PostcardStack';
+import TodayPlans from '../../../components/plans/TodayPlans';
+import RaiteCard from '../../../components/raites/RaiteCard';
+import SuggestionRow from '../../../components/suggestions/SuggestionRow';
+import CardListSkeleton from '../../../components/ui/CardListSkeleton';
+import RouteStop from '../../../components/ui/RouteStop';
+import TextLink from '../../../components/ui/TextLink';
+import { useHometownRaite } from '../../../hooks/useHometownRaite';
 import { usePosts } from '../../../hooks/usePosts';
 import { useSuggestions } from '../../../hooks/useSuggestions';
-import { useComments } from '../../../hooks/useComments';
-import { Post } from '../../../services/postService';
+import { useTodayPlans } from '../../../hooks/useTodayPlans';
+import type { Post } from '../../../services/postService';
+import type { Plan } from '../../../services/planService';
+import type { RaiteTrip } from '../../../services/raiteTripService';
+import { colors, spacing } from '../../../theme';
+import { plansEnabled, raitesEnabled } from '../../../utils/features';
+import { DayOfPosts, groupByDay, suggestionTitle } from '../../../utils/itinerary';
+import { formatOrigin } from '../../../utils/profileOptions';
 
-const { width } = Dimensions.get('window');
-const numColumns = Platform.OS === 'web' ? 4 : 2;
+type Stop =
+  | { kind: 'day'; key: string; title: string; day: DayOfPosts }
+  | { kind: 'raite'; key: string; title: string; trip: RaiteTrip }
+  | { kind: 'plans'; key: string; title: string; plans: Plan[] }
+  | { kind: 'empty' | 'suggestion' | 'profile'; key: string; title: string };
 
 export default function FeedScreen() {
   const router = useRouter();
-  const { user, userProfile: currentUserData } = useUser();
-  const currentUserId = user?.id ?? '';
-  const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
+  const { user, userProfile } = useUser();
+  const { posts, refreshing, loading, error, fetchPosts, reload, refreshPosts } = usePosts(userProfile);
+  const { suggestions, requests, refresh: refreshSuggestions, add } = useSuggestions();
+  const suggestion = suggestions[0];
+  // null si no hay raite, si falta verificar el correo o si raites está apagado.
+  const hometownRaite = useHometownRaite(
+    user?.is_anonymous ? null : user?.id,
+    formatOrigin(userProfile ?? {}),
+    raitesEnabled()
+  );
+  // null si Planes está apagado o todavía no se sabe. El perfil dice de qué campus.
+  const { plans: todayPlans, refresh: refreshPlans } = useTodayPlans(
+    user?.is_anonymous ? null : user?.id,
+    userProfile?.campusId ?? null,
+    plansEnabled() && !!userProfile
+  );
+  const needsCampus = !!userProfile && !userProfile.campusId;
+  const needsState = !!userProfile && !userProfile.originState;
 
-  // Custom hooks para posts y comentarios
-  const {
-    universityPosts,
-    friendPosts,
-    refreshing,
-    loading,
-    error,
-    reload,
-    selectedPost,
-    isLiked,
-    setSelectedPost,
-    fetchPosts,
-    refreshPosts,
-    handleToggleLike,
-    handleDeletePost,
-    handleAuthorBlocked
-  } = usePosts(currentUserData);
-
-  const suggestions = useSuggestions();
-
-  const {
-    comments,
-    newComment,
-    loading: loadingComments,
-    setNewComment,
-    handleAddComment
-  } = useComments(selectedPost?.id || null, currentUserData);
-
-  
-
-  // Manejar teclado
-  useEffect(() => {
-    const Keyboard = require('react-native').Keyboard;
-    const showSub = Keyboard.addListener('keyboardDidShow', () => setIsKeyboardVisible(true));
-    const hideSub = Keyboard.addListener('keyboardDidHide', () => setIsKeyboardVisible(false));
-    
-    return () => {
-      showSub.remove();
-      hideSub.remove();
-    };
-  }, []);
-
-  // Cargar posts cuando el componente obtiene foco
+  // Al volver pudo mandar una postal, borrar la suya o bloquear a alguien.
   useFocusEffect(
     useCallback(() => {
-      if (currentUserData) {
-        fetchPosts();
-      }
-    }, [currentUserData, fetchPosts])
+      fetchPosts();
+    }, [fetchPosts])
   );
 
   const refreshAll = () => {
     refreshPosts();
-    suggestions.refresh();
+    refreshSuggestions();
+    void refreshPlans();
   };
 
-  // Ir al detalle del post
-  const goToPostDetail = (post: Post) => {
-    setSelectedPost(post);
-  };
+  const stops = useMemo<Stop[]>(() => {
+    const [latest, ...older] = groupByDay(posts).map((day): Stop => ({ kind: 'day', key: day.key, title: day.title, day }));
+    return [
+      latest ?? { kind: 'empty', key: 'empty', title: 'Todavía no hay postales' },
+      ...(todayPlans
+        ? [{ kind: 'plans', key: 'plans', title: todayPlans.length ? 'Planes de hoy' : 'Hoy no hay planes', plans: todayPlans } as const]
+        : []),
+      ...(hometownRaite ? [{ kind: 'raite', key: 'raite', title: 'Hay raite a tu tierra', trip: hometownRaite } as const] : []),
+      ...(suggestion ? [{ kind: 'suggestion', key: 'suggestion', title: suggestionTitle(suggestion) } as const] : []),
+      ...(needsCampus || needsState ? [{ kind: 'profile', key: 'profile', title: 'Completa tu ruta' } as const] : []),
+      ...older,
+    ];
+  }, [posts, todayPlans, hometownRaite, suggestion, needsCampus, needsState]);
 
-  // Cerrar modal
-  const closeModal = () => {
-    setSelectedPost(null);
-  };
+  const openPost = (post: Post, reply: boolean) =>
+    router.push({ pathname: '/extra/post', params: { id: post.id, ...(reply && { reply: '1' }) } });
 
-  // Ir a la pantalla de crear post
-  const goToCreatePost = () => {
-    router.push({ pathname: '/extra/createPost' });
-  };
-
-  // Renderizar cada post
-  const renderPost = ({ item }: { item: Post }) => (
-    <TouchableOpacity accessibilityRole="button" style={styles.postCard} onPress={() => goToPostDetail(item)}>
-      <Image cachePolicy="memory-disk" transition={200}
-        source={
-          typeof item.image === 'string'
-            ? { uri: item.image } 
-            : item.image
-        }
-        style={styles.postImage}
-        contentFit="cover"
-      />
-      <View style={styles.postOverlay}>
-        <View style={styles.postUserInfo}>
-          <Image cachePolicy="memory-disk" transition={200}
-            source={item.user?.image || require('../../../assets/images/img7.jpg')}
-            style={styles.postUserImage}
+  const renderContent = (stop: Stop) => {
+    switch (stop.kind) {
+      case 'day':
+        return <PostcardStack posts={stop.day.posts} currentUserId={user?.id ?? ''} onOpen={openPost} />;
+      case 'empty':
+        return (
+          <InviteCard
+            testID="feed-empty"
+            title="Manda la primera postal"
+            message="Una foto de donde andas y una línea bastan."
+            actionLabel="Mandar postal"
+            onPress={() => router.push('/extra/createPost')}
           />
-          <Text style={styles.postUserName}>{item.user?.name || 'Usuario'}</Text>
+        );
+      case 'plans':
+        return <TodayPlans plans={stop.plans} userId={user?.id} reload={refreshPlans} />;
+      case 'raite':
+        return (
+          <RaiteCard
+            trip={stop.trip}
+            testID="home-raite-card"
+            onPress={() => router.push({ pathname: '/extra/raiteDetail', params: { raiteId: stop.trip.id } })}
+          />
+        );
+      case 'suggestion':
+        return (
+          <View>
+            <SuggestionRow
+              suggestion={suggestion}
+              status={requests[suggestion.id]}
+              onPress={() => router.push(`/extra/friendProfile?uid=${suggestion.id}`)}
+              onAdd={() => add(suggestion.id)}
+            />
+            <TextLink
+              testID="suggestions-see-all"
+              title="Ver más foráneos como tú"
+              onPress={() => router.push('/extra/suggestions')}
+            />
+          </View>
+        );
+      case 'profile':
+        return (
+          <InviteCard
+            testID="feed-complete-profile"
+            highlighted
+            message={
+              needsCampus
+                ? 'Elige tu campus y te mostramos sus postales y su gente.'
+                : 'Dinos de dónde vienes y te presentamos a más gente.'
+            }
+            actionLabel={needsCampus ? 'Elegir mi campus' : 'Elegir mi estado'}
+            onPress={() => router.push('/extra/completeProfile')}
+          />
+        );
+    }
+  };
+
+  const renderScreen = () => {
+    if (loading) return <CardListSkeleton testID="feed-loading" label="Cargando postales" height={420} count={2} />;
+    if (error && posts.length === 0) {
+      return (
+        <View style={styles.error} testID="feed-error">
+          <ErrorState message={error} onRetry={reload} />
         </View>
-      </View>
-    </TouchableOpacity>
-  );
+      );
+    }
+    return (
+      <FlatList
+        testID="feed-list"
+        data={stops}
+        keyExtractor={(stop) => stop.key}
+        extraData={requests}
+        renderItem={({ item, index }) => (
+          <RouteStop title={item.title} active={index === 0} last={index === stops.length - 1}>
+            {renderContent(item)}
+          </RouteStop>
+        )}
+        contentContainerStyle={styles.list}
+        // Cada parada trae fotos grandes: con pocas montadas la lista no se traba.
+        initialNumToRender={3}
+        maxToRenderPerBatch={2}
+        windowSize={5}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refreshAll} tintColor={colors.primary} />}
+      />
+    );
+  };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <MaxWidthContainer>
-        {loading ? (
-          <View style={styles.centered} testID="feed-loading">
-            <ActivityIndicator size="large" color="#bb86fc" />
-          </View>
-        ) : error && universityPosts.length === 0 && friendPosts.length === 0 ? (
-          <View style={styles.centered} testID="feed-error">
-            <ErrorState message={error} onRetry={reload} />
-          </View>
-        ) : (
-        <FlatList
-          data={universityPosts}
-          keyExtractor={(item) => item.id}
-          numColumns={numColumns}
-          columnWrapperStyle={styles.postRow}
-          renderItem={renderPost}
-          ListHeaderComponent={
-            <>
-              <SuggestionsCarousel {...suggestions} />
-              <FriendsSlider 
-                friendPosts={friendPosts} 
-                onPressItem={goToPostDetail} 
-              />
-              <Text style={styles.sectionTitle} accessibilityRole="header">De tu universidad</Text>
-            </>
-          }
-          ListEmptyComponent={
-            <EmptyState
-              testID="feed-empty"
-              icon="images-outline"
-              message="Aún no hay publicaciones de tu universidad."
-            />
-          }
-          style={styles.container}
-          contentContainerStyle={styles.contentContainer}
-          refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={refreshAll} />
-          }
-        />
-        )}
-  
-        {/* Post Detail Modal */}
-        <PostDetailModal
-          post={selectedPost}
-          isVisible={!!selectedPost}
-          onClose={closeModal}
-          onToggleLike={handleToggleLike}
-          onDeletePost={handleDeletePost}
-          onAuthorBlocked={handleAuthorBlocked}
-          isLiked={isLiked}
-          comments={comments}
-          newComment={newComment}
-          setNewComment={setNewComment}
-          onAddComment={() => handleAddComment(selectedPost?.userId)}
-          loadingComments={loadingComments}
-          currentUserId={currentUserId}
-        />
-  
-        {/* FAB para crear post */}
-        {!isKeyboardVisible && (
-          <TouchableOpacity accessibilityRole="button" testID="feed-create-post" style={styles.fab} onPress={goToCreatePost}>
-            <Text style={styles.fabText}>＋</Text>
-          </TouchableOpacity>
-        )}
-      </MaxWidthContainer>
-    </SafeAreaView>
+    <View style={styles.screen}>
+      <MaxWidthContainer>{renderScreen()}</MaxWidthContainer>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { 
-    flex: 1, 
-    backgroundColor: '#121212' 
-  },
-  centered: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  contentContainer: {
-    padding: 16,
-    paddingBottom: Platform.OS === 'web' ? 80 : 16,
-  },
-  sectionTitle: {
-    color: '#fff',
-    fontSize: 18,
-    fontWeight: '700',
-    marginBottom: 8,
-  },
-  postRow: {
-    justifyContent: 'space-between',
-    marginBottom: 16,
-  },
-  postCard: {
-    flex: 1,
-    margin: 8,
-    maxWidth: Platform.OS === 'web' ? '23%' : '48%',
-    backgroundColor: '#1e1e1e',
-    borderRadius: 12,
-    overflow: 'hidden',
-    elevation: 2,
-  },
-  postImage: { 
-    width: '100%', 
-    height: 140 
-  },
-  postOverlay: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    padding: 8,
-    backgroundColor: 'rgba(0,0,0,0.5)',
-  },
-  postUserInfo: { 
-    flexDirection: 'row', 
-    alignItems: 'center' 
-  },
-  postUserImage: { 
-    width: 20, 
-    height: 20, 
-    borderRadius: 10, 
-    marginRight: 6 
-  },
-  postUserName: {
-    color: '#fff',
-    fontSize: 12,
-    fontWeight: 'bold',
-  },
-  fab: {
-    position: 'absolute',
-    bottom: 30,
-    right: 20,
-    backgroundColor: '#4f0c2e',
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    justifyContent: 'center',
-    alignItems: 'center',
-    elevation: 6,
-    shadowColor: '#000',
-    shadowOpacity: 0.2,
-    shadowOffset: { width: 0, height: 2 },
-    shadowRadius: 4,
-  },
-  fabText: {
-    color: 'white',
-    fontSize: 32,
-    lineHeight: 34,
-  },
+  screen: { flex: 1, backgroundColor: colors.background },
+  error: { flex: 1 },
+  list: { paddingTop: spacing.md, paddingHorizontal: spacing.lg },
 });

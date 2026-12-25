@@ -11,7 +11,7 @@ export interface Comment {
   user: {
     id: string;
     name: string;
-    image: any;
+    photo?: string;
   };
 }
 
@@ -29,20 +29,20 @@ const toComment = (row: CommentRow): Comment => ({
   user: {
     id: row.author.id,
     name: row.author.name || 'Usuario',
-    image: row.author.photo_url ? { uri: row.author.photo_url } : require('../assets/images/img7.jpg'),
+    photo: row.author.photo_url || undefined,
   },
 });
 
 const COMMENT_SELECT = 'id, text, created_at, author:profiles!comments_user_id_fkey!inner(id, name, photo_url)';
 
-// Obtener comentarios de una publicación
+// Obtener comentarios de una publicación, del más viejo al más nuevo
 // `blockedIds`: autores bloqueados por el usuario, cuyos comentarios se ocultan.
 export const getPostComments = async (postId: string, blockedIds: string[] = []): Promise<Comment[]> => {
   const { data, error } = await supabase
     .from('comments')
     .select(COMMENT_SELECT)
     .eq('post_id', postId)
-    .order('created_at', { ascending: false });
+    .order('created_at', { ascending: true });
   if (error) {
     logError("Error getting comments for post", error);
     throw error;

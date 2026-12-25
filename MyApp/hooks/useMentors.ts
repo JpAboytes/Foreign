@@ -3,13 +3,11 @@ import { useUser } from '../context/UserContext';
 import { getMentors, getMentorsByUniversity, Mentor } from '../services/mentorService';
 import { excludeBlocked } from '../services/moderationService';
 import { useBlockedIds } from './useBlockedIds';
+import { matchesSearch } from '../utils/profileOptions';
 
 import { logError } from '../services/monitoring';
 
-const matchesSearch = (mentor: Mentor, term: string) =>
-  mentor.name.toLowerCase().includes(term) ||
-  !!mentor.university?.toLowerCase().includes(term) ||
-  !!mentor.topics?.some((topic) => topic.toLowerCase().includes(term));
+const searchText = ({ name, university, topics }: Mentor) => [name, university, ...(topics ?? [])].filter(Boolean).join(' ');
 
 export function useMentors(userUniversity?: string) {
   const { user } = useUser();
@@ -56,8 +54,7 @@ export function useMentors(userUniversity?: string) {
   
   const filteredMentors = useMemo(() => {
     const visible = excludeBlocked(mentors, blockedIds, (mentor) => mentor.uid);
-    const term = filter.searchTerm.toLowerCase().trim();
-    return term ? visible.filter((mentor) => matchesSearch(mentor, term)) : visible;
+    return visible.filter((mentor) => matchesSearch(searchText(mentor), filter.searchTerm));
   }, [mentors, blockedIds, filter.searchTerm]);
   
   // Actualizar filtros

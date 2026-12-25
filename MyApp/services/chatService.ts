@@ -3,6 +3,7 @@ import { track } from './analyticsService';
 import { assertCleanContent, mapServerContentError } from '../utils/contentFilter';
 import type { Mentor } from './mentorService';
 
+import { liveQuery } from './liveQuery';
 import { logError } from './monitoring';
 // Interfaces
 export interface ChatSession {
@@ -129,59 +130,6 @@ const fetchSessions = async (userId: string, column: 'mentor_id' | 'student_id')
     .order('last_message_at', { ascending: false });
   if (error) throw error;
   return (data as unknown as SessionRow[]).map(toChatSession);
-};
-
-// Suscribe a cambios de `messages` (RLS limita los eventos a mis chats) y devuelve
-// la función que cierra el canal. Úsala en el cleanup del useEffect.
-// Realtime no reenvía lo ocurrido sin conexión: `onChange` también corre en cada (re)unión.
-const subscribeToMessages = (name: string, onChange: () => void, filter?: string): (() => void) => {
-  const channel = supabase
-    .channel(`${name}:${Date.now()}:${Math.random().toString(36).slice(2, 8)}`)
-    .on(
-      'postgres_changes',
-      { event: '*', schema: 'public', table: 'messages', ...(filter ? { filter } : {}) },
-      onChange
-    )
-    .subscribe((status) => {
-      if (status === 'SUBSCRIBED') onChange();
-    });
-  return () => {
-    supabase.removeChannel(channel);
-  };
-};
-
-// Carga inicial + recarga ante cada cambio; ignora respuestas viejas y todo lo posterior a cancelar.
-const liveQuery = <T>(
-  name: string,
-  load: () => Promise<T>,
-  callback: (value: T) => void,
-  filter?: string,
-  onError?: (error: unknown) => void
-): (() => void) => {
-  let active = true;
-  let requested = 0; // última petición lanzada
-  let applied = 0; // petición más nueva cuyo resultado ya se entregó
-  const run = async () => {
-    if (!active) return;
-    const request = ++requested;
-    try {
-      const value = await load();
-      // Se entrega aunque haya otra en vuelo, salvo que una más nueva ya haya llegado.
-      if (!active || request < applied) return;
-      applied = request;
-      callback(value);
-    } catch (error) {
-      logError(`Error cargando ${name}`, error);
-      // Solo se muestra el error de la última petición.
-      if (active && request === requested) onError?.(error);
-    }
-  };
-  const unsubscribe = subscribeToMessages(name, run, filter);
-  run();
-  return () => {
-    active = false;
-    unsubscribe();
-  };
 };
 
 // Iniciar sesión de chat con un mentor (reutiliza la sesión si ya existe).

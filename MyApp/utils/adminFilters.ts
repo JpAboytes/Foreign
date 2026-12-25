@@ -7,6 +7,7 @@ import type {
   AdminLocation,
   AdminForum,
 } from '../services/adminService';
+import { matchesSearch } from './profileOptions';
 
 export type AdminSortOrder = 'asc' | 'desc';
 export interface AdminSortOption {
@@ -73,24 +74,22 @@ export function getSortOptions(category: AdminCategory): AdminSortOption[] {
   }
 }
 
-const has = (value: string | undefined, query: string) => value?.toLowerCase().includes(query);
+const has = (query: string, ...fields: (string | undefined)[]) => matchesSearch(fields.filter(Boolean).join(' '), query);
 
-/** Filtra por texto (sin distinguir mayúsculas) según los campos de cada categoría. */
+/** Filtra por texto (sin distinguir mayúsculas ni acentos) según los campos de cada categoría. */
 export function filterAdminItems(items: AdminItem[], category: AdminCategory, query: string): AdminItem[] {
-  if (query.trim() === '') return items;
-  const q = query.toLowerCase();
   return items.filter((item) => {
     switch (category) {
       case 'users':
-        return has((item as AdminUser).name, q) || has((item as AdminUser).email, q);
+        return has(query, (item as AdminUser).name, (item as AdminUser).email);
       case 'mentors':
-        return has((item as AdminMentor).name, q) || has((item as AdminMentor).specialty, q);
+        return has(query, (item as AdminMentor).name, (item as AdminMentor).specialty);
       case 'posts':
-        return has((item as AdminPost).caption, q) || has((item as AdminPost).userName, q);
+        return has(query, (item as AdminPost).caption, (item as AdminPost).userName);
       case 'locations':
-        return has((item as AdminLocation).title, q) || has((item as AdminLocation).description, q);
+        return has(query, (item as AdminLocation).title, (item as AdminLocation).description);
       case 'forums':
-        return has((item as AdminForum).title, q) || has((item as AdminForum).authorName, q);
+        return has(query, (item as AdminForum).title, (item as AdminForum).authorName);
       default:
         return false;
     }

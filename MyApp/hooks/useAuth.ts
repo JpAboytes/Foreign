@@ -170,9 +170,22 @@ export function useAuth(): [AuthState, AuthActions] {
 
         // Con sesión activa ya se puede subir la foto a la carpeta del usuario.
         if (user && profileData.photo) {
-          const photoURL = await uploadProfileImage(profileData.photo, user.id);
-          await UserService.createOrUpdateUserProfile(user.id, { photo: photoURL });
-          await refreshUserState(user);
+          try {
+            const photoURL = await uploadProfileImage(profileData.photo, user.id);
+            await UserService.createOrUpdateUserProfile(user.id, { photo: photoURL });
+            await refreshUserState(user);
+          } catch (error) {
+            // La cuenta ya existe: un «Error en Registro» haría que intentara crearla otra vez.
+            logError('Error subiendo la foto del registro', error);
+            const photoSaved = await savePendingProfilePhoto(user.id, profileData.photo);
+            setState(prev => ({ ...prev, isLoading: false }));
+            Alert.alert(
+              'Tu cuenta está lista',
+              photoSaved
+                ? 'No pudimos subir tu foto. Lo intentaremos otra vez cuando vuelvas a abrir la app.'
+                : 'No pudimos subir tu foto. Puedes agregarla desde tu perfil.'
+            );
+          }
         }
       } catch (error: any) {
         Alert.alert('Error en Registro', error.message);

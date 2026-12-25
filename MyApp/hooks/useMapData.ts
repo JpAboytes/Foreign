@@ -10,7 +10,10 @@ import { NEARBY_KM } from '../utils/places';
 import type { LocationStatus } from './useUserLocation';
 
 import { logError } from '../services/monitoring';
-export type MapFriend = { id: string; name: string };
+export type MapFriend = { id: string; name: string; photo?: string };
+export type FriendsStatus = 'loading' | 'ready' | 'error';
+
+const NO_IDS: string[] = [];
 
 /**
  * Lugares y amigos del mapa. «Cerca» se mide desde el campus; sin campus, desde la ubicación del
@@ -28,8 +31,12 @@ export function useMapData(userLocation: Coords | null, locationStatus: Location
   const opened = useRef(false);
   const [locations, setLocations] = useState<MapLocation[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [friendIds, setFriendIds] = useState<string[]>([]);
+  // null mientras no se sabe quiénes son.
+  const [friendIds, setFriendIds] = useState<string[] | null>(null);
   const [friends, setFriends] = useState<MapFriend[]>([]);
+  const [friendsStatus, setFriendsStatus] = useState<FriendsStatus>('loading');
+  const [friendsAttempt, setFriendsAttempt] = useState(0);
+  const friendsFailed = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const lastFetch = useRef(0);
 
@@ -75,7 +82,8 @@ export function useMapData(userLocation: Coords | null, locationStatus: Location
       const places = await getMapPlaces(center, NEARBY_KM, [currentUserId, ...ids]);
       if (request !== lastFetch.current) return;
       // Mismo arreglo si no cambió: evita volver a pedir los nombres de los amigos.
-      setFriendIds((prev) => (prev.join() === ids.join() ? prev : ids));
+      setFriendIds((prev) => (prev?.join() === ids.join() ? prev : ids));
+      if (friendsFailed.current) setFriendsAttempt((n) => n + 1);
       setLocations(places);
       setError(null);
     } catch (err) {
@@ -95,22 +103,30 @@ export function useMapData(userLocation: Coords | null, locationStatus: Location
 
   // Nombres de los amigos, para pedir raite
   useEffect(() => {
-    if (friendIds.length === 0) return;
+    if (!friendIds) return;
     let cancelled = false;
+    friendsFailed.current = false;
+    setFriendsStatus('loading');
     Promise.all(friendIds.map((id) => getUserProfile(id)))
       .then((profiles) => {
         if (cancelled) return;
         setFriends(
           profiles.flatMap((profile) =>
-            profile ? [{ id: profile.uid, name: profile.name || 'Usuario sin nombre' }] : []
+            profile ? [{ id: profile.uid, name: profile.name || 'Usuario sin nombre', photo: profile.photo }] : []
           )
         );
+        setFriendsStatus('ready');
       })
-      .catch((err) => logError('Error cargando amigos', err));
+      .catch((err) => {
+        logError('Error cargando amigos', err);
+        if (cancelled) return;
+        friendsFailed.current = true;
+        setFriendsStatus('error');
+      });
     return () => {
       cancelled = true;
     };
-  }, [friendIds]);
+  }, [friendIds, friendsAttempt]);
 
   const reload = useCallback(() => {
     setError(null);
@@ -130,9 +146,10 @@ export function useMapData(userLocation: Coords | null, locationStatus: Location
     error,
     reload,
     currentUserId,
-    friendIds,
+    friendIds: friendIds ?? NO_IDS,
     friends,
-    setFriends,
+    // Sin saber quiénes son, el error de los lugares también es el de los amigos.
+    friendsStatus: !friendIds && error ? ('error' as const) : friendsStatus,
     fetchLocationsAgain: fetchLocations,
   };
 }

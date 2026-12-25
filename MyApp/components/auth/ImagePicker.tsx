@@ -1,14 +1,11 @@
 import React from 'react';
-import { 
-  View, 
-  Text, 
-  TouchableOpacity, 
-  StyleSheet, 
-  Alert 
-} from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImageService from '../../services/imageService';
+import { colors, radius, spacing } from '../../theme';
+import AppText from '../ui/AppText';
+import Button from '../ui/Button';
 
 interface ImagePickerProps {
   imageUri: string | null;
@@ -19,7 +16,7 @@ interface ImagePickerProps {
 export default function ImagePicker({ 
   imageUri, 
   onImageSelected,
-  title = "Imagen:"
+  title = 'Imagen'
 }: ImagePickerProps) {
   
   const handleSelectImage = async () => {
@@ -40,75 +37,42 @@ export default function ImagePicker({
   
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>{title}</Text>
-      
-      {imageUri ? (
-        <View style={styles.previewContainer}>
-          <Image cachePolicy="memory-disk" transition={200} 
-            source={{ uri: imageUri }} 
-            style={styles.imagePreview} 
-          />
-          <TouchableOpacity accessibilityRole="button" 
-            style={styles.changeButton}
-            onPress={handleSelectImage}
-          >
-            <Text style={styles.changeButtonText}>Cambiar</Text>
-          </TouchableOpacity>
+      <AppText variant="label">{title}</AppText>
+      <View style={styles.row}>
+        <View style={styles.preview}>
+          {imageUri ? (
+            <Image
+              cachePolicy="memory-disk"
+              transition={200}
+              source={{ uri: imageUri }}
+              style={StyleSheet.absoluteFill}
+              accessibilityLabel="Tu foto elegida"
+            />
+          ) : (
+            <Ionicons name="person-outline" size={32} color={colors.textMuted} />
+          )}
         </View>
-      ) : (
-        <TouchableOpacity accessibilityRole="button" 
-          style={styles.selectButton}
+        <Button
+          title={imageUri ? 'Cambiar foto' : 'Elegir foto'}
+          variant="secondary"
+          icon="camera-outline"
           onPress={handleSelectImage}
-        >
-          <Ionicons name="camera" size={24} color="#fff" />
-          <Text style={styles.selectButtonText}>Seleccionar imagen</Text>
-        </TouchableOpacity>
-      )}
+        />
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    marginBottom: 16,
-  },
-  title: {
-    color: '#fff',
-    fontSize: 16,
-    marginBottom: 10,
-  },
-  selectButton: {
-    backgroundColor: '#2a2a2a',
-    borderWidth: 1,
-    borderColor: '#333',
-    borderRadius: 8,
-    height: 120,
+  container: { gap: spacing.sm },
+  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
+  preview: {
+    width: 88,
+    height: 88,
+    overflow: 'hidden',
+    alignItems: 'center',
     justifyContent: 'center',
-    alignItems: 'center',
-  },
-  selectButtonText: {
-    color: '#fff',
-    marginTop: 8,
-  },
-  previewContainer: {
-    alignItems: 'center',
-  },
-  imagePreview: {
-    width: 120,
-    height: 120,
-    borderRadius: 60,
-    marginBottom: 8,
-    borderWidth: 2,
-    borderColor: '#bb86fc',
-  },
-  changeButton: {
-    backgroundColor: '#2a2a2a',
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-    borderRadius: 16,
-  },
-  changeButtonText: {
-    color: '#bb86fc',
-    fontWeight: 'bold',
+    borderRadius: radius.full,
+    backgroundColor: colors.surface,
   },
 });

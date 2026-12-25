@@ -5,7 +5,10 @@ import {
 } from 'react-native';
 import { useUser } from '../../../context/UserContext';
 import type { AdminReport, ReportTarget } from '../../../services/moderationService';
+import { deletePlan, deletePlanMessage } from '../../../services/planService';
+import { deleteRaite } from '../../../services/raiteTripService';
 import { useReportsQueue } from '../../../hooks/useReportsQueue';
+import ReportedListingActions from '../../../components/roomies/ReportedListingActions';
 import ErrorState from '../../../components/common/ErrorState';
 import EmptyState from '../../../components/common/EmptyState';
 
@@ -19,6 +22,33 @@ const TARGET_LABELS: Record<ReportTarget, string> = {
   user: 'Usuario',
   map_location: 'Ubicación del mapa',
   raite: 'Raite',
+  housing_listing: 'Anuncio de vivienda',
+  plan: 'Plan',
+  plan_message: 'Mensaje de un plan',
+};
+
+/** Contenido que se borra desde aquí. Los anuncios de vivienda tienen sus propias acciones. */
+const DELETABLE: Partial<
+  Record<ReportTarget, { what: string; gone: string; consequence: string; remove: (id: string) => Promise<void> }>
+> = {
+  raite: {
+    what: 'raite',
+    gone: 'Raite no disponible',
+    consequence: 'Avisaremos a los pasajeros aceptados. No se puede deshacer.',
+    remove: deleteRaite,
+  },
+  plan: {
+    what: 'plan',
+    gone: 'Plan no disponible',
+    consequence: 'Se borra con su chat. Si no ha pasado, avisaremos a quienes van. No se puede deshacer.',
+    remove: deletePlan,
+  },
+  plan_message: {
+    what: 'mensaje',
+    gone: 'Mensaje no disponible',
+    consequence: 'Desaparece del chat del plan. No se puede deshacer.',
+    remove: deletePlanMessage,
+  },
 };
 
 export default function ReportesModeracion() {
@@ -39,34 +69,83 @@ export default function ReportesModeracion() {
     }
   };
 
+  const onDelete = (report: AdminReport) => {
+    const target = DELETABLE[report.targetType];
+    if (!target) return;
+    Alert.alert(`¿Borrar este ${target.what}?`, target.consequence, [
+      { text: 'Cancelar', style: 'cancel' },
+      {
+        text: `Borrar ${target.what}`,
+        style: 'destructive',
+        onPress: async () => {
+          setBusyId(report.id);
+          try {
+            await target.remove(report.targetId);
+            await onResolve(report, 'reviewed');
+          } catch (e) {
+            logError(`Error al borrar el ${target.what} reportado`, e);
+            Alert.alert('Error', `No se pudo borrar el ${target.what}. Inténtalo de nuevo.`);
+          } finally {
+            setBusyId(null);
+          }
+        },
+      },
+    ]);
+  };
+
   const renderReport = ({ item }: { item: AdminReport }) => {
     const busy = busyId === item.id;
+    const deletable = DELETABLE[item.targetType];
     return (
       <View style={styles.card}>
         <Text style={styles.type}>{TARGET_LABELS[item.targetType] ?? item.targetType}</Text>
         {item.targetSummary
           ? <Text style={styles.summary}>“{item.targetSummary}”</Text>
-          : <Text style={styles.muted}>ID: {item.targetId}</Text>}
+          : <Text style={styles.muted}>{deletable?.gone ?? `ID: ${item.targetId}`}</Text>}
         <Text style={styles.reason}>Motivo: {item.reason}</Text>
         <Text style={styles.muted}>
           Reportado por {item.reporterName || 'usuario'} · {new Date(item.createdAt).toLocaleString('es-MX')}
         </Text>
-        <View style={styles.actions}>
+        {item.listingHidden !== undefined && (
+          <ReportedListingActions
+            listingId={item.targetId}
+            hidden={item.listingHidden}
+            onChanged={refresh}
+            onDeleted={async () => {
+              await onResolve(item, 'reviewed');
+              await refresh();
+            }}
+          />
+        )}
+        {/* El reporte de un anuncio oculto se cierra al restaurarlo o borrarlo; si no, quedaría oculto sin nadie que lo revise. */}
+        {!item.listingHidden && (
+          <View style={styles.actions}>
+            <TouchableOpacity accessibilityRole="button"
+              style={[styles.button, styles.dismiss, busy && styles.disabled]}
+              disabled={busy}
+              onPress={() => onResolve(item, 'dismissed')}
+            >
+              <Text style={styles.dismissText}>Descartar</Text>
+            </TouchableOpacity>
+            <TouchableOpacity accessibilityRole="button"
+              style={[styles.button, styles.review, busy && styles.disabled]}
+              disabled={busy}
+              onPress={() => onResolve(item, 'reviewed')}
+            >
+              <Text style={styles.reviewText}>Revisado</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+        {deletable && item.targetSummary && (
           <TouchableOpacity accessibilityRole="button"
-            style={[styles.button, styles.dismiss, busy && styles.disabled]}
+            testID={`report-delete-${item.targetType}-${item.id}`}
+            style={[styles.button, styles.delete, busy && styles.disabled]}
             disabled={busy}
-            onPress={() => onResolve(item, 'dismissed')}
+            onPress={() => onDelete(item)}
           >
-            <Text style={styles.dismissText}>Descartar</Text>
+            <Text style={styles.deleteText}>Borrar {deletable.what}</Text>
           </TouchableOpacity>
-          <TouchableOpacity accessibilityRole="button"
-            style={[styles.button, styles.review, busy && styles.disabled]}
-            disabled={busy}
-            onPress={() => onResolve(item, 'reviewed')}
-          >
-            <Text style={styles.reviewText}>Revisado</Text>
-          </TouchableOpacity>
-        </View>
+        )}
       </View>
     );
   };
@@ -117,5 +196,7 @@ const styles = StyleSheet.create({
   dismissText: { color: '#fff' },
   review: { backgroundColor: '#b388ff' },
   reviewText: { color: '#000', fontWeight: 'bold' },
+  delete: { marginTop: 12, marginLeft: 0, alignItems: 'center', borderWidth: 1, borderColor: '#ff8a80' },
+  deleteText: { color: '#ff8a80', fontWeight: 'bold' },
   disabled: { opacity: 0.5 },
 });

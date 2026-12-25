@@ -3,7 +3,13 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius, spacing } from '../../theme';
 import { formatTimeAgo } from '../../utils/formatters';
-import { notificationText } from '../../utils/notificationText';
+import {
+  isPlanNotification,
+  isPlanSystemNotification,
+  isRaiteSystemNotification,
+  isRaiteTripNotification,
+  notificationText,
+} from '../../utils/notificationText';
 import Avatar from '../common/Avatar';
 import AppText from '../ui/AppText';
 
@@ -11,7 +17,8 @@ const iconFor = (type: string): React.ComponentProps<typeof Ionicons>['name'] =>
   if (type === 'message') return 'chatbubble';
   if (type.endsWith('_like')) return 'heart';
   if (type.endsWith('_comment')) return 'chatbox';
-  if (type === 'raite_request') return 'car';
+  if (type === 'raite_request' || isRaiteTripNotification(type)) return 'car';
+  if (isPlanNotification(type)) return 'calendar';
   if (type === 'report_created') return 'flag';
   return 'notifications';
 };
@@ -34,7 +41,11 @@ export default function NotificationRow({ item, onPress }: Props) {
   const { name, action } = notificationText(item);
   const detail = detailFor(item);
   const unread = item.type === 'message' || !item.read;
-  const photo = item.type === 'message' ? item.userPhoto : item.fromUserPhoto;
+  // Cancelaciones, cambios y recordatorios no son de nadie en particular: van con la inicial de Foreign.
+  const system = isRaiteSystemNotification(item.type) || isPlanSystemNotification(item.type);
+  const fromPerson = !system && (isRaiteTripNotification(item.type) || isPlanNotification(item.type));
+  const photo = system ? undefined : item.type === 'message' ? item.userPhoto : item.fromUserPhoto;
+  const avatarName = name ?? (fromPerson ? item.fromUserName : 'Foreign');
 
   return (
     <Pressable
@@ -43,7 +54,7 @@ export default function NotificationRow({ item, onPress }: Props) {
       style={({ pressed }) => [styles.row, unread && styles.unread, pressed && styles.pressed]}
     >
       <View>
-        <Avatar name={name ?? 'Foreign'} photo={photo || undefined} size={48} />
+        <Avatar name={avatarName} photo={photo || undefined} size={48} />
         <View style={styles.icon}>
           <Ionicons name={iconFor(item.type)} size={14} color={colors.onLight} />
         </View>

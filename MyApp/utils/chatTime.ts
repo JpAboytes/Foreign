@@ -11,6 +11,12 @@ export const clockTime = (ms: number): string => {
   return `${hours % 12 || 12}:${String(date.getMinutes()).padStart(2, '0')} ${hours < 12 ? 'a.m.' : 'p.m.'}`;
 };
 
+/** «23 dic» */
+export const shortDate = (ms: number): string => {
+  const date = new Date(ms);
+  return `${date.getDate()} ${MESES[date.getMonth()]}`;
+};
+
 /** «Hoy», «Ayer», «12 dic» o «12 dic 2025» si es de otro año. */
 export const dayLabel = (ms: number, now: number = Date.now()): string => {
   const days = Math.round((dayStart(now) - dayStart(ms)) / 86_400_000);
@@ -18,8 +24,12 @@ export const dayLabel = (ms: number, now: number = Date.now()): string => {
   if (days === 1) return 'Ayer';
   const date = new Date(ms);
   const year = date.getFullYear() === new Date(now).getFullYear() ? '' : ` ${date.getFullYear()}`;
-  return `${date.getDate()} ${MESES[date.getMonth()]}${year}`;
+  return `${shortDate(ms)}${year}`;
 };
+
+/** Hora del último mensaje en una lista: «6:30 p.m.» si es de hoy; si no, el día. */
+export const listTime = (ms: number, now: number = Date.now()): string =>
+  dayStart(ms) === dayStart(now) ? clockTime(ms) : dayLabel(ms, now);
 
 type Timed = { from: string; timestamp: number };
 

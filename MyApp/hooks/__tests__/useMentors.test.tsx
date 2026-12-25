@@ -74,6 +74,15 @@ describe('useMentors: bloqueados y filtros', () => {
     expect(uids(ref)).toEqual(['m2']);
   });
 
+  it('la búsqueda no distingue acentos', async () => {
+    mockGetMentors.mockResolvedValue([{ uid: 'm1', name: 'José' }, { uid: 'm2', name: 'Beto', topics: ['Física'] }]);
+    const ref = await mount();
+    act(() => ref.current!.updateFilter({ searchTerm: 'jose ' }));
+    expect(uids(ref)).toEqual(['m1']);
+    act(() => ref.current!.updateFilter({ searchTerm: 'fisica' }));
+    expect(uids(ref)).toEqual(['m2']);
+  });
+
   it('la respuesta tardía del filtro anterior no reemplaza a la actual', async () => {
     let resolveUni!: (list: unknown[]) => void;
     mockByUni.mockReturnValue(new Promise((r) => { resolveUni = r; }));

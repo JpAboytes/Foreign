@@ -5,6 +5,7 @@ import { Platform } from 'react-native';
 import { supabase } from './supabase/client';
 
 import { logError, logWarning } from './monitoring';
+import { isPlanNotification, planNotificationPath, isRaiteTripNotification } from '../utils/notificationText';
 // Datos que envía la cola de push (ver trigger enqueue_push_for_notification).
 export interface PushData {
   notification_id?: string;
@@ -126,7 +127,7 @@ export const getRouteForPushData = (data: PushData | null | undefined): PushRout
   }
   if (type.startsWith('post_')) {
     return contentId
-      ? { pathname: '/(drawer)/(tabs)/feed', params: { showPostId: contentId } }
+      ? { pathname: '/extra/post', params: { id: contentId } }
       : null;
   }
   if (type.startsWith('forum_question_')) {
@@ -140,10 +141,16 @@ export const getRouteForPushData = (data: PushData | null | undefined): PushRout
         }
       : null;
   }
+  if (isRaiteTripNotification(type)) {
+    return contentId ? { pathname: '/extra/raiteDetail', params: { raiteId: contentId } } : null;
+  }
+  if (isPlanNotification(type)) {
+    return contentId ? { pathname: planNotificationPath(type), params: { planId: contentId } } : null;
+  }
   if (type === 'raite_request') {
     return {
       pathname: '/(drawer)/(tabs)/map',
-      params: { showRaiteRequest: contentId, fromUserId: data?.from_user_id ?? '' },
+      params: { showRaiteRequest: contentId, fromUserId: data?.from_user_id ?? '', openedAt: String(Date.now()) },
     };
   }
   if (type === 'report_created') {
@@ -152,6 +159,18 @@ export const getRouteForPushData = (data: PushData | null | undefined): PushRout
   }
   // Solicitudes de amistad, raites aceptados/cancelados y demás: bandeja de notificaciones.
   return { pathname: '/extra/notifications' };
+};
+
+let lastOpenedId: string | null = null;
+
+// El mismo toque puede llegar dos veces: por el listener y como la última respuesta guardada. Se atiende una vez
+// y se borra; si no, volvía a abrirse al cerrar sesión y entrar de nuevo.
+const takeRoute = (response: Notifications.NotificationResponse): PushRoute | null => {
+  const { identifier, content } = response.notification.request;
+  Notifications.clearLastNotificationResponse();
+  if (identifier === lastOpenedId) return null;
+  lastOpenedId = identifier;
+  return getRouteForPushData((content.data ?? {}) as PushData);
 };
 
 // Escucha notificaciones recibidas (primer plano) y tocadas. Devuelve la función de limpieza.
@@ -163,7 +182,7 @@ export const subscribeToPushEvents = (handlers: {
     handlers.onReceived?.((n.request.content.data ?? {}) as PushData);
   });
   const response = Notifications.addNotificationResponseReceivedListener(r => {
-    const route = getRouteForPushData((r.notification.request.content.data ?? {}) as PushData);
+    const route = takeRoute(r);
     if (route) handlers.onOpened(route);
   });
   return () => {
@@ -175,6 +194,5 @@ export const subscribeToPushEvents = (handlers: {
 // Notificación que abrió la app desde cerrada (arranque en frío).
 export const getInitialPushRoute = async (): Promise<PushRoute | null> => {
   const response = await Notifications.getLastNotificationResponseAsync();
-  if (!response) return null;
-  return getRouteForPushData((response.notification.request.content.data ?? {}) as PushData);
+  return response ? takeRoute(response) : null;
 };

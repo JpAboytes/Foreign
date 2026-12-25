@@ -1,7 +1,8 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
-import Chip from '../common/Chip';
 import { INTERESTS, canonicalInterests, capitalize } from '../../utils/profileOptions';
+import { spacing } from '../../theme';
+import FilterPill from '../ui/FilterPill';
 
 interface Props {
   selected: string[];
@@ -19,7 +20,7 @@ export default function InterestChips({ selected: value, onChange, testIDPrefix 
       {options.map((interest) => {
         const active = selected.includes(interest);
         return (
-          <Chip
+          <FilterPill
             key={interest}
             testID={`${testIDPrefix}-${interest}`}
             label={capitalize(interest)}
@@ -35,5 +36,5 @@ export default function InterestChips({ selected: value, onChange, testIDPrefix 
 }
 
 const styles = StyleSheet.create({
-  container: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 16 },
+  container: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
 });

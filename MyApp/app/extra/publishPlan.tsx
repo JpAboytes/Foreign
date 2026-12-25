@@ -1,0 +1,96 @@
+import React, { useEffect } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import EmptyState from '../../components/common/EmptyState';
+import ErrorState from '../../components/common/ErrorState';
+import PlanForm from '../../components/plans/PlanForm';
+import { PlanSafetySheet } from '../../components/plans/PlanJoinSheets';
+import { whenPlansEnabled } from '../../components/plans/whenPlansEnabled';
+import CardListSkeleton from '../../components/ui/CardListSkeleton';
+import { useUser } from '../../context/UserContext';
+import { usePlanDetail } from '../../hooks/usePlanDetail';
+import { PLAN_TIPS } from '../../hooks/usePlanJoin';
+import { useRaiteSafety } from '../../hooks/useRaiteSafety';
+import { publishPlan, updatePlan, type PlanInput } from '../../services/planService';
+import { colors } from '../../theme';
+import { planState } from '../../utils/planDetails';
+
+/** Armar un plan o, con `planId`, editar uno propio que aún no empieza. */
+function PublishPlanScreen() {
+  const router = useRouter();
+  const { planId } = useLocalSearchParams<{ planId?: string }>();
+  const { user, userProfile, loading: loadingUser } = useUser();
+  const { plan, loading, error, load, reload } = usePlanDetail(planId, user?.id);
+  const { guard, sheet } = useRaiteSafety(user?.id, PLAN_TIPS);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  // Al renovarse la sesión vuelve a marcarse como cargando: quitar el formulario borraría lo escrito.
+  const waitingUser = loadingUser && !user;
+  const hasCampus = !!userProfile?.campusId;
+
+  if (!planId && !waitingUser) {
+    return (
+      <View style={styles.screen}>
+        <PlanForm
+          hasCampus={hasCampus}
+          guard={guard}
+          onSave={publishPlan}
+          onSaved={(id) =>
+            router.replace({ pathname: '/extra/planDetail', params: { planId: id, published: '1' } })
+          }
+        />
+        <PlanSafetySheet {...sheet} />
+      </View>
+    );
+  }
+  if (loading || waitingUser) {
+    return (
+      <View style={styles.screen}>
+        <CardListSkeleton label="Cargando el plan" height={96} rounded="photo" testID="plan-form-loading" />
+      </View>
+    );
+  }
+  if (error) {
+    return (
+      <View style={styles.screen}>
+        <ErrorState message={error} onRetry={reload} />
+      </View>
+    );
+  }
+  if (!plan || planState(plan, user?.id) !== 'organizing') {
+    return (
+      <View style={[styles.screen, styles.centered]}>
+        <EmptyState
+          icon="calendar-outline"
+          message="Este plan ya no se puede editar."
+          action={{ label: 'Ver planes', onPress: () => router.dismissTo('/extra/planes') }}
+          testID="plan-form-unavailable"
+        />
+      </View>
+    );
+  }
+  const save = async (input: PlanInput) => {
+    await updatePlan(plan.id, input);
+    return plan.id;
+  };
+  return (
+    <View style={styles.screen}>
+      <PlanForm
+        plan={plan}
+        hasCampus={hasCampus}
+        onSave={save}
+        onSaved={(id) => router.dismissTo({ pathname: '/extra/planDetail', params: { planId: id } })}
+      />
+    </View>
+  );
+}
+
+export default whenPlansEnabled(PublishPlanScreen);
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.background },
+  centered: { alignItems: 'center', justifyContent: 'center' },
+});

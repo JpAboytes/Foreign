@@ -21,6 +21,9 @@ export const colors = {
   onLight: '#121212',
   outline: '#3a3a3a',
   unread: '#ff3b30',
+  star: '#ffd54f',
+  /** Fondo de las iniciales de quien no tiene foto. */
+  avatars: ['#7a4a2e', '#2e5f7a', '#3f6b45', '#7a2e5f', '#5a4a8a'],
   /** Fondo translúcido para píldoras y sellos sobre fotos. */
   glass: 'rgba(18,18,18,0.6)',
   /** Fondo de los avisos y diálogos sobre la pantalla. */

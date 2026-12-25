@@ -7,6 +7,8 @@ import Person from '../ui/Person';
 type Props = {
   name: string;
   photo?: string;
+  /** En lugar de la foto, p. ej. la ilustración de un plan. */
+  picture?: React.ReactNode;
   message: string;
   time?: string;
   unread?: number;
@@ -15,7 +17,7 @@ type Props = {
 };
 
 /** Una conversación en la lista de mensajes; las que tienen mensajes nuevos resaltan. */
-export default function ConversationRow({ name, photo, message, time, unread = 0, onPress, testID }: Props) {
+export default function ConversationRow({ name, photo, picture, message, time, unread = 0, onPress, testID }: Props) {
   const unreadText = unread > 9 ? '9+' : String(unread);
   return (
     <Pressable
@@ -24,7 +26,7 @@ export default function ConversationRow({ name, photo, message, time, unread = 0
       onPress={onPress}
       style={({ pressed }) => [styles.row, unread > 0 && styles.unread, pressed && styles.pressed]}
     >
-      <Person name={name} photo={photo} detail={message} detailLines={1} size={48} style={styles.person} />
+      <Person name={name} photo={photo} picture={picture} detail={message} detailLines={1} size={48} style={styles.person} />
       <View style={styles.side}>
         {!!time && (
           <AppText variant="caption" color={colors.textMuted}>

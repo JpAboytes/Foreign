@@ -1,5 +1,6 @@
 import { supabase } from './supabase/client';
 import { track } from './analyticsService';
+import { formatPrice, LISTING_KIND_LABELS, type ListingKind } from '../utils/housing';
 
 // Tipos de contenido que se pueden reportar (coincide con el check de public.reports).
 export type ReportTarget =
@@ -10,7 +11,10 @@ export type ReportTarget =
   | 'message'
   | 'user'
   | 'map_location'
-  | 'raite';
+  | 'raite'
+  | 'housing_listing'
+  | 'plan'
+  | 'plan_message';
 
 export const REPORT_REASONS = [
   'Spam o publicidad',
@@ -110,13 +114,15 @@ export interface AdminReport {
   reason: string;
   status: ReportStatus;
   createdAt: string;
-  // Resumen del contenido reportado, si es posible obtenerlo (los raites no se resumen; los mensajes solo los puede leer un admin mientras el reporte siga abierto).
+  // Resumen del contenido reportado, si es posible obtenerlo (los mensajes solo los puede leer un admin mientras el reporte siga abierto).
   targetSummary?: string;
+  /** Solo en anuncios de vivienda que aún existen: si está oculto. */
+  listingHidden?: boolean;
 }
 
 // tabla y columna de texto a mostrar por tipo de objetivo
 const SUMMARY_SOURCES: Partial<
-  Record<ReportTarget, { table: 'posts' | 'comments' | 'forum_questions' | 'forum_answers' | 'profiles' | 'messages'; column: string }>
+  Record<ReportTarget, { table: 'posts' | 'comments' | 'forum_questions' | 'forum_answers' | 'profiles' | 'messages' | 'plan_messages'; column: string }>
 > = {
   post: { table: 'posts', column: 'caption' },
   comment: { table: 'comments', column: 'text' },
@@ -124,11 +130,14 @@ const SUMMARY_SOURCES: Partial<
   forum_answer: { table: 'forum_answers', column: 'content' },
   user: { table: 'profiles', column: 'name' },
   message: { table: 'messages', column: 'text' },
+  plan_message: { table: 'plan_messages', column: 'text' },
 };
 
 const SUMMARY_MAX = 140;
 
 const truncate = (text: string): string => (text.length > SUMMARY_MAX ? `${text.slice(0, SUMMARY_MAX)}…` : text);
+
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 // Resúmenes por tipo; si una consulta falla o el contenido ya no existe, simplemente no hay resumen.
 const fetchSummaries = async (rows: { target_type: ReportTarget; target_id: string }[]) => {
@@ -136,7 +145,9 @@ const fetchSummaries = async (rows: { target_type: ReportTarget; target_id: stri
   await Promise.all(
     (Object.keys(SUMMARY_SOURCES) as ReportTarget[]).map(async (type) => {
       const source = SUMMARY_SOURCES[type];
-      const ids = [...new Set(rows.filter((r) => r.target_type === type).map((r) => r.target_id))];
+      // target_id es texto libre: en los mensajes de plan, un id que no es UUID dejaría sin resumen a todos.
+      const valid = (id: string) => type !== 'plan_message' || UUID.test(id);
+      const ids = [...new Set(rows.filter((r) => r.target_type === type && valid(r.target_id)).map((r) => r.target_id))];
       if (!source || ids.length === 0) return;
       const { data, error } = await supabase.from(source.table).select(`id, ${source.column}`).in('id', ids);
       if (error || !data) return;
@@ -146,7 +157,53 @@ const fetchSummaries = async (rows: { target_type: ReportTarget; target_id: stri
       }
     })
   );
+  const raiteIds = [...new Set(rows.filter((r) => r.target_type === 'raite').map((r) => r.target_id))];
+  if (raiteIds.length > 0) {
+    // Completo: lo que se reporta suele estar en las notas.
+    const { data } = await supabase.from('raites').select('id, origin, destination, notes').in('id', raiteIds);
+    for (const raite of data ?? []) {
+      const notes = raite.notes.trim();
+      summaries.set(`raite:${raite.id}`, `${raite.origin} a ${raite.destination}${notes ? `. Notas: ${notes}` : ''}`);
+    }
+  }
+  const planIds = [
+    ...new Set(rows.filter((r) => r.target_type === 'plan' && UUID.test(r.target_id)).map((r) => r.target_id)),
+  ];
+  if (planIds.length > 0) {
+    const { data } = await supabase.from('plans').select('id, title, place, details').in('id', planIds);
+    for (const plan of data ?? []) {
+      const details = plan.details.trim();
+      summaries.set(`plan:${plan.id}`, `${plan.title}, en ${plan.place}${details ? `. Detalles: ${details}` : ''}`);
+    }
+  }
   return summaries;
+};
+
+// Anuncios de vivienda reportados: un admin también ve los ocultos. La descripción va completa,
+// porque lo que se reporta suele estar ahí.
+const fetchReportedListings = async (rows: { target_type: ReportTarget; target_id: string }[]) => {
+  // target_id es texto libre: un solo id que no sea UUID haría fallar la consulta de todos.
+  const ids = [
+    ...new Set(
+      rows
+        .filter((r) => r.target_type === 'housing_listing' && UUID.test(r.target_id))
+        .map((r) => r.target_id.toLowerCase())
+    ),
+  ];
+  if (ids.length === 0) return new Map<string, { summary: string; hidden: boolean }>();
+  const { data, error } = await supabase
+    .from('housing_listings')
+    .select('id, kind, zone, price_mxn, description, hidden_at')
+    .in('id', ids);
+  if (error) throw error;
+  return new Map(
+    data.map((row) => {
+      const kind = row.kind as ListingKind;
+      const title = `${LISTING_KIND_LABELS[kind]} en ${row.zone}, ${formatPrice(kind, row.price_mxn)}`;
+      const description = row.description.trim();
+      return [row.id, { summary: description ? `${title}. ${description}` : title, hidden: row.hidden_at !== null }];
+    })
+  );
 };
 
 // Reportes abiertos, los más antiguos primero (SLA de 24 h).
@@ -162,23 +219,28 @@ export const listOpenReports = async (limit = 100): Promise<AdminReport[]> => {
   if (rows.length === 0) return [];
 
   const reporterIds = [...new Set(rows.map((r) => r.reporter_id as string))];
-  const [summaries, reporters] = await Promise.all([
+  const [summaries, listings, reporters] = await Promise.all([
     fetchSummaries(rows),
+    fetchReportedListings(rows),
     supabase.from('profiles').select('id, name').in('id', reporterIds),
   ]);
   const names = new Map<string, string>(((reporters.data ?? []) as any[]).map((p) => [p.id, p.name]));
 
-  return rows.map((r) => ({
-    id: r.id,
-    reporterId: r.reporter_id,
-    reporterName: names.get(r.reporter_id) || undefined,
-    targetType: r.target_type,
-    targetId: r.target_id,
-    reason: r.reason,
-    status: r.status,
-    createdAt: r.created_at,
-    targetSummary: summaries.get(`${r.target_type}:${r.target_id}`),
-  }));
+  return rows.map((r) => {
+    const listing = r.target_type === 'housing_listing' ? listings.get(r.target_id.toLowerCase()) : undefined;
+    return {
+      id: r.id,
+      reporterId: r.reporter_id,
+      reporterName: names.get(r.reporter_id) || undefined,
+      targetType: r.target_type,
+      targetId: r.target_id,
+      reason: r.reason,
+      status: r.status,
+      createdAt: r.created_at,
+      targetSummary: listing?.summary ?? summaries.get(`${r.target_type}:${r.target_id}`),
+      listingHidden: listing?.hidden,
+    };
+  });
 };
 
 // Marca un reporte como revisado o descartado (solo el admin puede, por RLS).

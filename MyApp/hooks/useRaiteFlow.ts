@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Alert } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import type { LatLng } from 'react-native-maps';
@@ -21,8 +21,7 @@ export type FriendRaiteRequest = {
 /** Flujo completo de "Pedir Raite" (enviar, cancelar, recibir y aceptar solicitudes). */
 export function useRaiteFlow(
   currentUserId: string | null,
-  userLocation: LatLng | null,
-  setFriends: (friends: any[]) => void
+  userLocation: LatLng | null
 ) {
   const router = useRouter();
   const params = useLocalSearchParams();
@@ -57,7 +56,8 @@ export function useRaiteFlow(
         })
         .catch((error) => logError('Error obteniendo solicitud de raite', error));
     }
-  }, [params]);
+    // `params` es un objeto nuevo en cada render; `openedAt` cambia con cada aviso que se toca, aunque sea del mismo amigo.
+  }, [params?.showRaiteRequest, params?.fromUserId, params?.openedAt]);
 
   // Solicitudes de raite que me mandan mis amigos (en tiempo real)
   useEffect(() => {
@@ -106,6 +106,12 @@ export function useRaiteFlow(
     setFriendSelectionModalVisible(true);
   };
 
+  /** Cierra la confirmación sin tocar un raite que ya se haya mandado. */
+  const closeRaiteConfirm = () => {
+    setRaisteConfirmModalVisible(false);
+    setSelectedRaitePlace(null);
+  };
+
   const cancelRaiteRequest = async () => {
     try {
       await cancelRaiteRequestRealtime();
@@ -134,8 +140,14 @@ export function useRaiteFlow(
 
     setFriendSelectionModalVisible(false);
     setSelectedRaitePlace(null);
-    setFriends([]);
+    setSelectedFriends([]);
+    clearRaiteTimeout();
     setIsRaiteActive(false);
+  };
+
+  const clearRaiteTimeout = () => {
+    if (raiteTimeoutId) clearTimeout(raiteTimeoutId);
+    setRaiteTimeoutId(null);
   };
 
   const toggleRaiteMode = () => {
@@ -152,19 +164,28 @@ export function useRaiteFlow(
 
         setRaiteTimeoutId(timeoutId as unknown as number);
       } else {
-        if (raiteTimeoutId) {
-          clearTimeout(raiteTimeoutId);
-          setRaiteTimeoutId(null);
-        }
+        clearRaiteTimeout();
+        setSelectedFriends([]);
 
         setSelectedRaitePlace(null);
-        setRaisteConfirmModalVisible(true);
+        setRaisteConfirmModalVisible(false);
         setFriendSelectionModalVisible(false);
       }
 
       return newState;
     });
   };
+
+  // La pantalla Raites abre el mapa con `askRaite` para marcar el destino; cada toque trae un valor distinto.
+  // Sin ubicación no se puede pedir, así que espera a que llegue.
+  const askedAt = params?.askRaite as string | undefined;
+  const startedAt = useRef<string | undefined>(undefined);
+  const waitingForLocation = !!askedAt && !userLocation && startedAt.current !== askedAt;
+  useEffect(() => {
+    if (!askedAt || !userLocation || startedAt.current === askedAt) return;
+    startedAt.current = askedAt;
+    if (!isRaiteActive) toggleRaiteMode();
+  }, [askedAt, userLocation]);
 
   const handleAcceptRaite = async () => {
     if (!selectedFriendRaite || !currentUserId) return;
@@ -200,6 +221,8 @@ export function useRaiteFlow(
     setRaiteAlertModalVisible,
     selectedFriendRaite,
     isRaiteActive,
+    askedAt,
+    waitingForLocation,
     selectedRaitePlace,
     raiteConfirmModalVisible,
     friendSelectionModalVisible,
@@ -208,6 +231,7 @@ export function useRaiteFlow(
     handleMapPress,
     confirmRaiteRequest,
     cancelRaiteRequest,
+    closeRaiteConfirm,
     toggleFriendSelection,
     sendRaiteRequest,
     toggleRaiteMode,

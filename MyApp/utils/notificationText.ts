@@ -1,8 +1,28 @@
+// Avisos de raites programados. Su texto completo viene en contentText y contentId es el raite.
+export const isRaiteTripNotification = (type: string): boolean =>
+  type.startsWith('raite_seat_') || type === 'raite_trip_cancelled';
+
+// Las cancelaciones son avisos del sistema: el remitente guardado es quien las recibe, no quien canceló.
+export const isRaiteSystemNotification = (type: string): boolean =>
+  type === 'raite_seat_cancelled' || type === 'raite_trip_cancelled';
+
+/** A dónde lleva un aviso de planes. */
+export const planNotificationPath = (type: string) =>
+  type === 'plan_message' ? ('/extra/planChat' as const) : ('/extra/planDetail' as const);
+
+// Avisos de planes. Su texto completo viene en contentText y contentId es el plan.
+export const isPlanNotification = (type: string): boolean => type.startsWith('plan_');
+
+// Solo publicar y sumarse van a nombre de alguien; los demás son avisos del sistema.
+export const isPlanSystemNotification = (type: string): boolean =>
+  isPlanNotification(type) && type !== 'plan_created' && type !== 'plan_joined';
+
 type NotificationText = {
   type: string;
   senders?: { name: string }[];
   fromUserName?: string;
   userName?: string;
+  contentText?: string;
   /** Cuántas personas hicieron lo mismo. */
   count?: number;
   unreadCount?: number;
@@ -24,6 +44,17 @@ export const notificationText = (item: NotificationText): { name?: string; actio
 
   if (item.type === 'report_created') return { action: 'Nuevo reporte por revisar' };
   if (item.type === 'raite_request') return { name, action: 'te ha solicitado un raite' };
+  if (isRaiteTripNotification(item.type)) {
+    const others = item.type === 'raite_seat_requested' ? (item.senders?.length ?? 1) - 1 : 0;
+    // El texto completo lo escribe la base de datos; solo se arma aquí cuando pidieron varias personas.
+    if (others > 0) return { name, action: `y ${others} más pidieron lugar en tu raite` };
+    return { action: item.contentText || 'Hay novedades en un raite' };
+  }
+  if (isPlanNotification(item.type)) {
+    const others = item.type === 'plan_joined' ? (item.senders?.length ?? 1) - 1 : 0;
+    if (others > 0) return { name, action: `y ${others} más se sumaron a tu plan` };
+    return { action: item.contentText || 'Hay novedades en un plan' };
+  }
   if (item.type === 'message') {
     const unread = item.unreadCount ?? 1;
     return { name, action: `te ha enviado ${unread > 1 ? `${unread} mensajes` : 'un mensaje'}` };
