@@ -5,14 +5,12 @@ import { colors, radius, spacing } from '../../theme';
 import AppText from './AppText';
 import Avatar from '../common/Avatar';
 import Photo from './Photo';
-import Stamp from './Stamp';
 
 type Props = {
   image: ImageSource | string | number;
   /** Texto, o el campo para escribirlo. */
   text?: React.ReactNode;
   author: { name: string; photo?: string; detail?: string };
-  stamp: { title: string; detail?: string };
   photoHeight?: number;
   /** Grados de giro. Quien la usa pasa 0 si el teléfono pide reducir movimiento. */
   tilt?: number;
@@ -27,17 +25,14 @@ type Props = {
   style?: StyleProp<ViewStyle>;
 };
 
-/** Una publicación como postal: foto con sello, texto y remitente sobre papel claro. */
+/** Una publicación como postal: foto, texto y remitente sobre papel claro. */
 export default function Postcard({
-  image, text, author, stamp, photoHeight = 300, tilt = 0, numberOfLines, action, onPress, photoAction, style,
+  image, text, author, photoHeight = 300, tilt = 0, numberOfLines, action, onPress, photoAction, style,
 }: Props) {
   const paper = [styles.paper, tilt !== 0 && { transform: [{ rotate: `${tilt}deg` }] }, style];
   const content = (
     <>
       <Photo source={image} alt={`Foto de ${author.name}`} style={{ height: photoHeight }}>
-        <View style={styles.stamp}>
-          <Stamp title={stamp.title} detail={stamp.detail} />
-        </View>
         {photoAction && <View style={styles.photoAction}>{photoAction}</View>}
       </Photo>
       <View style={styles.back}>
@@ -80,7 +75,6 @@ export default function Postcard({
 
 const styles = StyleSheet.create({
   paper: { padding: spacing.sm, borderRadius: radius.card, backgroundColor: colors.paper },
-  stamp: { position: 'absolute', top: spacing.md, right: spacing.md },
   photoAction: { position: 'absolute', bottom: spacing.md, left: spacing.md },
   back: { gap: spacing.md, paddingHorizontal: spacing.md, paddingTop: spacing.md, paddingBottom: spacing.sm },
   // Si el nombre y el botón no caben juntos, el botón baja.

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, StyleSheet, View } from 'react-native';
+import { Alert } from '../../utils/alerts';
 import { Ionicons } from '@expo/vector-icons';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import ImagePicker from './ImagePicker';
@@ -44,32 +45,32 @@ export default function SignupForm({
   const handleSignup = async () => {
     // Validaciones
     if (!email.includes('@')) {
-      alert('Introduce un correo electrónico válido');
+      Alert.alert('Introduce un correo válido');
       return;
     }
     
     if (password.length < 6) {
-      alert('La contraseña debe tener al menos 6 caracteres');
+      Alert.alert('Contraseña muy corta', 'Debe tener al menos 6 caracteres.');
       return;
     }
     
     if (password !== confirmPassword) {
-      alert('Las contraseñas no coinciden');
+      Alert.alert('Las contraseñas no coinciden');
       return;
     }
     
     if (!name.trim()) {
-      alert('Por favor introduce tu nombre');
+      Alert.alert('Escribe tu nombre');
       return;
     }
     
     if (!campus.university) {
-      alert('Por favor elige tu campus o escribe tu universidad');
+      Alert.alert('Elige tu campus o escribe tu universidad');
       return;
     }
     
     if (!acceptedTerms) {
-      alert('Debes aceptar los Términos y Condiciones para crear tu cuenta');
+      Alert.alert('Falta aceptar los términos', 'Acepta los Términos y Condiciones para crear tu cuenta.');
       return;
     }
 

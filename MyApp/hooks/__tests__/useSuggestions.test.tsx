@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, jest, beforeEach } from '@jest/globals';
-import { Alert } from 'react-native';
+import { Alert } from '../../utils/alerts';
 import TestRenderer, { act } from 'react-test-renderer';
 
 const mockGet: any = jest.fn();

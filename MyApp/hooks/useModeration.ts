@@ -1,29 +1,12 @@
 import { useCallback } from 'react';
-import { Alert, Platform } from 'react-native';
+import { Alert } from '../utils/alerts';
 import { blockUser, reportContent, REPORT_REASONS, ReportTarget } from '../services/moderationService';
 
-// Android solo muestra 3 botones por alerta: los motivos van en varias, y tocar afuera cancela.
-const ANDROID_REASONS_PER_ALERT = 2;
-
-const askReason = (title: string, reasons: readonly string[], onChoose: (reason: string) => void) => {
-  const cancel = { text: 'Cancelar', style: 'cancel' as const };
-  const toButton = (reason: string) => ({ text: reason, onPress: () => onChoose(reason) });
-
-  if (Platform.OS !== 'android') {
-    Alert.alert(title, 'Elige el motivo', [...reasons.map(toButton), cancel]);
-    return;
-  }
-  const rest = reasons.slice(ANDROID_REASONS_PER_ALERT);
-  const last = rest.length
-    ? { text: 'Más motivos', onPress: () => askReason(title, rest, onChoose) }
-    : cancel;
-  Alert.alert(
-    title,
-    'Elige el motivo. Toca afuera para cancelar.',
-    [last, ...reasons.slice(0, ANDROID_REASONS_PER_ALERT).map(toButton)],
-    { cancelable: true }
-  );
-};
+const askReason = (title: string, reasons: readonly string[], onChoose: (reason: string) => void) =>
+  Alert.alert(title, 'Elige el motivo', [
+    ...reasons.map((reason) => ({ text: reason, onPress: () => onChoose(reason) })),
+    { text: 'Cancelar', style: 'cancel' },
+  ]);
 
 // Flujo compartido de reportar / bloquear (Apple 1.2 y UGC de Google Play).
 export function useModeration(currentUserId: string | null | undefined) {

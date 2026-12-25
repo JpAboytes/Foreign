@@ -1,14 +1,18 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert } from '../../utils/alerts';
 import { usePreventRemove } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAnnouncement } from '../../hooks/useAnnouncement';
 import { logError } from '../../services/monitoring';
+import { PhotoUploadError } from '../../services/privatePhotoService';
 import { PlanError, type Plan, type PlanCategory, type PlanInput, type PlanVisibility } from '../../services/planService';
 import { colors, spacing } from '../../theme';
-import { planDayLabel, planDays, suggestedStart, zonedParts } from '../../utils/planDates';
+import type { Campus } from '../../services/campusService';
+import { isOtherTimeZone, planDayLabel, planDays, suggestedStart, zonedParts } from '../../utils/planDates';
 import { PLAN_CATEGORIES } from '../../utils/planDetails';
+import { placeTimeZone } from '../../utils/raitePlaces';
 import { isExpectedPlanError, planErrorMessage } from '../../utils/planMessages';
 import { DEPARTURE_TIMES, deviceTimeZone, formatTime, fromZoned } from '../../utils/raiteDates';
 import MaxWidthContainer from '../MaxWidthContainer';
@@ -19,6 +23,7 @@ import ChoiceGroup from '../ui/ChoiceGroup';
 import Field from '../ui/Field';
 import IconButton from '../ui/IconButton';
 import SelectField from '../ui/SelectField';
+import PlanPhotoField, { type PlanFormPhoto } from './PlanPhotoField';
 
 const MIN_CAPACITY = 2;
 const MAX_CAPACITY = 30;
@@ -27,7 +32,7 @@ const VISIBILITIES = [
   { value: 'friends', label: 'Solo mis amigos' },
 ] as const;
 
-type Errors = Partial<Record<'title' | 'category' | 'place' | 'start' | 'capacity' | 'visibility' | 'form', string>>;
+type Errors = Partial<Record<'title' | 'category' | 'place' | 'start' | 'capacity' | 'visibility' | 'photo' | 'form', string>>;
 
 /** En qué campo se muestra cada rechazo del servidor; los demás van junto al botón. */
 const ERROR_FIELDS: Partial<Record<PlanError['status'], keyof Errors>> = {
@@ -37,12 +42,15 @@ const ERROR_FIELDS: Partial<Record<PlanError['status'], keyof Errors>> = {
   too_far: 'start',
   capacity_too_low: 'capacity',
   campus_required: 'visibility',
+  invalid_photo: 'photo',
 };
 
 type Props = {
   /** Plan que se edita; sin él se arma uno nuevo. */
   plan?: Plan;
   hasCampus: boolean;
+  /** Campus de quien arma el plan: de ahí sale la hora de los planes del campus. */
+  campus?: Pick<Campus, 'city' | 'state'>;
   /** Guarda en el servidor y devuelve el id del plan. */
   onSave: (plan: PlanInput) => Promise<string>;
   /** Ya se guardó y se puede dejar la pantalla. */
@@ -53,21 +61,21 @@ type Props = {
 
 const saveNow = (action: () => Promise<void>) => action();
 
-export default function PlanForm({ plan, hasCampus, onSave, onSaved, guard = saveNow }: Props) {
+export default function PlanForm({ plan, hasCampus, campus, onSave, onSaved, guard = saveNow }: Props) {
   const { bottom } = useSafeAreaInsets();
   const headerHeight = useHeaderHeight();
-  // Al editar se conserva la hora del lugar del plan, aunque el teléfono ande en otra zona.
-  const [timeZone] = useState(() => plan?.startsTz ?? deviceTimeZone());
   const [initial] = useState(() => ({
     title: plan?.title ?? '',
     category: (plan?.category ?? null) as PlanCategory | null,
     place: plan?.place ?? '',
-    ...(plan ? zonedParts(plan.startsAt, timeZone) : suggestedStart(timeZone)),
     capacity: plan?.capacity ?? 8,
     visibility: (plan?.visibility ?? null) as PlanVisibility | null,
     details: plan?.details ?? '',
+    photo: (plan?.photo ?? null) as PlanFormPhoto | null,
   }));
   const [values, setValues] = useState(initial);
+  // Vacío mientras no se toque: la hora sugerida depende de la zona.
+  const [picked, setPicked] = useState<{ day: string; time: string } | null>(null);
   const [errors, setErrors] = useState<Errors>({});
   const [saving, setSaving] = useState(false);
   const [savedId, setSavedId] = useState<string | null>(null);
@@ -79,24 +87,57 @@ export default function PlanForm({ plan, hasCampus, onSave, onSaved, guard = sav
 
   // Sin elegir, el plan es para el campus si la persona ya tiene uno. Uno que ya es del campus se puede quedar así.
   const canOpenToCampus = hasCampus || plan?.visibility === 'campus';
-  const visibility = values.visibility ?? (canOpenToCampus ? 'campus' : 'friends');
+  const defaultVisibility = initial.visibility ?? (canOpenToCampus ? 'campus' : 'friends');
+  const visibility = values.visibility ?? defaultVisibility;
+
+  // Un plan del campus va con la hora de allá, aunque quien lo arma ande en otra zona; uno para amigos puede ser donde
+  // sea y va con la del teléfono. Al editar se conserva la que ya tenía.
+  const campusZone = campus ? placeTimeZone(`${campus.city}, ${campus.state}`) : null;
+  const timeZone = plan?.startsTz ?? (visibility === 'campus' && campusZone ? campusZone : deviceTimeZone());
+  const start = useMemo(
+    () => (plan ? zonedParts(plan.startsAt, timeZone) : suggestedStart(timeZone)),
+    [plan, timeZone],
+  );
+  const { day, time } = picked ?? start;
+  const chosenStart = fromZoned(day, time, timeZone).toISOString();
+  const zoneNote = isOtherTimeZone(chosenStart, timeZone)
+    ? `Es la hora ${plan ? 'del lugar del plan' : `de ${campus?.city}`}, no la de tu teléfono.`
+    : !plan && hasCampus && (!campusZone || isOtherTimeZone(chosenStart, campusZone))
+      ? 'Es la hora de tu teléfono.'
+      : undefined;
 
   const change = <K extends keyof typeof initial>(key: K, value: (typeof initial)[K], error?: keyof Errors) => {
     setValues((current) => ({ ...current, [key]: value }));
     if (error) setErrors((current) => ({ ...current, [error]: undefined, form: undefined }));
   };
 
+  // Al tocar uno se fijan los dos: el otro no debe cambiar solo si después cambia la zona.
+  const changeStart = (next: { day: string } | { time: string }) => {
+    setPicked({ day, time, ...next });
+    setErrors((current) => ({ ...current, start: undefined, form: undefined }));
+  };
+
   const dayOptions = useMemo(
-    () => planDays(timeZone).map((value) => ({ value, label: planDayLabel(value, timeZone) })),
-    [timeZone],
+    () =>
+      // El día elegido puede quedar fuera al pasar a una zona donde todavía es ayer.
+      [...new Set([...planDays(timeZone), day])]
+        .sort()
+        .map((value) => ({ value, label: planDayLabel(value, timeZone) })),
+    [timeZone, day],
   );
   const timeOptions = useMemo(
     () =>
-      [...new Set([...DEPARTURE_TIMES, initial.time])].sort().map((value) => ({ value, label: formatTime(value) })),
-    [initial.time],
+      [...new Set([...DEPARTURE_TIMES, start.time])].sort().map((value) => ({ value, label: formatTime(value) })),
+    [start.time],
   );
 
-  const dirty = (Object.keys(initial) as (keyof typeof initial)[]).some((key) => values[key] !== initial[key]);
+  const sameStart = day === start.day && time === start.time;
+  const dirty =
+    !sameStart ||
+    visibility !== defaultVisibility ||
+    (Object.keys(initial) as (keyof typeof initial)[]).some(
+      (key) => key !== 'visibility' && values[key] !== initial[key],
+    );
   usePreventRemove(dirty && !savedId && !leaving, ({ repeat }) => {
     const [title, message, stay] = saving
       ? ['Tu plan se está guardando', 'Si sales ahora, revisa en «Mis planes» si quedó guardado.', 'Esperar']
@@ -132,6 +173,10 @@ export default function PlanForm({ plan, hasCampus, onSave, onSaved, guard = sav
   }, [savedId]);
 
   const showError = (error: unknown) => {
+    if (error instanceof PhotoUploadError) {
+      setErrors({ form: 'No se subió la foto. Inténtalo otra vez o quítala.' });
+      return;
+    }
     if (!isExpectedPlanError(error)) logError('Error guardando el plan', error);
     const field = error instanceof PlanError ? ERROR_FIELDS[error.status] : undefined;
     setErrors({ [field ?? 'form']: planErrorMessage(error) });
@@ -158,8 +203,8 @@ export default function PlanForm({ plan, hasCampus, onSave, onSaved, guard = sav
     const place = values.place.trim();
     const { category } = values;
     // Un plan que se edita sin tocar la hora conserva sus segundos: así no se avisa de un cambio que no hubo.
-    const sameTime = !!plan && values.day === initial.day && values.time === initial.time;
-    const startsAt = sameTime ? new Date(plan.startsAt) : fromZoned(values.day, values.time, timeZone);
+    const sameTime = !!plan && sameStart;
+    const startsAt = sameTime ? new Date(plan.startsAt) : fromZoned(day, time, timeZone);
     const found: Errors = {
       title: title ? undefined : 'Escribe qué se arma.',
       category: category ? undefined : 'Elige una categoría.',
@@ -183,6 +228,7 @@ export default function PlanForm({ plan, hasCampus, onSave, onSaved, guard = sav
       capacity: values.capacity,
       visibility,
       details: values.details.trim(),
+      photo: values.photo && ('path' in values.photo ? { path: values.photo.path } : { uri: values.photo.uri }),
     };
     submitting.current = true;
     setSaving(true);
@@ -219,6 +265,10 @@ export default function PlanForm({ plan, hasCampus, onSave, onSaved, guard = sav
             testID="plan-form-title"
           />
           <View style={styles.group}>
+            <PlanPhotoField photo={values.photo} onChange={(value) => change('photo', value, 'photo')} />
+            <Problem text={errors.photo} />
+          </View>
+          <View style={styles.group}>
             <ChoiceGroup
               label="Categoría"
               options={PLAN_CATEGORIES}
@@ -243,9 +293,9 @@ export default function PlanForm({ plan, hasCampus, onSave, onSaved, guard = sav
                 <SelectField
                   label="Día"
                   icon="calendar-outline"
-                  value={values.day}
+                  value={day}
                   options={dayOptions}
-                  onChange={(value) => change('day', value, 'start')}
+                  onChange={(value) => changeStart({ day: value })}
                   testID="plan-form-day"
                 />
               </View>
@@ -253,13 +303,18 @@ export default function PlanForm({ plan, hasCampus, onSave, onSaved, guard = sav
                 <SelectField
                   label="Hora"
                   icon="time-outline"
-                  value={values.time}
+                  value={time}
                   options={timeOptions}
-                  onChange={(value) => change('time', value, 'start')}
+                  onChange={(value) => changeStart({ time: value })}
                   testID="plan-form-time"
                 />
               </View>
             </View>
+            {!!zoneNote && (
+              <AppText variant="caption" color={colors.textMuted} testID="plan-form-zone">
+                {zoneNote}
+              </AppText>
+            )}
             <Problem text={errors.start} testID="plan-form-start-error" />
           </View>
           <View style={styles.group}>
@@ -330,6 +385,7 @@ export default function PlanForm({ plan, hasCampus, onSave, onSaved, guard = sav
           <Notice
             icon="shield-checkmark-outline"
             tone="good"
+            announce={false}
             title="Queda en un lugar público"
             text="No pongas tu dirección ni la de alguien más."
           />

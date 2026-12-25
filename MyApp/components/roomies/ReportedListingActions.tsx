@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Alert } from '../../utils/alerts';
 import { useRouter } from 'expo-router';
 import { deleteListing, setListingHidden } from '../../services/housingService';
 import { logError } from '../../services/monitoring';

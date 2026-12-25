@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Device from 'expo-device';
 import * as Notifications from 'expo-notifications';
 import Constants from 'expo-constants';
@@ -21,7 +22,29 @@ export interface PushRoute {
   params?: Record<string, string>;
 }
 
+// También se guarda en el teléfono: si al abrir la app no se pudo registrar otra vez (p. ej. sin red), al cerrar
+// sesión hay que borrar el de la vez anterior, o seguirían llegando los push de esa cuenta.
+const TOKEN_KEY = 'pushToken';
 let registeredToken: string | null = null;
+
+const rememberToken = async (token: string | null): Promise<void> => {
+  registeredToken = token;
+  try {
+    if (token) await AsyncStorage.setItem(TOKEN_KEY, token);
+    else await AsyncStorage.removeItem(TOKEN_KEY);
+  } catch (error) {
+    logError('Error al guardar el push token en el teléfono', error);
+  }
+};
+
+const readStoredToken = async (): Promise<string | null> => {
+  try {
+    return await AsyncStorage.getItem(TOKEN_KEY);
+  } catch (error) {
+    logError('Error al leer el push token del teléfono', error);
+    return null;
+  }
+};
 
 // Cómo se muestran las notificaciones con la app en primer plano.
 export const configureForegroundHandler = (): void => {
@@ -86,6 +109,8 @@ export const registerForPushNotifications = async (userId: string): Promise<stri
   const token = await getExpoPushToken();
   if (!token) return null;
 
+  // Antes de mandarlo: aunque se pierda la respuesta, el servidor pudo haberlo guardado.
+  await rememberToken(token);
   const platform = Platform.OS === 'ios' ? 'ios' : 'android';
   const { error } = await supabase
     .from('push_tokens')
@@ -97,20 +122,19 @@ export const registerForPushNotifications = async (userId: string): Promise<stri
     logError('Error al guardar el push token', error);
     return null;
   }
-  registeredToken = token;
   return token;
 };
 
 // Borra el token de este dispositivo. Debe llamarse antes de cerrar sesión (RLS: solo el dueño borra).
 export const unregisterPushToken = async (): Promise<void> => {
-  const token = registeredToken;
+  const token = registeredToken ?? (await readStoredToken());
   if (!token) return;
   const { error } = await supabase.from('push_tokens').delete().eq('token', token);
   if (error) {
     logError('Error al eliminar el push token', error);
     return;
   }
-  registeredToken = null;
+  await rememberToken(null);
 };
 
 // Traduce los datos de una notificación a una ruta de la app (misma lógica que la pantalla de notificaciones).

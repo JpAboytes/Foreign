@@ -17,6 +17,7 @@ import SearchField from '../../components/ui/SearchField';
 import { excludeBlocked } from '../../services/moderationService';
 import type { PlanChatSummary } from '../../services/planChatService';
 import { useBlockedIds } from '../../hooks/useBlockedIds';
+import { matchesSearch } from '../../utils/profileOptions';
 import { colors, spacing } from '../../theme';
 import { listTime } from '../../utils/chatTime';
 import { plansEnabled } from '../../utils/features';
@@ -61,16 +62,7 @@ export default function MessagesScreen() {
   useEffect(() => {
     // Las conversaciones con usuarios bloqueados no se muestran
     const visible = excludeBlocked(friends, blockedIds, (f) => f.id);
-    if (searchQuery) {
-      const lowercasedQuery = searchQuery.toLowerCase();
-      const filtered = visible.filter(friend =>
-        friend.name.toLowerCase().includes(lowercasedQuery) ||
-        friend.lastMessage?.toLowerCase().includes(lowercasedQuery)
-      );
-      setFilteredFriends(filtered);
-    } else {
-      setFilteredFriends(visible);
-    }
+    setFilteredFriends(visible.filter((friend) => matchesSearch(`${friend.name} ${friend.lastMessage ?? ''}`, searchQuery)));
   }, [searchQuery, friends, blockedIds]);
 
   const sections = useMemo((): { title: string; data: Row[] }[] => {

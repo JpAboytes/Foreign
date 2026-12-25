@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Text, TextInput, TouchableOpacity, Alert, StyleSheet, View, ActivityIndicator } from 'react-native';
+import { Text, TextInput, TouchableOpacity, StyleSheet, View, ActivityIndicator } from 'react-native';
+import { Alert } from '../../../utils/alerts';
 import { updateEditableItem } from '../../../services/adminService';
 import { useEditableItem } from '../../../hooks/useEditableItem';
 import ErrorState from '../../../components/common/ErrorState';

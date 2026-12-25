@@ -36,6 +36,11 @@ calificaciones) no llegue a quien no es amigo ni entre usuarios con bloqueo.
 `supabase/tests/database/fechas_del_servidor.test.sql` prueba `20261224000040_fechas_del_servidor.sql`: que un cliente no pueda
 elegir la fecha de publicaciones, comentarios, mensajes, lugares ni reportes, ni la hora de la última actividad de un chat.
 
+`supabase/tests/database/vista_previa_chat.test.sql` prueba `20261225000041_vista_previa_del_servidor.sql`: que la vista previa
+salga del mensaje enviado, que el `update` de las versiones instaladas no dé error ni cambie nada, que ni un participante, una
+persona bloqueada (en cualquier dirección) o un tercero puedan falsearla, que el servidor sí pueda y que un mensaje con fecha
+anterior no pise el último.
+
 `supabase/tests/database/verificacion_universidad.test.sql` prueba `20261223000029_verificacion_universidad.sql`: qué correos
 se aceptan, el código (vencimiento, intentos y límite de envíos), que un correo sirva para una sola cuenta y que nadie
 lea la verificación ajena ni escriba la propia. No cubre la Edge Function `send-university-code`, que manda el correo.
@@ -51,6 +56,9 @@ base, quién ve cada anuncio (bloqueos, cuentas anónimas, vencidos, ocultos), p
 `supabase/tests/database/notificaciones_solo_servidor.test.sql` prueba `20261223000032_notificaciones_solo_servidor.sql`: que
 ningún cliente (ni un admin) inserte avisos, que likes, comentarios, foro, amistad, chat y solicitudes de raite sigan avisando
 y encolando su push, y que cada quien lea, marque y borre solo los suyos.
+
+`supabase/tests/database/foto_en_planes.test.sql` prueba `20261225000043_foto_en_planes.sql`: que la foto sea opcional y de quien
+organiza, que solo la abra quien puede ver el plan (y un admin con un reporte abierto), y cambiarla, quitarla o dejarla.
 
 `supabase/tests/database/eventos_y_planes.test.sql` prueba `20261223000035_eventos_y_planes.sql`: qué valida la base al publicar
 y editar, quién ve cada plan, su lista y su chat, cupo, expulsión, bloqueos entre asistentes y con quien organiza, avisos y

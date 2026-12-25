@@ -1,6 +1,6 @@
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
-import { Alert } from 'react-native';
+import { Alert } from '../../utils/alerts';
 import TestRenderer, { act } from 'react-test-renderer';
 
 let mockLeave: { active: boolean; callback: (options: any) => void };
@@ -11,10 +11,16 @@ jest.mock('expo-router/react-navigation', () => ({ useHeaderHeight: () => 100 })
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 jest.mock('expo-haptics', () => ({ impactAsync: jest.fn(), ImpactFeedbackStyle: {} }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
+jest.mock('expo-image', () => ({ Image: () => null }));
+const mockPick = jest.fn<() => Promise<string | null>>();
+jest.mock('../../services/imageService', () => ({ pickImageFromLibrary: () => mockPick() }));
+jest.mock('expo-crypto', () => ({}));
 jest.mock('../ui/SelectField', () => ({ __esModule: true, default: () => null }));
 const mockDelete = jest.fn<(table: string, id: string) => Promise<{ error: null }>>();
 jest.mock('../../services/supabase/client', () => ({
-  supabase: { from: (table: string) => ({ delete: () => ({ eq: (_column: string, id: string) => mockDelete(table, id) }) }) },
+  supabase: { from: (table: string) => ({
+    select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null, error: null }) }) }),
+    delete: () => ({ eq: (_column: string, id: string) => mockDelete(table, id) }) }) },
 }));
 jest.mock('../../services/monitoring', () => ({ logError: jest.fn() }));
 const mockReports = jest.fn<() => any>();
@@ -25,6 +31,9 @@ jest.mock('../roomies/ReportedListingActions', () => ({ __esModule: true, defaul
 import PlanForm from '../plans/PlanForm';
 import SelectField from '../ui/SelectField';
 import { PlanError, type Plan } from '../../services/planService';
+import { PhotoUploadError } from '../../services/privatePhotoService';
+import * as raiteDates from '../../utils/raiteDates';
+import { zonedParts } from '../../utils/planDates';
 import Reports from '../../app/(drawer)/(adminTabs)/reports';
 
 type Props = React.ComponentProps<typeof PlanForm>;
@@ -150,6 +159,99 @@ describe('PlanForm', () => {
     await press('plan-form-submit');
     expect(byId('plan-form-start-error')).toBeDefined();
     expect(shown()).toContain('dentro de los próximos 14');
+  });
+
+  it('agrega una foto, y si no se sube se puede quitar y publicar', async () => {
+    mockPick.mockResolvedValue('file://foto');
+    const onSave = jest.fn<Props['onSave']>().mockRejectedValueOnce(new PhotoUploadError(['file://foto'])).mockResolvedValue('p1');
+    const { onSaved } = renderForm({ onSave });
+    await fill();
+    await press('plan-form-photo-add');
+    await press('plan-form-submit');
+    expect(onSave.mock.calls[0][0].photo).toEqual({ uri: 'file://foto' });
+    expect(shown()).toContain('No se subió la foto');
+
+    await press('plan-form-photo-remove');
+    expect(shown()).not.toContain('No se subió la foto');
+    await press('plan-form-submit');
+    expect(onSave.mock.calls[1][0].photo).toBeNull();
+    expect(onSaved).toHaveBeenCalledWith('p1');
+  });
+
+  describe('con el teléfono en otra zona', () => {
+    const mexicali = { city: 'Mexicali', state: 'Baja California' };
+    const save = async (props: Partial<Props>, before?: () => Promise<void>) => {
+      const { onSave } = renderForm(props);
+      await fill();
+      pick('plan-form-time', '17:00');
+      await before?.();
+      const note = byId('plan-form-zone')?.props.children;
+      await press('plan-form-submit');
+      const { startsAt, startsTz } = onSave.mock.calls[0][0];
+      return { note, startsTz, time: zonedParts(startsAt, startsTz).time };
+    };
+    beforeEach(() => {
+      jest.spyOn(raiteDates, 'deviceTimeZone').mockReturnValue('America/Denver');
+    });
+
+    it('un plan del campus va con la hora del campus', async () => {
+      expect(await save({ campus: mexicali })).toEqual({
+        note: 'Es la hora de Mexicali, no la de tu teléfono.', startsTz: 'America/Tijuana', time: '17:00',
+      });
+    });
+
+    it('uno para amigos va con la del teléfono, y lo dice', async () => {
+      const result = await save({ campus: mexicali }, () => press('plan-form-visibility-friends'));
+      expect(result).toEqual({ note: 'Es la hora de tu teléfono.', startsTz: 'America/Denver', time: '17:00' });
+    });
+
+    it('con un campus sin zona conocida usa la del teléfono, y lo dice', async () => {
+      expect(await save({})).toMatchObject({ note: 'Es la hora de tu teléfono.', startsTz: 'America/Denver' });
+    });
+
+    it('al editar conserva la zona del plan', async () => {
+      const { onSave } = renderForm({ plan, campus: { city: 'Monterrey', state: 'Nuevo León' } });
+      expect(byId('plan-form-zone').props.children).toBe('Es la hora del lugar del plan, no la de tu teléfono.');
+      await press('plan-form-submit');
+      expect(onSave.mock.calls[0][0].startsTz).toBe('America/Tijuana');
+    });
+  });
+
+  it('volver a la misma visibilidad no cuenta como cambio', async () => {
+    renderForm();
+    await press('plan-form-visibility-friends');
+    expect(mockLeave.active).toBe(true);
+    await press('plan-form-visibility-campus');
+    expect(mockLeave.active).toBe(false);
+  });
+
+  it('al elegir la hora el día ya no cambia solo con la visibilidad', async () => {
+    // En Denver ya es casi medianoche y la sugerencia cae mañana; en Mexicali todavía cae hoy.
+    jest.useFakeTimers({ now: new Date('2027-01-11T05:30:00Z') });
+    try {
+      jest.spyOn(raiteDates, 'deviceTimeZone').mockReturnValue('America/Denver');
+      renderForm({ campus: { city: 'Mexicali', state: 'Baja California' } });
+      expect(byId('plan-form-day').props.value).toBe('2027-01-10');
+      pick('plan-form-time', '23:30');
+      await press('plan-form-visibility-friends');
+      expect(byId('plan-form-day').props.value).toBe('2027-01-10');
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('en la misma zona no dice nada de la hora', () => {
+    jest.spyOn(raiteDates, 'deviceTimeZone').mockReturnValue('America/Tijuana');
+    renderForm({ campus: { city: 'Mexicali', state: 'Baja California' } });
+    expect(byId('plan-form-zone')).toBeUndefined();
+  });
+
+  it('cancelar la galería no cambia nada', async () => {
+    mockPick.mockResolvedValue(null);
+    renderForm();
+    await press('plan-form-photo-add');
+    expect(byId('plan-form-photo-add')).toBeDefined();
+    expect(mockLeave.active).toBe(false);
   });
 });
 

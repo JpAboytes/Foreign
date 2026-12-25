@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, AppState, KeyboardAvoidingView, Linking, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { AppState, KeyboardAvoidingView, Linking, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Alert } from '../../utils/alerts';
 import { CameraView, CameraType, useCameraPermissions } from 'expo-camera';
 import { useNavigation, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -17,7 +18,6 @@ import { logError } from '../../services/monitoring';
 import { createPost } from '../../services/postService';
 import { colors, radius, spacing, type } from '../../theme';
 import { ObjectionableContentError } from '../../utils/contentFilter';
-import { postStamp } from '../../utils/itinerary';
 import { formatOrigin } from '../../utils/profileOptions';
 
 /** Tope de la columna `posts.caption`. */
@@ -169,13 +169,6 @@ export default function CreatePostScreen() {
               photo: userProfile?.photo || undefined,
               detail: origin && `De ${origin}`,
             }}
-            stamp={postStamp({
-              id: '',
-              image,
-              userId: '',
-              createdAt: new Date(),
-              user: { id: '', name: '', university: userProfile?.university },
-            })}
             photoAction={
               <Button
                 title="Cambiar foto"

@@ -12,6 +12,8 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
     getItem: (...a: any[]) => mockStorage.getItem(...a),
   },
 }));
+const mockRemovePrevious = jest.fn<(...a: any[]) => Promise<void>>();
+jest.mock('../avatarCleanup', () => ({ removePreviousAvatars: (...a: any[]) => mockRemovePrevious(...a) }));
 jest.mock('../supabase/client', () => ({
   supabase: {
     rpc: (...a: any[]) => mockRpc(...a),
@@ -101,6 +103,16 @@ describe('createOrUpdateUserProfile', () => {
     const err = new Error('rls');
     mockResults.profiles = { data: null, error: err };
     await expect(createOrUpdateUserProfile('u1', { name: 'A' })).rejects.toBe(err);
+  });
+  it('al guardar una foto limpia las anteriores; sin foto nueva o si falla, no', async () => {
+    await createOrUpdateUserProfile('u1', { photo: 'nueva' });
+    expect(mockRemovePrevious).toHaveBeenCalledWith('u1', 'nueva');
+    mockRemovePrevious.mockClear();
+    await createOrUpdateUserProfile('u1', { name: 'A' });
+    await createOrUpdateUserProfile('u1', { photo: '' });
+    mockResults.profiles = { data: null, error: new Error('rls') };
+    await expect(createOrUpdateUserProfile('u1', { photo: 'otra' })).rejects.toThrow('rls');
+    expect(mockRemovePrevious).not.toHaveBeenCalled();
   });
 });
 

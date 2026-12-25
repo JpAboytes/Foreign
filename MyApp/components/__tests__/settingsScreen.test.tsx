@@ -29,7 +29,7 @@ jest.mock('../../services/settingsService', () => ({
   deleteMyAccount: (...args: any[]) => mockDelete(...args),
 }));
 
-import { Alert } from 'react-native';
+import { Alert } from '../../utils/alerts';
 import SettingsScreen from '../../app/(drawer)/settings/index';
 import ErrorState from '../common/ErrorState';
 

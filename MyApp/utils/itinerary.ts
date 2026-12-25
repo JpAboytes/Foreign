@@ -1,14 +1,15 @@
 import type { Post } from '../services/postService';
 import type { Suggestion } from '../services/suggestionService';
-import { dayLabel, shortDate } from './chatTime';
+import { dayLabel } from './chatTime';
 
 const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 const MESES = [
   'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
   'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre',
 ];
-/** Lo que cabe en un renglón del sello. */
-const STAMP_TITLE_MAX = 8;
+
+/** «Hoy», «Ayer» o «12 dic»: el día en que se mandó. */
+export const postDay = (post: Post, now?: number): string => dayLabel(timeOf(post), now);
 
 const timeOf = (post: Post): number => new Date(post.createdAt).getTime();
 
@@ -36,13 +37,6 @@ export const groupByDay = (posts: Post[], now: number = Date.now()): DayOfPosts[
     title: `${dayLabel(timeOf(dayPosts[0]), now)}, ${dayPosts.length === 1 ? '1 postal' : `${dayPosts.length} postales`}`,
     posts: dayPosts,
   }));
-};
-
-/** Sello con las siglas de la uni y la fecha; si la uni no cabe, solo la fecha. */
-export const postStamp = (post: Post): { title: string; detail?: string } => {
-  const date = shortDate(timeOf(post));
-  const university = post.user?.university;
-  return university && university.length <= STAMP_TITLE_MAX ? { title: university, detail: date } : { title: date };
 };
 
 /** Título de la parada que presenta a una persona. */

@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { Alert } from 'react-native';
+import { Alert } from '../utils/alerts';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import type { LatLng } from 'react-native-maps';
 import {
@@ -132,7 +132,7 @@ export function useRaiteFlow(
   const sendRaiteRequest = async () => {
     try {
       await sendRaiteRequestRealtime();
-      Alert.alert('Solicitud Enviada');
+      Alert.alert('Solicitud enviada');
     } catch (error) {
       logError('Error enviando raite', error);
       Alert.alert('Error', 'No se pudo enviar la solicitud de raite.');

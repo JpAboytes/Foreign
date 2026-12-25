@@ -54,7 +54,14 @@ export const deleteMyAccount = async (password?: string): Promise<void> => {
   if (hasPassword) {
     if (!email || !password) throw new Error('Ingresa tu contraseña para confirmar.');
     const { error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) throw new Error('Contraseña incorrecta.');
+    if (error) {
+      // Sin red o con demasiados intentos la contraseña puede estar bien: no decir que es incorrecta.
+      throw new Error(
+        error.code === 'invalid_credentials'
+          ? 'Contraseña incorrecta.'
+          : 'No pudimos verificar tu contraseña. Intenta de nuevo.'
+      );
+    }
   }
 
   const { error } = await supabase.functions.invoke('delete-account', { method: 'POST' });

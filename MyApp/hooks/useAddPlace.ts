@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert } from 'react-native';
+import { Alert } from '../utils/alerts';
 import * as ImagePicker from 'expo-image-picker';
 import { createLocation, PlaceVisibility } from '../services/mapService';
 import { ObjectionableContentError } from '../utils/contentFilter';

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { Alert } from '../../utils/alerts';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { colors, spacing } from '../../theme';
 import AppText from '../ui/AppText';
@@ -59,7 +60,7 @@ export default function LoginForm({
   const handleLogin = () => {
     const trimmed = email.trim(); // el autocompletado del teclado suele dejar un espacio al final
     if (!trimmed.includes('@') || password.length < 6) {
-      alert('Introduce un correo válido y una contraseña de al menos 6 caracteres.');
+      Alert.alert('Revisa tus datos', 'Introduce un correo válido y una contraseña de al menos 6 caracteres.');
       return;
     }
     
