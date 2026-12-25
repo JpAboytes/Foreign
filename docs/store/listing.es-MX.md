@@ -1,6 +1,6 @@
 # Ficha de tienda: es-MX (BORRADOR)
 
-Estado: borrador para revisión del dueño. No se ha enviado nada a App Store Connect ni a Play Console. Las funciones descritas se basan solo en lo que existe en el código al 2026-11-28, más comunidad (2026-12-23) (feed, foro, mapa, mentores, chat y amistades, raites, notificaciones, reportar y bloquear, borrado de cuenta). Los conteos de caracteres se calcularon con script (`len()` de Python, caracteres Unicode).
+Estado: borrador para revisión del dueño. No se ha enviado nada a App Store Connect ni a Play Console. Las funciones descritas se basan solo en lo que existe en el código al 2026-11-28, más comunidad (2026-12-23) y raites (2026-12-25) (feed, foro, mapa, mentores, chat y amistades, raites, notificaciones, reportar y bloquear, borrado de cuenta). Los conteos de caracteres se calcularon con script (`len()` de Python, caracteres Unicode).
 
 | Campo | Tienda | Límite | Caracteres |
 |---|---|---|---|
@@ -9,7 +9,7 @@ Estado: borrador para revisión del dueño. No se ha enviado nada a App Store Co
 | Descripción corta | Google | 80 | 73 |
 | Texto promocional | Apple | 170 | 145 |
 | Palabras clave | Apple | 100 | 97 |
-| Descripción completa | Apple y Google | 4000 | 2199 |
+| Descripción completa | Apple y Google | 4000 | 2368 |
 
 ## Nombre
 ```
@@ -32,6 +32,7 @@ Comunidad para estudiantes foráneos: foro, mapa, mentores, chat y raites.
 estudiantes,foráneos,universidad,mentores,foro,mapa,raites,chat,comunidad,recomendaciones,roomies
 ```
 ## Descripción completa
+El párrafo «Raites» describe la función encendida. Si se envía con `EXPO_PUBLIC_RAITES_ENABLED` apagado, usar: «Raites entre amigos. Pide raite a las amistades que elijas: eliges el destino en el mapa, les llega una notificación y, cuando alguien acepta, ves su ruta».
 ```
 Foreign es la app para estudiantes foráneos: personas que dejaron su ciudad para estudiar y necesitan conocer su nuevo lugar, resolver dudas y hacer comunidad.
 
@@ -55,8 +56,8 @@ Conoce a mentores que ya pasaron por lo mismo, revisa sus temas y disponibilidad
 Amistades y chat
 Envía solicitudes de amistad, conversa en mensajes directos y recibe avisos cuando alguien te escribe.
 
-Raites entre amigos
-Pide raite a las amistades que elijas: eliges el destino en el mapa, les llega una notificación y, cuando alguien acepta, ves su ruta.
+Raites
+Verifica tu correo de la universidad y encuentra quién va a tu tierra: pide lugar o publica tu viaje con ciudad, día, hora y lugares. Solo lo ve gente verificada de tu uni. ¿Lo necesitas ahorita? Pide raite a tus amistades desde el mapa. La app no maneja pagos y está prohibido cobrar para ganar dinero con un raite.
 
 Notificaciones
 Entérate de comentarios, mensajes, solicitudes de amistad y otras actividades, dentro de la app y con notificaciones push (opcionales).
