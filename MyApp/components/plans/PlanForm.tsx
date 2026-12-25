@@ -137,8 +137,7 @@ export default function PlanForm({ plan, hasCampus, onSave, onSaved, guard = sav
 
   const showError = (error: unknown) => {
     if (error instanceof PhotoUploadError) {
-      const problem = 'No se subió la foto. Inténtalo otra vez o quítala.';
-      setErrors({ photo: problem, form: problem });
+      setErrors({ form: 'No se subió la foto. Inténtalo otra vez o quítala.' });
       return;
     }
     if (!isExpectedPlanError(error)) logError('Error guardando el plan', error);
