@@ -52,6 +52,11 @@ base, quién ve cada anuncio (bloqueos, cuentas anónimas, vencidos, ocultos), p
 ningún cliente (ni un admin) inserte avisos, que likes, comentarios, foro, amistad, chat y solicitudes de raite sigan avisando
 y encolando su push, y que cada quien lea, marque y borre solo los suyos.
 
+`supabase/tests/database/eventos_y_planes.test.sql` prueba `20261223000035_eventos_y_planes.sql`: qué valida la base al publicar
+y editar, quién ve cada plan, su lista y su chat, cupo, expulsión, bloqueos entre asistentes y con quien organiza, avisos y
+recordatorio, cierre del chat a las 24 horas, reportes y borrado de cuenta. pgTAP corre en una sola sesión, así que no cubre
+dos confirmaciones al mismo tiempo.
+
 `supabase/tests/database/foro.test.sql` prueba `20261223000034_foro_categorias_busqueda.sql`: quién lee `forum_categories`,
 publicar con y sin categoría, qué encuentra `search_forum` (acentos, variantes, palabra incompleta, respuestas, bloqueos), el
 orden de los resultados y que las páginas lleguen al final sin repetir.
