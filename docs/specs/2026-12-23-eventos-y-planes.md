@@ -145,3 +145,14 @@ El backend de planes espera al de comunidad, que crea los campus. Con los demás
 - **Avisos push:** falta validarlos en un teléfono, y salen con hasta un minuto de retraso. El recordatorio y el chat dependen de ellos.
 - **Legal:** los términos ya cubren encuentros entre personas, pero falta su revisión legal y definir la edad mínima de la app. Lo decide Jp.
 - **iPhone:** la validación necesita la cuenta de Apple Developer.
+
+## Diseño
+
+[Maquetas](https://claude.ai/artifact/GTQkkYmTe6Dk4XDWxRmw9E) con el estilo del [rediseño](2026-12-23-rediseno.md). Los datos son de ejemplo.
+
+Lo que cambió al programar la entrega 4:
+
+- «Por venir» y «Mis planes» son dos pestañas de la misma pantalla, como pide la tabla de Pantallas, en lugar de un enlace en el encabezado.
+- La tarjeta dice quién organiza.
+- Los botones y textos del chat llegan con la entrega 5.
+- Las pantallas se abren solo con `EXPO_PUBLIC_PLANES_ENABLED=true`. Las entradas del menú y de Inicio entran con el chat.

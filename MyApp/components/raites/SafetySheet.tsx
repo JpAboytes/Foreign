@@ -5,8 +5,11 @@ import { colors, spacing, touchTarget } from '../../theme';
 import AppText from '../ui/AppText';
 import Button from '../ui/Button';
 import Sheet from '../ui/Sheet';
+import TextLink from '../ui/TextLink';
 
-const TIPS: { icon: React.ComponentProps<typeof Ionicons>['name']; text: string }[] = [
+type Tip = { icon: React.ComponentProps<typeof Ionicons>['name']; text: string };
+
+const RAITE_TIPS: Tip[] = [
   { icon: 'person-outline', text: 'Revisa el perfil y platiquen antes de salir.' },
   { icon: 'share-outline', text: 'Comparte los datos del viaje con alguien de confianza.' },
   { icon: 'people-outline', text: 'Reúnanse en un lugar público y con gente.' },
@@ -21,10 +24,28 @@ type Props = {
   error: string | null;
   onAccept: () => void;
   onClose: () => void;
+  title?: string;
+  intro?: string;
+  tips?: Tip[];
+  /** Texto del botón para salir sin aceptar; tocar fuera también cierra. */
+  dismissLabel?: string;
+  testID?: string;
 };
 
-/** «Antes de viajar»: consejos y declaración de mayoría de edad. */
-export default function SafetySheet({ visible, needsAdult, saving, error, onAccept, onClose }: Props) {
+/** Consejos de seguridad y declaración de mayoría de edad. Sin más datos, es «Antes de viajar» de Raites. */
+export default function SafetySheet({
+  visible,
+  needsAdult,
+  saving,
+  error,
+  onAccept,
+  onClose,
+  title = 'Antes de viajar',
+  intro = 'Foreign verifica el correo de la universidad, no a la persona, su licencia ni su coche.',
+  tips = RAITE_TIPS,
+  dismissLabel,
+  testID = 'raite',
+}: Props) {
   const [checked, setChecked] = useState(false);
 
   useEffect(() => {
@@ -32,9 +53,9 @@ export default function SafetySheet({ visible, needsAdult, saving, error, onAcce
   }, [visible]);
 
   return (
-    <Sheet visible={visible} title="Antes de viajar" onClose={onClose} testID="raite-safety">
-      <AppText>Foreign verifica el correo de la universidad, no a la persona, su licencia ni su coche.</AppText>
-      {TIPS.map((tip) => (
+    <Sheet visible={visible} title={title} onClose={onClose} testID={`${testID}-safety`}>
+      {!!intro && <AppText>{intro}</AppText>}
+      {tips.map((tip) => (
         <View key={tip.icon} style={styles.tip}>
           <Ionicons name={tip.icon} size={22} color={colors.primary} />
           <AppText style={styles.text}>{tip.text}</AppText>
@@ -45,7 +66,7 @@ export default function SafetySheet({ visible, needsAdult, saving, error, onAcce
           accessibilityRole="checkbox"
           accessibilityLabel="Tengo 18 años o más"
           accessibilityState={{ checked }}
-          testID="raite-adult-checkbox"
+          testID={`${testID}-adult-checkbox`}
           onPress={() => setChecked((value) => !value)}
           style={styles.checkbox}
         >
@@ -67,11 +88,12 @@ export default function SafetySheet({ visible, needsAdult, saving, error, onAcce
       <Button
         title="Entendido, continuar"
         size="large"
-        testID="raite-safety-continue"
+        testID={`${testID}-safety-continue`}
         disabled={needsAdult && !checked}
         loading={saving}
         onPress={onAccept}
       />
+      {!!dismissLabel && <TextLink title={dismissLabel} onPress={onClose} />}
     </Sheet>
   );
 }

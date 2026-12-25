@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { isRaiteTripNotification } from '../../utils/notificationText';
+import { isPlanNotification, isRaiteTripNotification } from '../../utils/notificationText';
 import * as Haptics from 'expo-haptics';
 import { useNotifications } from '../../context/NotificationContext';
 import MaxWidthContainer from '../../components/MaxWidthContainer';
@@ -77,6 +77,8 @@ export default function NotificationsScreen() {
       router.push('/(drawer)/(adminTabs)/reports' as any);
     } else if (isRaiteTripNotification(item.type)) {
       router.push({ pathname: '/extra/raiteDetail', params: { raiteId: item.contentId } });
+    } else if (isPlanNotification(item.type)) {
+      router.push({ pathname: '/extra/planDetail', params: { planId: item.contentId } });
     } else if (item.type === 'raite_request') {
       // Regresar al mapa que ya está abierto y mostrar la solicitud de raite
       router.dismissTo({

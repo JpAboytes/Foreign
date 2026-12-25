@@ -12,7 +12,9 @@ export type ReportTarget =
   | 'user'
   | 'map_location'
   | 'raite'
-  | 'housing_listing';
+  | 'housing_listing'
+  | 'plan'
+  | 'plan_message';
 
 export const REPORT_REASONS = [
   'Spam o publicidad',
@@ -120,7 +122,7 @@ export interface AdminReport {
 
 // tabla y columna de texto a mostrar por tipo de objetivo
 const SUMMARY_SOURCES: Partial<
-  Record<ReportTarget, { table: 'posts' | 'comments' | 'forum_questions' | 'forum_answers' | 'profiles' | 'messages'; column: string }>
+  Record<ReportTarget, { table: 'posts' | 'comments' | 'forum_questions' | 'forum_answers' | 'profiles' | 'messages' | 'plan_messages'; column: string }>
 > = {
   post: { table: 'posts', column: 'caption' },
   comment: { table: 'comments', column: 'text' },
@@ -128,11 +130,14 @@ const SUMMARY_SOURCES: Partial<
   forum_answer: { table: 'forum_answers', column: 'content' },
   user: { table: 'profiles', column: 'name' },
   message: { table: 'messages', column: 'text' },
+  plan_message: { table: 'plan_messages', column: 'text' },
 };
 
 const SUMMARY_MAX = 140;
 
 const truncate = (text: string): string => (text.length > SUMMARY_MAX ? `${text.slice(0, SUMMARY_MAX)}…` : text);
+
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 // Resúmenes por tipo; si una consulta falla o el contenido ya no existe, simplemente no hay resumen.
 const fetchSummaries = async (rows: { target_type: ReportTarget; target_id: string }[]) => {
@@ -159,10 +164,18 @@ const fetchSummaries = async (rows: { target_type: ReportTarget; target_id: stri
       summaries.set(`raite:${raite.id}`, `${raite.origin} a ${raite.destination}${notes ? `. Notas: ${notes}` : ''}`);
     }
   }
+  const planIds = [
+    ...new Set(rows.filter((r) => r.target_type === 'plan' && UUID.test(r.target_id)).map((r) => r.target_id)),
+  ];
+  if (planIds.length > 0) {
+    const { data } = await supabase.from('plans').select('id, title, place, details').in('id', planIds);
+    for (const plan of data ?? []) {
+      const details = plan.details.trim();
+      summaries.set(`plan:${plan.id}`, `${plan.title}, en ${plan.place}${details ? `. Detalles: ${details}` : ''}`);
+    }
+  }
   return summaries;
 };
-
-const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 // Anuncios de vivienda reportados: un admin también ve los ocultos. La descripción va completa,
 // porque lo que se reporta suele estar ahí.

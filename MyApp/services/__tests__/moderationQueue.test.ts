@@ -115,6 +115,20 @@ describe('moderationService (cola de moderación)', () => {
     expect(second.targetSummary).toBeUndefined();
   });
 
+  it('listOpenReports muestra los planes y mensajes de plan reportados', async () => {
+    const planId = '11111111-1111-4111-8111-111111111111';
+    const report = (id: string, target_type: string, target_id: string) =>
+      ({ id, reporter_id: 'u1', target_type, target_id, reason: 'Otro', status: 'open', created_at: 'd' });
+    mockResults = {
+      reports: { data: [report('r1', 'plan', planId), report('r2', 'plan_message', 'm1')], error: null },
+      plans: { data: [{ id: planId, title: 'Fiesta', place: 'Mi casa', details: 'Cooperación 500' }], error: null },
+      plan_messages: { data: [{ id: 'm1', text: 'mensaje feo' }], error: null },
+    };
+    const [plan, message] = await listOpenReports();
+    expect(plan.targetSummary).toBe('Fiesta, en Mi casa. Detalles: Cooperación 500');
+    expect(message.targetSummary).toBe('mensaje feo');
+  });
+
   it('listOpenReports no falla si el resumen no se puede obtener', async () => {
     mockResults = {
       reports: {
