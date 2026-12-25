@@ -51,5 +51,10 @@ Delete account: Settings > Delete account (asks for the password to confirm). Th
 Terms: accepted at sign-up. Support contact: [PENDING].
 ```
 
+## Si se envía con Raites apagado
+Con `EXPO_PUBLIC_RAITES_ENABLED` apagado no existe la opción del menú. Cambiar la frase de raites en las notas por:
+- es-MX: «Para probar raites, abre el Mapa, toca «Pedir raite», elige un destino y selecciona a un amigo».
+- en-US: "To try rides, open the Map, tap "Pedir raite", pick a destination and choose a friend".
+
 ## Verificar antes de usar las notas
 Las rutas y etiquetas exactas (dónde está el menú de Reportar y Bloquear, nombre de la opción de raite, y si Eliminar cuenta pide contraseña para cuentas con correo) se tomaron de `docs/web/borrar-cuenta.html` y de la estructura de pantallas; confirmarlas en un build real y ajustar el texto.

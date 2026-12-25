@@ -9,7 +9,7 @@ Status: draft for owner review. Nothing has been sent to App Store Connect or Pl
 | Short description | Google | 80 | 75 |
 | Promotional text | Apple | 170 | 121 |
 | Keywords | Apple | 100 | 96 |
-| Full description | Apple and Google | 4000 | 2234 |
+| Full description | Apple and Google | 4000 | 2272 |
 
 ## Name
 ```
@@ -57,7 +57,7 @@ Friends and chat
 Send friend requests, talk in direct messages and get notified when someone writes to you.
 
 Rides
-Verify your university email and find who is driving to your hometown: ask for a seat or post your trip with city, day, time and seats. Only verified students from your school can see it. Need one right now? Ask your friends from the map. The app does not handle payments, and charging for profit is not allowed.
+At participating universities, verify your school email and find who is driving to your hometown: ask for a seat or post your trip with city, day, time and seats. Only people with a verified email from your school can see it. Need one right now? Ask your friends from the map. The app does not handle payments, and charging for profit is not allowed.
 
 Notifications
 Stay on top of comments, messages, friend requests and other activity, inside the app and with optional push notifications.

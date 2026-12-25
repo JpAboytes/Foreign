@@ -9,7 +9,7 @@ Estado: borrador para revisión del dueño. No se ha enviado nada a App Store Co
 | Descripción corta | Google | 80 | 73 |
 | Texto promocional | Apple | 170 | 145 |
 | Palabras clave | Apple | 100 | 97 |
-| Descripción completa | Apple y Google | 4000 | 2368 |
+| Descripción completa | Apple y Google | 4000 | 2401 |
 
 ## Nombre
 ```
@@ -57,7 +57,7 @@ Amistades y chat
 Envía solicitudes de amistad, conversa en mensajes directos y recibe avisos cuando alguien te escribe.
 
 Raites
-Verifica tu correo de la universidad y encuentra quién va a tu tierra: pide lugar o publica tu viaje con ciudad, día, hora y lugares. Solo lo ve gente verificada de tu uni. ¿Lo necesitas ahorita? Pide raite a tus amistades desde el mapa. La app no maneja pagos y está prohibido cobrar para ganar dinero con un raite.
+En universidades participantes, verifica tu correo escolar y encuentra quién va a tu tierra: pide lugar o publica tu viaje con ciudad, día, hora y lugares. Solo lo ve gente con correo verificado de tu uni. ¿Lo necesitas ahorita? Pide raite a tus amistades desde el mapa. La app no maneja pagos y está prohibido cobrar para ganar dinero con un raite.
 
 Notificaciones
 Entérate de comentarios, mensajes, solicitudes de amistad y otras actividades, dentro de la app y con notificaciones push (opcionales).
