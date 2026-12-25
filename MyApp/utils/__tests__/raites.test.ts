@@ -171,7 +171,18 @@ describe('horas en teléfonos distintos', () => {
     } as any;
     toZoned('2027-01-15T08:00:00Z', 'America/Ciudad_Juarez');
     expect(zones).toEqual(['America/Denver']);
-    expect(placeTimeZone('Juárez, Chihuahua')).toBe('America/Denver');
+  });
+
+  it('«Juárez» es Ciudad Juárez solo o con Chihuahua, no como colonia, calle o municipio de otro estado', () => {
+    for (const place of ['Juárez', 'juarez ', 'Juárez, Chihuahua', 'Juárez, Chih.', 'Juarez Chihuahua']) {
+      expect(placeTimeZone(place)).toBe('America/Denver');
+    }
+    expect(placeTimeZone('Juárez, Mexicali')).toBe('America/Tijuana');
+    expect(placeTimeZone('Juárez y Reforma, Tijuana')).toBe('America/Tijuana');
     expect(placeTimeZone('Juárez, Nuevo León')).toBe('America/Mexico_City');
+    expect(placeTimeZone('Juárez, Edo. Méx.')).toBeNull();
+    expect(isHometown('Juárez, Chihuahua', 'Chihuahua')).toBe(true);
+    expect(isHometown('Juárez, Nuevo León', 'Chihuahua')).toBe(false);
+    expect(isHometown('Mexicali, Juárez', 'Chihuahua')).toBe(false);
   });
 });
