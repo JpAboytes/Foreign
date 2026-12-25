@@ -5,7 +5,9 @@ import {
 } from 'react-native';
 import { useUser } from '../../../context/UserContext';
 import type { AdminReport, ReportTarget } from '../../../services/moderationService';
+import { deleteRaite } from '../../../services/raiteTripService';
 import { useReportsQueue } from '../../../hooks/useReportsQueue';
+import ReportedListingActions from '../../../components/roomies/ReportedListingActions';
 import ErrorState from '../../../components/common/ErrorState';
 import EmptyState from '../../../components/common/EmptyState';
 
@@ -19,6 +21,7 @@ const TARGET_LABELS: Record<ReportTarget, string> = {
   user: 'Usuario',
   map_location: 'Ubicación del mapa',
   raite: 'Raite',
+  housing_listing: 'Anuncio de vivienda',
 };
 
 export default function ReportesModeracion() {
@@ -39,6 +42,28 @@ export default function ReportesModeracion() {
     }
   };
 
+  const onDeleteRaite = (report: AdminReport) => {
+    Alert.alert('¿Borrar este raite?', 'Avisaremos a los pasajeros aceptados. No se puede deshacer.', [
+      { text: 'Cancelar', style: 'cancel' },
+      {
+        text: 'Borrar raite',
+        style: 'destructive',
+        onPress: async () => {
+          setBusyId(report.id);
+          try {
+            await deleteRaite(report.targetId);
+            await onResolve(report, 'reviewed');
+          } catch (e) {
+            logError('Error al borrar el raite reportado', e);
+            Alert.alert('Error', 'No se pudo borrar el raite. Inténtalo de nuevo.');
+          } finally {
+            setBusyId(null);
+          }
+        },
+      },
+    ]);
+  };
+
   const renderReport = ({ item }: { item: AdminReport }) => {
     const busy = busyId === item.id;
     return (
@@ -46,27 +71,51 @@ export default function ReportesModeracion() {
         <Text style={styles.type}>{TARGET_LABELS[item.targetType] ?? item.targetType}</Text>
         {item.targetSummary
           ? <Text style={styles.summary}>“{item.targetSummary}”</Text>
-          : <Text style={styles.muted}>ID: {item.targetId}</Text>}
+          : <Text style={styles.muted}>{item.targetType === 'raite' ? 'Raite no disponible' : `ID: ${item.targetId}`}</Text>}
         <Text style={styles.reason}>Motivo: {item.reason}</Text>
         <Text style={styles.muted}>
           Reportado por {item.reporterName || 'usuario'} · {new Date(item.createdAt).toLocaleString('es-MX')}
         </Text>
-        <View style={styles.actions}>
+        {item.listingHidden !== undefined && (
+          <ReportedListingActions
+            listingId={item.targetId}
+            hidden={item.listingHidden}
+            onChanged={refresh}
+            onDeleted={async () => {
+              await onResolve(item, 'reviewed');
+              await refresh();
+            }}
+          />
+        )}
+        {/* El reporte de un anuncio oculto se cierra al restaurarlo o borrarlo; si no, quedaría oculto sin nadie que lo revise. */}
+        {!item.listingHidden && (
+          <View style={styles.actions}>
+            <TouchableOpacity accessibilityRole="button"
+              style={[styles.button, styles.dismiss, busy && styles.disabled]}
+              disabled={busy}
+              onPress={() => onResolve(item, 'dismissed')}
+            >
+              <Text style={styles.dismissText}>Descartar</Text>
+            </TouchableOpacity>
+            <TouchableOpacity accessibilityRole="button"
+              style={[styles.button, styles.review, busy && styles.disabled]}
+              disabled={busy}
+              onPress={() => onResolve(item, 'reviewed')}
+            >
+              <Text style={styles.reviewText}>Revisado</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+        {item.targetType === 'raite' && item.targetSummary && (
           <TouchableOpacity accessibilityRole="button"
-            style={[styles.button, styles.dismiss, busy && styles.disabled]}
+            testID={`report-delete-raite-${item.id}`}
+            style={[styles.button, styles.deleteRaite, busy && styles.disabled]}
             disabled={busy}
-            onPress={() => onResolve(item, 'dismissed')}
+            onPress={() => onDeleteRaite(item)}
           >
-            <Text style={styles.dismissText}>Descartar</Text>
+            <Text style={styles.deleteRaiteText}>Borrar raite</Text>
           </TouchableOpacity>
-          <TouchableOpacity accessibilityRole="button"
-            style={[styles.button, styles.review, busy && styles.disabled]}
-            disabled={busy}
-            onPress={() => onResolve(item, 'reviewed')}
-          >
-            <Text style={styles.reviewText}>Revisado</Text>
-          </TouchableOpacity>
-        </View>
+        )}
       </View>
     );
   };
@@ -117,5 +166,7 @@ const styles = StyleSheet.create({
   dismissText: { color: '#fff' },
   review: { backgroundColor: '#b388ff' },
   reviewText: { color: '#000', fontWeight: 'bold' },
+  deleteRaite: { marginTop: 12, marginLeft: 0, alignItems: 'center', borderWidth: 1, borderColor: '#ff8a80' },
+  deleteRaiteText: { color: '#ff8a80', fontWeight: 'bold' },
   disabled: { opacity: 0.5 },
 });

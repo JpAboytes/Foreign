@@ -10,6 +10,7 @@ import { usePlaceDetail } from '../../../hooks/usePlaceDetail';
 import { useAddPlace } from '../../../hooks/useAddPlace';
 import { useRaiteFlow } from '../../../hooks/useRaiteFlow';
 import { useModeration } from '../../../hooks/useModeration';
+import { raitesEnabled } from '../../../utils/features';
 import { filterPlaces } from '../../../utils/places';
 import { colors, shadows, spacing } from '../../../theme';
 import { mapStyle } from '../../../theme/mapStyle';
@@ -77,6 +78,13 @@ export default function MapScreen() {
     if (userLocation && mapOpened.current) mapRef.current?.animateToRegion(regionAround(userLocation), reduceMotion ? 0 : 500);
   }, [userLocation, reduceMotion]);
 
+  // «Pedir raite» desde Raites necesita la ubicación. Mientras el mapa apenas la está pidiendo, no se pide dos veces.
+  useEffect(() => {
+    if (raite.waitingForLocation && locationStatus !== 'loading') void requestLocation();
+    // Solo al llegar desde Raites: si la persona dice que no, queda el aviso con «Activar».
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [raite.askedAt]);
+
   // Early return for web platform
   if (Platform.OS === 'web') {
     return <MapWebFallback />;
@@ -103,9 +111,11 @@ export default function MapScreen() {
   const locationMessage =
     locationStatus === 'unavailable'
       ? 'No pudimos obtener tu ubicación. Revisa que esté encendida.'
-      : data.campus
-        ? 'Mostrando tu campus. Activa tu ubicación para ver lo que tienes cerca.'
-        : 'Activa tu ubicación o elige tu campus en tu perfil para ver lugares cerca.';
+      : raite.waitingForLocation
+        ? 'Activa tu ubicación para pedir raite: tus amigos ven de dónde sales.'
+        : data.campus
+          ? 'Mostrando tu campus. Activa tu ubicación para ver lo que tienes cerca.'
+          : 'Activa tu ubicación o elige tu campus en tu perfil para ver lugares cerca.';
 
   const emptyMessage =
     filters.category
@@ -192,14 +202,14 @@ export default function MapScreen() {
         {add.isAddingPlace && (
           <MapNotice testID="map-add-hint" message="Mantén presionado el mapa en el punto donde está el lugar." />
         )}
-        {raite.isRaiteActive && (
+        {raite.isRaiteActive && !raite.selectedRaitePlace && (
           <MapNotice testID="map-raite-hint" message="Toca en el mapa a dónde vas y elige a quién le pides raite." />
         )}
         {data.campusFailed && !data.error && (
           <MapNotice message="No pudimos cargar tu campus." action={{ label: 'Reintentar', onPress: data.reload }} />
         )}
         {data.error && <MapNotice message={data.error} action={{ label: 'Reintentar', onPress: data.reload }} />}
-        {raiteRequests > 0 && (
+        {raiteRequests > 0 && !(raitesEnabled() && raite.isRaiteActive) && (
           <Button
             icon="car-outline"
             title={raiteRequests === 1 ? '1 solicitud de raite' : `${raiteRequests} solicitudes de raite`}
@@ -210,14 +220,17 @@ export default function MapScreen() {
       </View>
 
       <View style={[styles.bottom, { bottom: tabBarHeight + spacing.sm }]} pointerEvents="box-none">
-        <Button
-          testID="map-raite"
-          icon={raite.isRaiteActive ? 'close' : 'car-outline'}
-          title={raite.isRaiteActive ? 'Cancelar raite' : 'Pedir raite'}
-          variant={raite.isRaiteActive ? 'danger' : 'dark'}
-          onPress={onRaitePress}
-          style={styles.floating}
-        />
+        {/* Con Raites encendido se pide desde ahí y aquí solo se cancela. */}
+        {(!raitesEnabled() || raite.isRaiteActive) && (
+          <Button
+            testID="map-raite"
+            icon={raite.isRaiteActive ? 'close' : 'car-outline'}
+            title={raite.isRaiteActive ? 'Cancelar raite' : 'Pedir raite'}
+            variant={raite.isRaiteActive ? 'danger' : 'dark'}
+            onPress={onRaitePress}
+            style={styles.floating}
+          />
+        )}
         {selectedPlace ? (
           <PlaceCard
             place={selectedPlace}

@@ -13,17 +13,22 @@ import { useCompleteProfilePrompt } from '../../hooks/useCompleteProfilePrompt';
 import { logout } from '../../services/auth';
 import { logError } from '../../services/monitoring';
 import { colors, radius, spacing } from '../../theme';
+import { raitesEnabled } from '../../utils/features';
 
 type MenuItem = { title: string; icon: keyof typeof Ionicons.glyphMap; path: string };
 
-const MENU: MenuItem[] = [
+const ADMIN_ITEM: MenuItem = { title: 'Panel de administración', icon: 'construct-outline', path: '/(adminTabs)' };
+
+// Igual que foro y mentores: roomies y raites no aparecen para cuentas anónimas.
+const menuFor = (isGuest: boolean, isAdmin: boolean): MenuItem[] => [
   { title: 'Perfil', icon: 'person-outline', path: '/(tabs)/profile' },
   { title: 'Mensajes', icon: 'chatbubble-outline', path: '/extra/messages' },
+  ...(isGuest ? [] : [{ title: 'Roomies y vivienda', icon: 'bed-outline', path: '/extra/roomies' } as const]),
+  ...(!isGuest && raitesEnabled() ? [{ title: 'Raites', icon: 'car-outline', path: '/extra/raites' } as const] : []),
   { title: 'Solicitudes de amistad', icon: 'person-add-outline', path: '/extra/friendRequest' },
   { title: 'Configuración', icon: 'settings-outline', path: '/settings' },
+  ...(isAdmin ? [ADMIN_ITEM] : []),
 ];
-
-const ADMIN_ITEM: MenuItem = { title: 'Panel de administración', icon: 'construct-outline', path: '/(adminTabs)' };
 
 export default function DrawerLayout() {
   const { user, userProfile } = useUser();
@@ -36,7 +41,7 @@ export default function DrawerLayout() {
       {userId && (
         <Drawer
           screenOptions={{ headerShown: false, drawerStyle: styles.drawer }}
-          drawerContent={() => <CustomDrawerContent isAdmin={isAdmin} />}
+          drawerContent={() => <CustomDrawerContent isAdmin={isAdmin} isGuest={!!user?.is_anonymous} />}
         >
           {/* Expo Router 58 solo muestra las pantallas declaradas en el layout. */}
           <Drawer.Screen name="index" />
@@ -49,10 +54,10 @@ export default function DrawerLayout() {
   );
 }
 
-function CustomDrawerContent({ isAdmin }: { isAdmin: boolean }) {
+function CustomDrawerContent({ isAdmin, isGuest }: { isAdmin: boolean; isGuest: boolean }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const items = isAdmin ? [...MENU, ADMIN_ITEM] : MENU;
+  const items = menuFor(isGuest, isAdmin);
 
   const open = (path: string) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);

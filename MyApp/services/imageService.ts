@@ -74,6 +74,26 @@ export const uploadImageToSupabase = async (
   }
 };
 
+// Subir imagen a un bucket privado. No hay URL pública: se piden enlaces temporales por ruta.
+// Va sin upsert porque el bucket no permite reemplazar archivos; el path debe ser único.
+export const uploadPrivateImage = async (
+  uri: string,
+  bucket: 'housing-photos',
+  path: string,
+  processOptions: { width?: number; quality?: number } = {}
+): Promise<void> => {
+  try {
+    // Al volver a codificar la foto se pierden los metadatos, incluida la ubicación.
+    const processedUri = await processImage(uri, processOptions);
+    const body = await (await fetch(processedUri)).arrayBuffer();
+    const { error } = await supabase.storage.from(bucket).upload(path, body, { contentType: 'image/jpeg' });
+    if (error) throw error;
+  } catch (error) {
+    logError('Error subiendo imagen privada', error);
+    throw error;
+  }
+};
+
 // Subir imagen de perfil del usuario autenticado
 export const uploadProfileImage = async (
   uri: string,
