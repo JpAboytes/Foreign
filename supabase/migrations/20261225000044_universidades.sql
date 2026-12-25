@@ -125,6 +125,10 @@ insert into private.personal_email_domains (domain) values
   ('gmx.com'), ('gmx.net'), ('gmx.es'), ('mail.com'), ('email.com'), ('yandex.com'), ('yandex.ru'), ('mail.ru'),
   ('fastmail.com'), ('fastmail.fm'), ('hey.com'), ('duck.com'), ('hushmail.com'), ('inbox.com'), ('qq.com'), ('163.com'),
   ('prodigy.net.mx'), ('prodigy.net'), ('telmexmail.com'), ('infinitummail.com'), ('terra.com.mx'), ('terra.com'),
+  ('live.mx'), ('live.cl'), ('outlook.cl'), ('outlook.fr'), ('outlook.com.ar'), ('hotmail.cl'), ('hotmail.it'), ('hotmail.de'),
+  ('yahoo.fr'), ('yahoo.ca'), ('yahoo.it'), ('yahoo.de'), ('yahoo.com.co'), ('tutamail.com'), ('mailbox.org'),
+  -- Desechables: cualquiera puede leer sus buzones.
+  ('mailinator.com'), ('guerrillamail.com'), ('yopmail.com'), ('10minutemail.com'), ('temp-mail.org'), ('sharklasers.com'),
   ('comcast.net'), ('att.net'), ('sbcglobal.net'), ('verizon.net'), ('cox.net');
 
 create function private.check_university_domain()
@@ -322,6 +326,13 @@ begin
     end if;
   end if;
 
+  -- Se pide antes de mirar el dominio: si un admin lo está activando ahora mismo, se espera a que termine.
+  if v_email is not null then
+    perform private.lock_university_domain(split_part(v_email, '@', 2));
+    -- Dominio ya aprobado y correo probado con la cuenta: queda verificada aunque además pida un campus.
+    if private.account_email_proof(v_uid, v_email) is not null then perform public.verify_with_account_email(); end if;
+  end if;
+
   -- Si el campus ya está pero el dominio no, la solicitud sirve para sumar ese dominio.
   if v_email is null or exists (select 1 from public.university_domains where domain = split_part(v_email, '@', 2)) then
     select c.id, c.short_name into v_campus_id, v_university from public.campuses c join public.universities u on u.short_name = c.short_name
@@ -365,7 +376,7 @@ end;
 $$;
 
 -- Verificarse sin código cuando la cuenta de Foreign ya usa ese correo y lo confirmó.
--- status: ok (con university) | not_available (hay que pedir código) | email_taken
+-- status: ok (con university) | not_available (hay que pedir código, también si ya está verificada y esto no la alarga) | email_taken
 create function public.verify_with_account_email()
 returns jsonb language plpgsql security definer set search_path = ''
 as $$
@@ -379,13 +390,18 @@ begin
   select private.clean_university_email(u.email) into v_email from auth.users u where u.id = v_uid;
   select d.university into v_university from public.university_domains d where d.domain = split_part(v_email, '@', 2);
   v_proof := private.account_email_proof(v_uid, v_email);
-  if v_university is null or v_proof is null then return jsonb_build_object('status', 'not_available'); end if;
+  -- Si no alarga la que ya tiene, hace falta un código: decir «ok» parecería una renovación.
+  if v_university is null or v_proof is null or exists (
+    select 1 from public.university_verifications
+     where user_id = v_uid and email = v_email and university = v_university and verified_at >= v_proof) then
+    return jsonb_build_object('status', 'not_available');
+  end if;
   begin
     insert into public.university_verifications as v (user_id, university, email, verified_at)
     values (v_uid, v_university, v_email, v_proof)
     on conflict (user_id) do update
       set university = excluded.university, email = excluded.email, expiry_reminders = 0,
-          -- Repetirlo no acorta una verificación más reciente del mismo correo.
+          -- No acorta una verificación más reciente del mismo correo.
           verified_at = case when v.email = excluded.email then greatest(v.verified_at, excluded.verified_at) else excluded.verified_at end;
   exception when unique_violation then
     return jsonb_build_object('status', 'email_taken');
@@ -574,6 +590,8 @@ begin
     or (v_name is not null and (private.university_key(v_name) = '' or char_length(v_name) > 200)) then
     return jsonb_build_object('status', 'invalid_text');
   end if;
+  -- Dos altas a la vez con las mismas siglas: la segunda espera y recibe short_name_taken.
+  perform pg_advisory_xact_lock(hashtextextended('university_names', 0));
   select short_name into v_owner from public.universities
    where private.university_key(short_name) = private.university_key(v_short);
   if v_name is null then
@@ -646,8 +664,10 @@ begin
    where r.id = any (v_ids) and r.status = 'in_review' and r.email is not null
      and not exists (select 1 from public.university_verifications o where o.email = r.email and o.user_id <> r.user_id)
   on conflict (user_id) do update
-    set university = excluded.university, email = excluded.email, verified_at = excluded.verified_at, expiry_reminders = 0
-    where v.verified_at < excluded.verified_at;
+    set university = excluded.university, email = excluded.email, verified_at = greatest(v.verified_at, excluded.verified_at),
+        expiry_reminders = 0
+    -- El mismo correo sí se actualiza: su verificación pudo quedar con la universidad de antes de retirar el dominio.
+    where v.verified_at < excluded.verified_at or v.email = excluded.email;
 
   perform private.notify_university(r.user_id, 'university_approved', r.id,
       v_short || case when v.user_id is not null then ' ya está en Foreign y tu correo quedó verificado'

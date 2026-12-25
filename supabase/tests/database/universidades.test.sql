@@ -3,7 +3,7 @@
 --   2 = igual, pero confirmada sin que saliera un correo; 3 = entra con Google; 6 = admin.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(124);
+select plan(128);
 
 create function public.__uid(l text) returns uuid language sql immutable as
   $$select (repeat(l, 8) || '-0000-4000-8000-000000000044')::uuid$$;
@@ -200,7 +200,16 @@ select is(public.__pide('c', 'caro@upc.test') || ' ' || public.__confirma('c'), 
 select public.__as('2');
 select is(public.verify_with_account_email() ->> 'status', 'not_available', 'sin prueba del correo hace falta código');
 select public.__as('1');
+select is(public.verify_with_account_email() ->> 'status', 'not_available', 'si no alarga la que ya tiene, no dice que renovó');
+reset role;
+delete from public.university_verifications where user_id = public.__uid('1');
+set local role authenticated;
 select is(public.verify_with_account_email(), '{"status":"ok","university":"UPC"}'::jsonb, 'con prueba, no');
+reset role;
+delete from public.university_verifications where user_id = public.__uid('1');
+set local role authenticated;
+select is(public.__solicita('1', 'UPC', 'Tecomán', 'cuenta1@upc.test') || ' ' || public.__verif('1'), 'in_review verified',
+  'pedir otro campus con un dominio ya aprobado la deja verificada de una vez');
 select is(public.__pide('d', 'dani@alumno.upc.test'), 'unknown_domain', 'un subdominio sin aprobar no verifica');
 select is(public.__solicita('d', 'UPC', 'Colima', 'dani@alumno.upc.test'), 'code_required', 'pero se puede pedir aunque el campus ya exista');
 select is(public.__pide('d', 'dani@alumno.upc.test') || ' ' || public.__confirma('d') || ' ' || public.__activa('d', 'UPC', null, '[]'),
@@ -257,6 +266,11 @@ delete from public.university_domains where domain = 'upc.test';
 select is(public.__verif('b') || ' ' || coalesce(public.__insignia('6', 'b'), 'sin insignia'), 'domain_removed sin insignia', 'retirar el dominio quita la insignia');
 select public.__as('b');
 select is((select count(*)::int from public.raites), 0, 'y los raites');
+
+-- Volver a aprobar el dominio con otra universidad
+select is(public.__solicita('b', 'Uni Corregida', 'Centro', 'beto@upc.test'), 'in_review', 'B vuelve a pedirla con el correo que ya probó');
+select is(public.__activa('b', 'UCO', 'Uni Corregida', '[{"campus":"Centro","city":"Colima","state":"Colima","latitude":19.24,"longitude":-103.72}]')
+  || ' ' || public.__verif('b') || ' ' || public.__insignia('6', 'b'), 'ok verified UCO', 'y queda verificada con la nueva');
 
 -- Rechazar
 select is(public.__solicita('f', 'Uni Falsa', 'Centro', 'fer@falsa.test') || ' ' || public.__pide('f', 'fer@falsa.test') || ' ' || public.__confirma('f'),
