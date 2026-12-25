@@ -33,7 +33,8 @@ export default function RaiteCard({ trip, tag, mine = false, onPress, testID }: 
       onPress={onPress}
       style={({ pressed }) => pressed && styles.pressed}
     >
-      <Card>
+      {/* TalkBack lee la etiqueta del boleto; sin esto se detiene otra vez en lo de adentro. */}
+      <Card importantForAccessibility="no-hide-descendants">
         <RaiteScene
           trip={trip}
           top={

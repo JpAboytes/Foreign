@@ -52,9 +52,12 @@ const stateZones = byName({
   ...TIME_ZONE_BY_STATE,
 });
 
+// Solo o con su estado es Ciudad Juárez; en «Juárez, Mexicali» es una colonia o una calle.
+const JUAREZ = /^\s*ju[aá]rez\s*(,?\s*chih(uahua|\.)?\s*)?$/i;
+
 /** «Cd. Obregón, Sonora» → ['ciudad obregon', 'sonora']. */
 const parts = (place: string): string[] =>
-  place
+  (JUAREZ.test(place.normalize('NFC')) ? 'Ciudad Juárez, Chihuahua' : place)
     .split(',')
     .map((part) => normalizeText(part).replace(/^cd\.?\s+/, 'ciudad '))
     .filter(Boolean);
