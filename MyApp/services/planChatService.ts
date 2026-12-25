@@ -78,9 +78,11 @@ export const subscribeToPlanChat = (
 
 // Lecturas que aún no confirma la base. La lista las espera: si no, saldrían como no leídos los que acaba de ver.
 let markingRead: Promise<unknown> = Promise.resolve();
+const MARKING_WAIT_MS = 3000;
 
 const fetchPlanChats = async (): Promise<PlanChatSummary[]> => {
-  await markingRead;
+  // Con tope: una petición colgada no debe dejar la lista cargando.
+  await Promise.race([markingRead, new Promise((resolve) => setTimeout(resolve, MARKING_WAIT_MS))]);
   const { data, error } = await supabase.rpc('my_plan_chats');
   if (error) throw error;
   return data.map((row) => ({

@@ -28,6 +28,7 @@ const REDESIGNED = [
   'components/common/EmptyState.tsx',
   'components/common/ErrorState.tsx',
   'components/common/FullScreenModal.tsx',
+  'components/common/LoadFailure.tsx',
   'components/common/SearchSelect.tsx',
   'components/profile',
   'app/(drawer)/_layout.tsx',

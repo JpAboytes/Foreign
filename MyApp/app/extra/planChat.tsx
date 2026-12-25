@@ -6,6 +6,7 @@ import MaxWidthContainer from '../../components/MaxWidthContainer';
 import MessageBubble from '../../components/chat/MessageBubble';
 import EmptyState from '../../components/common/EmptyState';
 import ErrorState from '../../components/common/ErrorState';
+import LoadFailure from '../../components/common/LoadFailure';
 import ScreenHeader from '../../components/navigation/ScreenHeader';
 import { whenPlansEnabled } from '../../components/plans/whenPlansEnabled';
 import Notice from '../../components/raites/Notice';
@@ -134,6 +135,12 @@ function PlanChatScreen() {
     const closed = isChatClosed(plan);
     return (
       <>
+        {/* También si no cargaron los anteriores: volver a leer los pide. */}
+        {!!error && (
+          <View style={styles.failure}>
+            <LoadFailure text="No pudimos actualizar el chat." onRetry={refresh} testID="plan-chat-stale" />
+          </View>
+        )}
         {newestFirst.length > 0 ? (
           <FlatList
             inverted
@@ -227,5 +234,6 @@ const styles = StyleSheet.create({
   centered: { alignItems: 'center', justifyContent: 'center' },
   title: { textAlign: 'center' },
   list: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
+  failure: { paddingHorizontal: spacing.lg },
   closed: { padding: spacing.md },
 });

@@ -6,6 +6,7 @@ import { useDirectConversations } from '../../hooks/useDirectConversations';
 import { usePlanChats } from '../../hooks/usePlanChats';
 import ErrorState from '../../components/common/ErrorState';
 import EmptyState from '../../components/common/EmptyState';
+import LoadFailure from '../../components/common/LoadFailure';
 import MaxWidthContainer from '../../components/MaxWidthContainer';
 import ConversationRow from '../../components/chat/ConversationRow';
 import { PLAN_SCENES } from '../../components/plans/planScenes';
@@ -13,7 +14,6 @@ import AppText from '../../components/ui/AppText';
 import CardListSkeleton from '../../components/ui/CardListSkeleton';
 import Photo from '../../components/ui/Photo';
 import SearchField from '../../components/ui/SearchField';
-import TextLink from '../../components/ui/TextLink';
 import { excludeBlocked } from '../../services/moderationService';
 import type { PlanChatSummary } from '../../services/planChatService';
 import { useBlockedIds } from '../../hooks/useBlockedIds';
@@ -191,17 +191,6 @@ export default function MessagesScreen() {
   );
 }
 
-function LoadFailure({ text, onRetry, testID }: { text: string; onRetry: () => void; testID: string }) {
-  return (
-    <View style={styles.failed} testID={testID}>
-      <AppText variant="detail" color={colors.textMuted} style={styles.failedText}>
-        {text}
-      </AppText>
-      <TextLink title="Reintentar" accessibilityLabel={`${text} Reintentar`} onPress={onRetry} />
-    </View>
-  );
-}
-
 function Separator() {
   return <View style={styles.separator} />;
 }
@@ -213,6 +202,4 @@ const styles = StyleSheet.create({
   separator: { height: spacing.sm },
   sectionTitle: { paddingTop: spacing.lg, paddingBottom: spacing.sm },
   scene: { width: 48, height: 48 },
-  failed: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' },
-  failedText: { flexShrink: 1 },
 });

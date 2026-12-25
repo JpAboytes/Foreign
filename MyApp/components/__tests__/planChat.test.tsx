@@ -43,9 +43,10 @@ const mockSubscribe = jest.fn();
 jest.mock('../../services/planChatService', () => ({
   MAX_MESSAGE: 2000,
   MESSAGES_PAGE: 3,
-  subscribeToPlanChat: (_plan: string, _user: string, limit: number, onChat: (chat: any) => void) => {
+  subscribeToPlanChat: (_plan: string, _user: string, limit: number, onChat: (chat: any) => void, onError: () => void) => {
     mockSubscribe(limit);
-    onChat(mockChat);
+    if (mockChat) onChat(mockChat);
+    else onError();
     return () => {};
   },
   subscribeToPlanChats: (onChats: (chats: any[]) => void) => {
@@ -145,6 +146,18 @@ describe('pantalla del chat del plan', () => {
     const calls = mockSubscribe.mock.calls.length;
     await reachTop();
     expect(mockSubscribe).toHaveBeenCalledTimes(calls);
+  });
+
+  it('si no cargan los anteriores conserva lo que hay, lo dice y deja reintentar', async () => {
+    await render(<PlanChat />);
+    const loaded = mockChat;
+    mockChat = null;
+    await act(async () => byId('plan-chat-list').props.onEndReached());
+    expect(tree.root.findAllByType(MessageBubble)).toHaveLength(3);
+    mockChat = loaded;
+    await act(async () => tree.root.findAll((node) => node.props.title === 'Reintentar')[0].props.onPress());
+    expect(mockSubscribe).toHaveBeenLastCalledWith(6);
+    expect(byId('plan-chat-stale')).toBeUndefined();
   });
 
   it('cerrado se lee pero no se escribe', async () => {

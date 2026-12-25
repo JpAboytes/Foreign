@@ -101,3 +101,16 @@ it('la lista espera a que termine de marcarse lo que acaba de leer', async () =>
   expect(mockRpc).toHaveBeenLastCalledWith('my_plan_chats');
   stop();
 });
+
+it('si marcar como leído se cuelga, la lista carga de todos modos', async () => {
+  jest.useFakeTimers();
+  mockRpc.mockImplementation((name) =>
+    name === 'mark_plan_chat_read' ? new Promise(() => {}) : Promise.resolve({ data: [], error: null }));
+  void markPlanChatRead('p1');
+  const onChats = jest.fn();
+  const stop = subscribeToPlanChats(onChats);
+  await jest.advanceTimersByTimeAsync(3000);
+  expect(onChats).toHaveBeenCalledWith([]);
+  stop();
+  jest.useRealTimers();
+});
