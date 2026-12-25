@@ -8,6 +8,7 @@ import { PlanSafetySheet } from '../../components/plans/PlanJoinSheets';
 import { whenPlansEnabled } from '../../components/plans/whenPlansEnabled';
 import CardListSkeleton from '../../components/ui/CardListSkeleton';
 import { useUser } from '../../context/UserContext';
+import { useCampus } from '../../hooks/useCampus';
 import { usePlanDetail } from '../../hooks/usePlanDetail';
 import { PLAN_TIPS } from '../../hooks/usePlanJoin';
 import { useRaiteSafety } from '../../hooks/useRaiteSafety';
@@ -30,12 +31,14 @@ function PublishPlanScreen() {
   // Al renovarse la sesión vuelve a marcarse como cargando: quitar el formulario borraría lo escrito.
   const waitingUser = loadingUser && !user;
   const hasCampus = !!userProfile?.campusId;
+  const campus = useCampus(userProfile?.campusId);
 
   if (!planId && !waitingUser) {
     return (
       <View style={styles.screen}>
         <PlanForm
           hasCampus={hasCampus}
+          campus={campus}
           guard={guard}
           onSave={(input) => publishPlan(user?.id ?? '', input)}
           onSaved={(id) =>

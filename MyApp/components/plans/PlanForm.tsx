@@ -8,8 +8,10 @@ import { logError } from '../../services/monitoring';
 import { PhotoUploadError } from '../../services/privatePhotoService';
 import { PlanError, type Plan, type PlanCategory, type PlanInput, type PlanVisibility } from '../../services/planService';
 import { colors, spacing } from '../../theme';
-import { planDayLabel, planDays, suggestedStart, zonedParts } from '../../utils/planDates';
+import type { Campus } from '../../services/campusService';
+import { isOtherTimeZone, planDayLabel, planDays, suggestedStart, zonedParts } from '../../utils/planDates';
 import { PLAN_CATEGORIES } from '../../utils/planDetails';
+import { placeTimeZone } from '../../utils/raitePlaces';
 import { isExpectedPlanError, planErrorMessage } from '../../utils/planMessages';
 import { DEPARTURE_TIMES, deviceTimeZone, formatTime, fromZoned } from '../../utils/raiteDates';
 import MaxWidthContainer from '../MaxWidthContainer';
@@ -46,6 +48,8 @@ type Props = {
   /** Plan que se edita; sin él se arma uno nuevo. */
   plan?: Plan;
   hasCampus: boolean;
+  /** Falta mientras carga o si no se pudo leer. */
+  campus?: Pick<Campus, 'city' | 'state'>;
   /** Guarda en el servidor y devuelve el id del plan. */
   onSave: (plan: PlanInput) => Promise<string>;
   /** Ya se guardó y se puede dejar la pantalla. */
@@ -56,16 +60,16 @@ type Props = {
 
 const saveNow = (action: () => Promise<void>) => action();
 
-export default function PlanForm({ plan, hasCampus, onSave, onSaved, guard = saveNow }: Props) {
+export default function PlanForm({ plan, hasCampus, campus, onSave, onSaved, guard = saveNow }: Props) {
   const { bottom } = useSafeAreaInsets();
   const headerHeight = useHeaderHeight();
-  // Al editar se conserva la hora del lugar del plan, aunque el teléfono ande en otra zona.
-  const [timeZone] = useState(() => plan?.startsTz ?? deviceTimeZone());
   const [initial] = useState(() => ({
     title: plan?.title ?? '',
     category: (plan?.category ?? null) as PlanCategory | null,
     place: plan?.place ?? '',
-    ...(plan ? zonedParts(plan.startsAt, timeZone) : suggestedStart(timeZone)),
+    // Sin tocar valen lo de `start`, que depende de la zona.
+    day: null as string | null,
+    time: null as string | null,
     capacity: plan?.capacity ?? 8,
     visibility: (plan?.visibility ?? null) as PlanVisibility | null,
     details: plan?.details ?? '',
@@ -85,6 +89,23 @@ export default function PlanForm({ plan, hasCampus, onSave, onSaved, guard = sav
   const canOpenToCampus = hasCampus || plan?.visibility === 'campus';
   const visibility = values.visibility ?? (canOpenToCampus ? 'campus' : 'friends');
 
+  // Un plan del campus va con la hora de allá, aunque quien lo arma ande en otra zona; uno para amigos puede ser donde
+  // sea y va con la del teléfono. Al editar se conserva la que ya tenía.
+  const campusZone = campus ? placeTimeZone(`${campus.city}, ${campus.state}`) : null;
+  const timeZone = plan?.startsTz ?? (visibility === 'campus' && campusZone ? campusZone : deviceTimeZone());
+  const start = useMemo(
+    () => (plan ? zonedParts(plan.startsAt, timeZone) : suggestedStart(timeZone)),
+    [plan, timeZone],
+  );
+  const day = values.day ?? start.day;
+  const time = values.time ?? start.time;
+  const chosenStart = fromZoned(day, time, timeZone).toISOString();
+  const zoneNote = isOtherTimeZone(chosenStart, timeZone)
+    ? `Es la hora ${plan ? 'del lugar del plan' : `de ${campus?.city}`}, no la de tu teléfono.`
+    : !plan && hasCampus && (!campusZone || isOtherTimeZone(chosenStart, campusZone))
+      ? 'Es la hora de tu teléfono.'
+      : undefined;
+
   const change = <K extends keyof typeof initial>(key: K, value: (typeof initial)[K], error?: keyof Errors) => {
     setValues((current) => ({ ...current, [key]: value }));
     if (error) setErrors((current) => ({ ...current, [error]: undefined, form: undefined }));
@@ -96,8 +117,8 @@ export default function PlanForm({ plan, hasCampus, onSave, onSaved, guard = sav
   );
   const timeOptions = useMemo(
     () =>
-      [...new Set([...DEPARTURE_TIMES, initial.time])].sort().map((value) => ({ value, label: formatTime(value) })),
-    [initial.time],
+      [...new Set([...DEPARTURE_TIMES, start.time])].sort().map((value) => ({ value, label: formatTime(value) })),
+    [start.time],
   );
 
   const dirty = (Object.keys(initial) as (keyof typeof initial)[]).some((key) => values[key] !== initial[key]);
@@ -166,8 +187,8 @@ export default function PlanForm({ plan, hasCampus, onSave, onSaved, guard = sav
     const place = values.place.trim();
     const { category } = values;
     // Un plan que se edita sin tocar la hora conserva sus segundos: así no se avisa de un cambio que no hubo.
-    const sameTime = !!plan && values.day === initial.day && values.time === initial.time;
-    const startsAt = sameTime ? new Date(plan.startsAt) : fromZoned(values.day, values.time, timeZone);
+    const sameTime = !!plan && day === start.day && time === start.time;
+    const startsAt = sameTime ? new Date(plan.startsAt) : fromZoned(day, time, timeZone);
     const found: Errors = {
       title: title ? undefined : 'Escribe qué se arma.',
       category: category ? undefined : 'Elige una categoría.',
@@ -256,7 +277,7 @@ export default function PlanForm({ plan, hasCampus, onSave, onSaved, guard = sav
                 <SelectField
                   label="Día"
                   icon="calendar-outline"
-                  value={values.day}
+                  value={day}
                   options={dayOptions}
                   onChange={(value) => change('day', value, 'start')}
                   testID="plan-form-day"
@@ -266,13 +287,18 @@ export default function PlanForm({ plan, hasCampus, onSave, onSaved, guard = sav
                 <SelectField
                   label="Hora"
                   icon="time-outline"
-                  value={values.time}
+                  value={time}
                   options={timeOptions}
                   onChange={(value) => change('time', value, 'start')}
                   testID="plan-form-time"
                 />
               </View>
             </View>
+            {!!zoneNote && (
+              <AppText variant="caption" color={colors.textMuted} testID="plan-form-zone">
+                {zoneNote}
+              </AppText>
+            )}
             <Problem text={errors.start} testID="plan-form-start-error" />
           </View>
           <View style={styles.group}>
