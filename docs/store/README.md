@@ -24,7 +24,7 @@ El workflow `.github/workflows/pages.yml` publica `docs/web/` en cada push a `ma
 Las rutas sin `.html` funcionan porque el workflow copia cada `X.html` a `X/index.html` en el artefacto e inyecta `<base href="../">`, de modo que los enlaces relativos entre páginas sirven igual en `/foreign/X.html` y en `/foreign/X/`.
 
 Pasos del dueño:
-1. En GitHub: Settings -> Pages -> Source: **GitHub Actions** (hasta entonces el job `deploy` falla; es lo esperado). Después, lanzar el workflow `Pages` con "Run workflow" o hacer un push a `main`.
+1. En GitHub: Settings -> Pages -> Source: **GitHub Actions** (hasta entonces el workflow termina en verde con un aviso y no publica nada). Después, lanzar el workflow `Pages` con "Run workflow" o hacer un push a `main`.
 2. Si quiere usar esas URLs en la app: `eas env:create` de `EXPO_PUBLIC_PRIVACY_URL` y `EXPO_PUBLIC_TERMS_URL` por entorno. Los valores por defecto (`foreign.mx`) en `services/auth.ts` y `.env.example` no se cambian.
 3. Alternativa: dominio propio `foreign.mx` (Settings -> Pages -> Custom domain y registro CNAME hacia `jpaboytes.github.io`).
 4. Validar el buzón `soporte@foreign.mx` (marcador) antes de enviar la Support URL a revisión.
