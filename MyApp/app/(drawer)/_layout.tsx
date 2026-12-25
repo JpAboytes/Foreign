@@ -10,6 +10,7 @@ import { useState } from "react";
 import { Platform } from "react-native";
 import { useUser } from '../../context/UserContext';
 import { logout } from '../../services/auth';
+import { raitesEnabled } from '../../utils/features';
 import { useCompleteProfilePrompt } from '../../hooks/useCompleteProfilePrompt';
 
 import { logError } from '../../services/monitoring';
@@ -56,7 +57,7 @@ export default function DrawerLayout() {
               </View>
             ),
           })}
-          drawerContent={() => <CustomDrawerContent isAdmin={isAdmin} />}
+          drawerContent={() => <CustomDrawerContent isAdmin={isAdmin} isGuest={!!user?.is_anonymous} />}
         >
           {/* Expo Router 58 solo muestra las pantallas declaradas en el layout. */}
           <Drawer.Screen name="index" />
@@ -69,7 +70,9 @@ export default function DrawerLayout() {
   );
 }
 
-function CustomDrawerContent({ isAdmin }: { isAdmin: boolean }) {
+type MenuItem = { title: string; icon: keyof typeof MaterialCommunityIcons.glyphMap; path: string };
+
+function CustomDrawerContent({ isAdmin, isGuest }: { isAdmin: boolean; isGuest: boolean }) {
   const router = useRouter();
   const [isDarkMode, setIsDarkMode] = useState(false);
 
@@ -88,16 +91,21 @@ function CustomDrawerContent({ isAdmin }: { isAdmin: boolean }) {
     setIsDarkMode(previousState => !previousState);
   };
 
-  const menuItems: { title: string; icon: keyof typeof MaterialCommunityIcons.glyphMap, path: string }[] = [
+  const raitesItem: MenuItem[] =
+    raitesEnabled() && !isGuest ? [{ title: "Raites", icon: "car", path: '/extra/raites' }] : [];
+
+  const menuItems: MenuItem[] = [
     { title: "Perfil", icon: "account", path: '/(tabs)/profile' },
     { title: "Mensajes", icon: "message", path: '/extra/messages' }, 
+    ...raitesItem,
     { title: "Solicitudes de amistad", icon: "account-plus", path: '/extra/friendRequest' },
     { title: "Configuración", icon: "cog", path: '/settings' },  // Esta línea debe apuntar a '/settings'
   ];
 
-  const menuItemsAdmin: { title: string; icon: keyof typeof MaterialCommunityIcons.glyphMap, path: string }[] = [
+  const menuItemsAdmin: MenuItem[] = [
     { title: "Perfil", icon: "account", path: '/(tabs)/profile' },
     { title: "Mensajes", icon: "message", path: '/extra/messages' }, 
+    ...raitesItem,
     { title: "Solicitudes de amistad", icon: "account-plus", path: '/extra/friendRequest' },
     { title: "Configuración", icon: "cog", path: '/settings' },  // Esta línea debe apuntar a '/settings'
     { title: "Panel de administración", icon: "powershell", path: '/(adminTabs)' },

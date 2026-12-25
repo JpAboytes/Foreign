@@ -79,6 +79,19 @@ describe('moderationService (cola de moderación)', () => {
     expect(op('messages', 'in')).toEqual(['id', ['m1']]);
   });
 
+  it('listOpenReports muestra ruta y notas completas de los raites reportados', async () => {
+    const notes = `Cobro 500. ${'x'.repeat(300)}`;
+    const report = (id: string, target_id: string) =>
+      ({ id, reporter_id: 'u1', target_type: 'raite', target_id, reason: 'Otro', status: 'open', created_at: 'd' });
+    mockResults = {
+      reports: { data: [report('r1', 't1'), report('r2', 'borrado')], error: null },
+      raites: { data: [{ id: 't1', origin: 'Mexicali', destination: 'Tijuana', notes }], error: null },
+    };
+    const [first, second] = await listOpenReports();
+    expect(first.targetSummary).toBe(`Mexicali a Tijuana. Notas: ${notes}`);
+    expect(second.targetSummary).toBeUndefined();
+  });
+
   it('listOpenReports no falla si el resumen no se puede obtener', async () => {
     mockResults = {
       reports: {

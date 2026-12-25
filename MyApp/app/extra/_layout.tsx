@@ -28,6 +28,10 @@ export default function ExtraLayout() {
       <Stack.Screen name="mentorList" options={{ title: 'Mentores' }} />
       <Stack.Screen name="friendRequest" options={{ title: 'Buscar amigos' }} />
       <Stack.Screen name="blockedUsers" options={{ title: 'Usuarios bloqueados' }} />
+      <Stack.Screen name="raites" options={{ title: 'Raites' }} />
+      <Stack.Screen name="raiteDetail" options={{ title: 'Raite', headerShown: false }} />
+      <Stack.Screen name="publishRaite" options={{ title: 'Publicar raite' }} />
+      <Stack.Screen name="verifyUniversity" options={{ title: 'Verifica tu correo' }} />
       {/* Si tienes más pantallas en 'extra', añádelas aquí */}
 
     </Stack>
