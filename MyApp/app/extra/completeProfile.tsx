@@ -1,15 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import {
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -21,8 +11,12 @@ import { useUser } from '../../context/UserContext';
 import { updateUserProfile } from '../../services/profileService';
 import { ObjectionableContentError } from '../../utils/contentFilter';
 import { PROFILE_NAME_MAX_LENGTH } from '../../utils/profileLimits';
-
 import { logError } from '../../services/monitoring';
+import AppText from '../../components/ui/AppText';
+import Button from '../../components/ui/Button';
+import Field from '../../components/ui/Field';
+import TextLink from '../../components/ui/TextLink';
+import { colors, spacing } from '../../theme';
 
 export default function CompleteProfileScreen() {
   const router = useRouter();
@@ -82,88 +76,72 @@ export default function CompleteProfileScreen() {
   };
 
   return (
-    <KeyboardAvoidingView
-      style={styles.screen}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-    >
+    <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       <MaxWidthContainer>
         <ScrollView
           testID="complete-profile"
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={[
             styles.content,
-            { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 20 },
+            { paddingTop: insets.top + spacing.sm, paddingBottom: insets.bottom + spacing.xl },
           ]}
         >
-          <TouchableOpacity
-            testID="complete-profile-skip"
-            accessibilityRole="button"
-            style={styles.skip}
-            onPress={leave}
-            disabled={saving}
-          >
-            <Text style={styles.skipText}>Ahora no</Text>
-          </TouchableOpacity>
+          <View style={styles.skip}>
+            <TextLink testID="complete-profile-skip" title="Ahora no" onPress={leave} disabled={saving} />
+          </View>
 
-          <Text style={styles.title} accessibilityRole="header">Encuentra foráneos como tú</Text>
-          <Text style={styles.intro}>
+          <AppText variant="title" accessibilityRole="header">
+            Encuentra foráneos como tú
+          </AppText>
+          <AppText color={colors.textMuted}>
             Con esto te sugerimos gente de tu campus y de tu tierra, y te mostramos lugares cerca.
-          </Text>
+          </AppText>
 
           {needsName && (
-            <View style={styles.nameField}>
-              <Text style={styles.label}>Tu nombre</Text>
-              <TextInput
-                testID="complete-profile-name"
-                accessibilityLabel="Tu nombre"
-                style={styles.input}
-                value={name}
-                onChangeText={setName}
-                placeholder="Nombre completo"
-                placeholderTextColor="#aaa"
-                maxLength={PROFILE_NAME_MAX_LENGTH}
-              />
-            </View>
+            <Field
+              testID="complete-profile-name"
+              label="Tu nombre"
+              value={name}
+              onChangeText={setName}
+              placeholder="Nombre completo"
+              maxLength={PROFILE_NAME_MAX_LENGTH}
+            />
           )}
 
           <CampusPicker testID="complete-profile-campus" value={campus} onChange={setCampus} />
           <OriginStatePicker testID="complete-profile-state" value={originState} onChange={setOriginState} />
 
-          <Text style={styles.label}>¿Qué te gusta?</Text>
-          <InterestChips
-            testIDPrefix="complete-profile-interest"
-            selected={interests}
-            onChange={setInterests}
-          />
+          <View style={styles.group}>
+            <AppText variant="label">¿Qué te gusta?</AppText>
+            <InterestChips testIDPrefix="complete-profile-interest" selected={interests} onChange={setInterests} />
+          </View>
 
           <View style={styles.notice}>
-            <Ionicons name="information-circle-outline" size={20} color="#aaa" />
-            <Text style={styles.noticeText}>
+            <Ionicons name="information-circle-outline" size={20} color={colors.textMuted} />
+            <AppText variant="detail" color={colors.textMuted} style={styles.noticeText}>
               Otros estudiantes verán tu campus, tu estado y tus intereses. Puedes dejar de aparecer en
               sugerencias desde Configuración.
-            </Text>
+            </AppText>
           </View>
 
           <View style={styles.spacer} />
           {!!error && (
-            <Text style={styles.error} accessibilityRole="alert" testID="complete-profile-error">
+            <AppText
+              variant="detail"
+              color={colors.pink}
+              accessibilityRole="alert"
+              testID="complete-profile-error"
+            >
               {error}
-            </Text>
+            </AppText>
           )}
-          <TouchableOpacity
+          <Button
             testID="complete-profile-save"
-            accessibilityRole="button"
-            accessibilityState={{ disabled: saving, busy: saving }}
-            style={[styles.save, saving && styles.disabled]}
+            title="Guardar y continuar"
+            size="large"
+            loading={saving}
             onPress={save}
-            disabled={saving}
-          >
-            {saving ? (
-              <ActivityIndicator color="#121212" />
-            ) : (
-              <Text style={styles.saveText}>Guardar y continuar</Text>
-            )}
-          </TouchableOpacity>
+          />
         </ScrollView>
       </MaxWidthContainer>
     </KeyboardAvoidingView>
@@ -171,35 +149,11 @@ export default function CompleteProfileScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#121212' },
-  content: { flexGrow: 1, paddingHorizontal: 20 },
-  skip: { alignSelf: 'flex-end', minHeight: 48, paddingHorizontal: 4, justifyContent: 'center' },
-  skipText: { color: '#bb86fc', fontSize: 16, fontWeight: '700' },
-  title: { color: '#fff', fontSize: 28, fontWeight: '700', marginTop: 8 },
-  intro: { color: '#ccc', fontSize: 16, lineHeight: 22, marginTop: 12, marginBottom: 20 },
-  nameField: { marginBottom: 16 },
-  label: { color: '#ccc', fontSize: 14, fontWeight: '600', marginBottom: 6 },
-  input: {
-    minHeight: 52,
-    paddingHorizontal: 14,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: '#444',
-    backgroundColor: '#1e1e1e',
-    color: '#fff',
-    fontSize: 16,
-  },
-  notice: { flexDirection: 'row', alignItems: 'flex-start' },
-  noticeText: { flex: 1, marginLeft: 10, color: '#bbb', fontSize: 14, lineHeight: 19 },
-  spacer: { flexGrow: 1, minHeight: 20 },
-  error: { color: '#ff8a80', fontSize: 14, marginBottom: 10 },
-  save: {
-    minHeight: 48,
-    borderRadius: 10,
-    backgroundColor: '#bb86fc',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  saveText: { color: '#121212', fontSize: 16, fontWeight: '700' },
-  disabled: { opacity: 0.6 },
+  screen: { flex: 1, backgroundColor: colors.background },
+  content: { flexGrow: 1, gap: spacing.lg, paddingHorizontal: spacing.lg },
+  skip: { alignSelf: 'flex-end' },
+  group: { gap: spacing.sm },
+  notice: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
+  noticeText: { flex: 1 },
+  spacer: { flexGrow: 1 },
 });

@@ -1,8 +1,13 @@
 import React, { useState } from 'react';
-import { StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { StyleSheet } from 'react-native';
 import SearchSelect from '../common/SearchSelect';
+import AppText from '../ui/AppText';
+import Button from '../ui/Button';
+import Card from '../ui/Card';
+import Field from '../ui/Field';
 import { useCampuses } from '../../hooks/useCampuses';
 import { campusLabel } from '../../services/campusService';
+import { colors, spacing } from '../../theme';
 
 export interface CampusValue {
   /** null cuando la universidad se escribió a mano. */
@@ -50,84 +55,48 @@ export default function CampusPicker({ value, onChange, testID = 'campus-picker'
       error={error}
       onRetry={reload}
       renderFooter={(search, close) => (
-        <View style={styles.card}>
-          <Text style={styles.cardTitle}>¿No está tu universidad?</Text>
-          <Text style={styles.cardText}>Escríbela y sigue. Te sugeriremos gente por estado e intereses.</Text>
+        <Card style={styles.card}>
+          <AppText variant="headline">¿No está tu universidad?</AppText>
+          <AppText variant="detail" color={colors.textMuted}>
+            Escríbela y sigue. Te sugeriremos gente por estado e intereses.
+          </AppText>
           {custom === null ? (
-            <TouchableOpacity
+            <Button
               testID={`${testID}-custom`}
-              accessibilityRole="button"
-              style={styles.outlineButton}
+              title="Escribir mi universidad"
+              variant="secondary"
               onPress={() => setCustom(search || (value.campusId ? '' : value.university))}
-            >
-              <Text style={styles.outlineText}>Escribir mi universidad</Text>
-            </TouchableOpacity>
+            />
           ) : (
             <>
-              <TextInput
+              <Field
                 testID={`${testID}-custom-input`}
-                accessibilityLabel="Nombre de tu universidad"
-                style={styles.input}
+                label="Nombre de tu universidad"
                 value={custom}
                 onChangeText={setCustom}
-                placeholder="Nombre de tu universidad"
-                placeholderTextColor="#aaa"
                 maxLength={UNIVERSITY_MAX_LENGTH}
                 autoFocus
+                style={styles.input}
               />
-              <TouchableOpacity
+              <Button
                 testID={`${testID}-custom-save`}
-                accessibilityRole="button"
-                accessibilityState={{ disabled: !custom.trim() }}
+                title="Usar esta universidad"
                 disabled={!custom.trim()}
-                style={[styles.saveButton, !custom.trim() && styles.disabled]}
                 onPress={() => {
                   onChange({ campusId: null, university: custom.trim() });
                   setCustom(null);
                   close();
                 }}
-              >
-                <Text style={styles.saveText}>Usar esta universidad</Text>
-              </TouchableOpacity>
+              />
             </>
           )}
-        </View>
+        </Card>
       )}
     />
   );
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: '#1e1e1e', borderRadius: 12, padding: 16, marginTop: 16 },
-  cardTitle: { color: '#fff', fontSize: 16, fontWeight: '700' },
-  cardText: { color: '#bbb', fontSize: 14, lineHeight: 19, marginVertical: 10 },
-  outlineButton: {
-    minHeight: 48,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: '#555',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  outlineText: { color: '#ddd', fontSize: 16, fontWeight: '700' },
-  input: {
-    minHeight: 50,
-    paddingHorizontal: 14,
-    borderWidth: 1,
-    borderColor: '#444',
-    borderRadius: 10,
-    backgroundColor: '#121212',
-    color: '#fff',
-    fontSize: 16,
-    marginBottom: 10,
-  },
-  saveButton: {
-    minHeight: 48,
-    borderRadius: 10,
-    backgroundColor: '#bb86fc',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  saveText: { color: '#121212', fontSize: 16, fontWeight: '700' },
-  disabled: { opacity: 0.5 },
+  card: { gap: spacing.md, padding: spacing.lg, marginTop: spacing.lg },
+  input: { backgroundColor: colors.background },
 });
