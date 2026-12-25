@@ -97,6 +97,91 @@ Texto bajo la lista de universidades: «Foreign es una app independiente. No est
 16. Pasan `tsc`, `expo-doctor`, Jest y pgTAP.
 17. El recorrido de solicitar, activar y usar Raites funciona en un Android y en un iPhone.
 
+## Diseño (entrega 1)
+
+[Maquetas en el lienzo](https://claude.ai/artifact/T6ME6yu2Rct6HeVWzP9bSC) (41 pantallas) y copia en imagen. Las personas, los correos y las cifras son ficticios, igual que Universidad Costa Azul, Universidad de Ciencias Aplicadas e Instituto del Valle Norte.
+
+- [Selector de campus](2026-12-25-universidades/selector.png)
+- [Solicitar universidad](2026-12-25-universidades/solicitar.png)
+- [Verifica tu correo](2026-12-25-universidades/verificar.png)
+- [Perfil](2026-12-25-universidades/perfil.png)
+- [Raites y notificaciones](2026-12-25-universidades/raites-y-avisos.png)
+- [Panel: solicitudes](2026-12-25-universidades/panel-solicitudes.png)
+- [Panel: universidades y dominios](2026-12-25-universidades/panel-universidades.png)
+
+**Navegación**
+- Selector → Solicitar universidad → código → Tu solicitud. El selector es un modal: se cierra antes de abrir la solicitud. Lo escrito en Completa tu perfil sigue ahí al regresar.
+- Al crear la cuenta todavía no hay sesión: se guarda el nombre escrito, como hoy. Al entrar, Completa tu perfil muestra «Agrega tu universidad a Foreign», que abre la solicitud con el nombre puesto.
+- Verifica tu correo se abre desde Raites, desde la insignia propia y desde la fila de estado del perfil. Al terminar regresa a donde estaba. «Solicitar mi universidad» pasa el correo ya escrito.
+- Con una solicitud abierta, todo lo que lleva a solicitar abre Tu solicitud. «Pedir otra vez» abre el formulario con los datos anteriores.
+- Panel de administración → Universidades, con el número de solicitudes por revisar. Activar y Unir son pantallas; Rechazar y Agregar dominio son hojas.
+
+| Notificación | Abre |
+|---|---|
+| Universidad activada | Tu perfil |
+| Solicitud rechazada | Tu solicitud |
+| Por vencer (30 y 7 días) | Verifica tu correo |
+| Solicitud nueva (admin) | Universidades, en Solicitudes |
+
+**Perfil.** La insignia va en la portada, entre el nombre y la ruta, y usa la universidad verificada, no el campus elegido. Debajo de los números sale una sola fila de estado, y solo en el perfil propio. Si aplican varias, gana la primera:
+
+| Estado | Fila | Abre |
+|---|---|---|
+| Rechazada | «No pudimos agregar tu universidad» / «Ve el motivo y pídela otra vez.» | Tu solicitud |
+| Vencida | «Tu verificación venció» / «Ya no se ve la insignia. Renueva tu correo.» | Verifica tu correo |
+| Por vencer | «Tu verificación vence en 7 días» / «Renuévala para seguir usando Raites.» | Verifica tu correo |
+| Universidad escrita a mano | «Agrega tu universidad a Foreign» / «Todavía no está en la lista. Solicítala aquí.» | Solicitar universidad |
+| Sin verificar | «Verifica tu correo de la universidad» / «Tu perfil llevará la insignia y podrás usar Raites.» | Verifica tu correo |
+
+En revisión no lleva fila: basta la píldora «En revisión · Solo tú lo ves», que abre Tu solicitud. Si carga o falla la consulta de la insignia, no se muestra nada y el perfil sigue igual.
+
+**Textos de los estados sin maqueta propia**
+
+| Estado | Texto |
+|---|---|
+| Falta un dato en la solicitud | «Escribe el nombre de tu universidad.», «Escribe tu campus.», «Escribe la ciudad.», «Elige el estado.», «Escribe tu correo o marca la opción de abajo.» |
+| Dominio ya aprobado al solicitar | Aviso «Tu universidad ya está en Foreign» / «Con ese correo puedes verificarte ahora.» / Cancelar, Verificar |
+| Correo personal en Verifica tu correo | «Ese correo es personal. Usa el que te dio tu universidad.» |
+| Tope diario de códigos | «Hoy ya no podemos mandar más códigos. Inténtalo mañana.» |
+| Contenido no permitido | El mensaje que ya usa el filtro de la app |
+| Salir de la solicitud con datos | Aviso «¿Salir sin mandar tu solicitud?» / «Se borrará lo que escribiste.» / Seguir aquí, Salir |
+| Tu solicitud, sin correo | En «Correo» dice «Sin correo institucional». Debajo: «Cuando la activemos podrás verificar tu correo, si ya lo tienes.» |
+| Error al cargar Tu solicitud | «No pudimos cargar tu solicitud.» / Reintentar |
+| Verificado y lejos de vencer | «Vence el 25 de diciembre de 2027», sin «Renovar mi correo» |
+| Correo verificado al renovar | Aviso «Correo renovado» / «Tu insignia de CETYS dura otros 12 meses.» |
+| Coordenadas mal escritas | «Pega la latitud y la longitud, como 31.8650, -116.6210.» |
+| Dominio de otra universidad | «Ese dominio ya es de UABC.» |
+| Otra persona ya resolvió la solicitud | Aviso «Esta solicitud ya se resolvió» / Entendido, y se recarga la lista |
+| Falla una acción del panel | Aviso «No se guardó el cambio» / «Revisa tu conexión e inténtalo otra vez.» |
+| Sin universidades en la búsqueda | «No encontramos «…».» |
+| Error en Universidades | «No pudimos cargar las universidades.» / Reintentar |
+
+**Detalles para programar**
+- Los avisos usan `Alert` de `utils/alerts`, con títulos y botones de una o dos palabras para que quepan en un renglón. Los errores de un campo van junto al campo, no en un aviso.
+- El correo confirmado de la cuenta sale ya escrito si su dominio no es personal, y el botón dice «Mandar solicitud» en vez de «Enviar código».
+- Si alguien pide un campus que falta en una universidad ya registrada, la solicitud se resuelve con Unir → Crear otro campus, que pide nombre, ciudad, estado y ubicación.
+- «Hace 2 días» se pinta de rosa a las 48 horas. Las solicitudes van de la más antigua a la más nueva.
+- Rechazar propone un texto según el motivo y se puede editar; es lo que lee la persona.
+- Vencido, Raites muestra solo los raites propios y los lugares aceptados. No hay pestañas, buscador ni «Publicar raite».
+- El aviso de no afiliación sale completo en el selector y en la solicitud. En los términos lo agrega la entrega 5.
+
+**Componentes.** Se reutilizan `SearchSelect`, `Field`, `CodeField`, `Notice`, `Button`, `FilterPill`, `ChoiceGroup`, `Segmented`, `Sheet`, `EmptyState`, `ErrorState`, `CardListSkeleton`, `RaiteCard` y `ScreenHeader`. Hay dos piezas nuevas:
+- **Fila con flecha:** ya existe dentro de Raites («Pedir raite»). Se saca a `components/ui` porque ahora la usan también Perfil, Completa tu perfil y el panel.
+- **Insignia:** una píldora sobre la foto que se puede tocar. `Tag` es de solo lectura y no lleva icono.
+
+`Notice` y `CodeField` viven en `components/raites`; conviene moverlos a `components/ui`. `EmptyState` y `ErrorState` ya sirven como están.
+
+**Accesibilidad**
+- Lo que se toca mide al menos 44, y 48 en Android. Los estados llevan icono y texto, no solo color.
+- La insignia propia se lee «Correo verificado, CETYS. Ver mi verificación»; la ajena, «Correo verificado, CETYS. Qué significa». Los botones repetidos dicen a qué se refieren: «Retirar alumno.ipn.mx», «Activar ucostaazul.mx».
+- «No tengo correo de mi universidad» se anuncia como casilla. Al marcarla se anuncia el aviso que aparece.
+- Las maquetas se revisaron con letra al 130%: los textos bajan de renglón y las pantallas se deslizan. Con letra más grande, los tres botones de cada solicitud van en columna.
+
+**Android y iOS**
+- **Android:** atrás cierra primero la hoja o el aviso; en la solicitud con datos, pide confirmar.
+- **iOS:** el gesto de regresar pide la misma confirmación.
+- **En las dos:** el teclado no tapa el campo activo ni el botón final. Estado se elige con el buscador que ya usa «¿De qué estado eres?».
+
 ## Reparto y orden
 
 | Entrega | Agente | Depende de | Rama | Criterios |
