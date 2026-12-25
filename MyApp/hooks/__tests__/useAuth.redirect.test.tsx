@@ -5,11 +5,13 @@ import TestRenderer, { act } from 'react-test-renderer';
 let mockPathname = '/login';
 let mockEmit: (user: any) => Promise<void>;
 const mockGetProfile: any = jest.fn();
+const mockAcceptTerms: any = jest.fn();
 const mockRouter = { replace: jest.fn() };
 
 jest.mock('expo-router', () => ({ useRouter: () => mockRouter, usePathname: () => mockPathname }));
 jest.mock('../../services/auth', () => ({
   TERMS_VERSION: 'v1',
+  acceptTerms: () => mockAcceptTerms(),
   isPasswordRecoveryPending: () => false,
   subscribeToAuthChanges: (cb: any) => {
     mockEmit = cb;
@@ -23,7 +25,8 @@ jest.mock('../../services/monitoring', () => ({ logError: jest.fn() }));
 
 import { useAuth } from '../useAuth';
 
-const Harness = () => { useAuth(); return null; };
+let auth: ReturnType<typeof useAuth>;
+const Harness = () => { auth = useAuth(); return null; };
 const profile = { uid: 'u1', termsAcceptedAt: 'x', termsVersion: 'v1' };
 let tree: TestRenderer.ReactTestRenderer;
 const mount = (pathname: string) => {
@@ -61,6 +64,44 @@ describe('useAuth: redirección al entrar', () => {
     act(() => tree.unmount());
     await act(async () => { resolve(profile); await pending; });
     expect(mockRouter.replace).not.toHaveBeenCalled();
+  });
+
+  it('un perfil que llega después de cerrar sesión no regresa a la app', async () => {
+    mount('/extra/chat');
+    let resolve!: (value: any) => void;
+    mockGetProfile.mockReturnValue(new Promise((r) => { resolve = r; }));
+    const pending = mockEmit({ id: 'u1' });
+    await act(async () => { await mockEmit(null); });
+    mockPathname = '/login';
+    act(() => { tree.update(<Harness />); });
+    await act(async () => { resolve(profile); await pending; });
+    expect(mockRouter.replace).not.toHaveBeenCalled();
+    expect(auth[0].user).toBeNull();
+    expect(auth[0].userProfile).toBeNull();
+  });
+
+  it('si la sesión termina mientras se aceptan los términos, no entra a la app', async () => {
+    mockGetProfile.mockResolvedValue({ ...profile, termsAcceptedAt: null });
+    mount('/login');
+    await emit();
+    let resolve!: () => void;
+    mockAcceptTerms.mockReturnValue(new Promise<void>((r) => { resolve = r; }));
+    let accepting!: Promise<void>;
+    act(() => { accepting = auth[1].acceptTerms(); });
+    await act(async () => { await mockEmit(null); });
+    await act(async () => { resolve(); await accepting; });
+    expect(mockRouter.replace).not.toHaveBeenCalled();
+    expect(auth[0].user).toBeNull();
+  });
+
+  it('si falla el perfil de otra cuenta, no hereda los permisos de la anterior', async () => {
+    mockGetProfile.mockResolvedValueOnce({ ...profile, isAdmin: true });
+    mount('/extra/chat');
+    await emit();
+    expect(auth[0].isAdmin).toBe(true);
+    mockGetProfile.mockRejectedValueOnce(new Error('red'));
+    await act(async () => { await mockEmit({ id: 'u2' }); });
+    expect(auth[0]).toEqual({ user: { id: 'u2' }, userProfile: null, isLoading: false, isAdmin: false });
   });
 
   it('el regreso de Google en Android también entra', async () => {

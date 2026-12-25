@@ -4,14 +4,25 @@
 D (sin relación con A/B) y C (admin vía `user_roles`). Verifica comportamiento (quién lee o escribe qué),
 no nombres de políticas, así que pasa con o sin `20261114000020_merge_permissive_policies.sql`.
 
+`supabase/tests/database/raites_bloqueos.test.sql` prueba `20261224000037_raites_respetan_bloqueos.sql`: con un bloqueo en
+cualquier dirección, el destinatario o quien aceptó no lee la solicitud de raite (ni la ubicación) ni puede aceptarla, el
+solicitante sigue viendo la suya, pedir raite no da error y al desbloquear vuelve a verse.
+
 `supabase/tests/database/content_filter.test.sql` prueba el filtro de contenido del servidor
 (`20261205000023_content_filter_server.sql`): la función `private.contains_objectionable_content` (ofensivos con
 acentos, leetspeak, letras repetidas, separadores, plurales y frases; limpios y falsos positivos como «computadora»
 o «Culiacán»), los triggers `content_filter_check` de cada tabla y que `authenticated` no pueda leer la lista.
 
+`supabase/tests/database/fotos_storage.test.sql` prueba `20261224000038_leer_fotos_propias.sql`: que cada quien suba, reemplace
+y borre fotos solo en su carpeta, que un admin borre las de `post-images` y que nadie más pueda listarlas. No usa la API de
+Storage, solo las políticas que esta aplica.
+
 `supabase/tests/database/report_admin_notifications.test.sql` prueba el aviso a administradores al crear un reporte
 (`20261208000026_notify_admins_on_report.sql`): cada admin recibe una notificación `report_created` (y su push en
 `push_queue`), los usuarios normales no, el admin que reporta no se avisa a sí mismo y el texto no incluye el motivo.
+
+`supabase/tests/database/amistad_cruzada.test.sql` prueba `20261224000039_una_solicitud_por_pareja.sql`: que dos personas no
+puedan tener dos solicitudes cruzadas, ni otra solicitud si ya son amigas, y que se puedan volver a agregar después.
 
 `supabase/tests/database/avisos_bloqueos_y_remitente.test.sql` prueba `20261223000033_avisos_bloqueos_y_remitente.sql`: que no
 haya avisos ni push entre personas con bloqueo (salvo reportes y avisos del sistema), que una solicitud de raite avise una vez
@@ -21,6 +32,9 @@ caracteres en una sola línea.
 `supabase/tests/database/comunidad.test.sql` prueba `20261223000028_comunidad_dia_uno.sql`: alta con campus y estado,
 quién lee y edita `campuses`, orden, motivos y exclusiones de `suggest_people`, y que un lugar «Solo amigos» (y sus
 calificaciones) no llegue a quien no es amigo ni entre usuarios con bloqueo.
+
+`supabase/tests/database/fechas_del_servidor.test.sql` prueba `20261224000040_fechas_del_servidor.sql`: que un cliente no pueda
+elegir la fecha de publicaciones, comentarios, mensajes, lugares ni reportes, ni la hora de la última actividad de un chat.
 
 `supabase/tests/database/verificacion_universidad.test.sql` prueba `20261223000029_verificacion_universidad.sql`: qué correos
 se aceptan, el código (vencimiento, intentos y límite de envíos), que un correo sirva para una sola cuenta y que nadie

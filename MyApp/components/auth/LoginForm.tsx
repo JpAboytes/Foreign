@@ -57,12 +57,13 @@ export default function LoginForm({
   };
 
   const handleLogin = () => {
-    if (!email.includes('@') || password.length < 6) {
+    const trimmed = email.trim(); // el autocompletado del teclado suele dejar un espacio al final
+    if (!trimmed.includes('@') || password.length < 6) {
       alert('Introduce un correo válido y una contraseña de al menos 6 caracteres.');
       return;
     }
     
-    onLogin(email, password);
+    onLogin(trimmed, password);
   };
   
   if (resetMode) {

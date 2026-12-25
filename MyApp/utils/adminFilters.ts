@@ -20,12 +20,13 @@ export function getSortFieldForCategory(category: AdminCategory, sortBy: string)
     case 'users':
       return sortBy === 'createdAt' ? 'createdAt' : sortBy === 'email' ? 'email' : 'name';
     case 'mentors':
-      return sortBy === 'createdAt' ? 'createdAt' : 'name';
+      return sortBy === 'createdAt' ? 'createdAt' : sortBy === 'specialty' ? 'specialty' : 'name';
     case 'posts':
       return sortBy === 'createdAt' ? 'createdAt' : sortBy === 'userName' ? 'userName' : 'caption';
     case 'locations':
+      return sortBy === 'createdAt' ? 'createdAt' : sortBy === 'type' ? 'type' : 'title';
     case 'forums':
-      return sortBy === 'createdAt' ? 'createdAt' : 'title';
+      return sortBy === 'createdAt' ? 'createdAt' : sortBy === 'authorName' ? 'authorName' : 'title';
     default:
       return 'name';
   }

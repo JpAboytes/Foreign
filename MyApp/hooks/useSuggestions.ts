@@ -61,16 +61,19 @@ export function useSuggestions(limit?: number) {
       try {
         await sendFriendRequest(userId, personId);
       } catch (e) {
-        // 23505: ya había una solicitud entre los dos.
-        if ((e as { code?: string })?.code !== '23505') {
-          setRequests(({ [personId]: _failed, ...rest }) => rest);
+        setRequests(({ [personId]: _failed, ...rest }) => rest);
+        if ((e as { code?: string })?.code === '23505') {
+          // Puede ser suya y faltar tu respuesta. La base ya no la sugiere: al actualizar sale de la lista.
+          Alert.alert('Solicitud pendiente', 'Ya hay una solicitud entre ustedes. Revísala en «Solicitudes de amistad».');
+          await refresh();
+        } else {
           Alert.alert('Error', 'No pudimos enviar la solicitud. Intenta de nuevo.');
-          return;
         }
+        return;
       }
       setRequests((prev) => ({ ...prev, [personId]: 'sent' }));
     },
-    [userId]
+    [userId, refresh]
   );
 
   // Con esto vacío la base no tiene con qué comparar.
