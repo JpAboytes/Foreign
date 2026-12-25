@@ -22,7 +22,10 @@ jest.mock('@expo/vector-icons', () => {
 jest.mock('../../services/monitoring', () => ({ logError: jest.fn() }));
 jest.mock('../../services/adminService', () => ({
   getAdminCounts: () => mockCounts(),
-  listMentorCandidates: async () => [{ id: 'u1', name: 'Ana', email: 'ana@x.mx' }],
+  listMentorCandidates: async () => [
+    { id: 'u1', name: 'Ana', email: 'ana@x.mx' },
+    { id: 'u2', name: 'José', email: 'jp@x.mx' },
+  ],
   addMentor: (...a: any[]) => mockAddMentor(...a),
 }));
 
@@ -84,6 +87,13 @@ describe('AdminItemCard', () => {
 });
 
 describe('agregar mentor', () => {
+  it('encuentra a la persona sin escribir el acento', async () => {
+    const root = await render(<AddMentor />);
+    act(() => root.findAllByType(TextInput)[0]!.props.onChangeText('jose '));
+    expect(root.findAll((n) => n.props.children === 'jp@x.mx').length).toBeGreaterThan(0);
+    expect(root.findAll((n) => n.props.children === 'ana@x.mx')).toHaveLength(0);
+  });
+
   it('no manda la alta dos veces mientras guarda', async () => {
     const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
     let finish!: () => void;

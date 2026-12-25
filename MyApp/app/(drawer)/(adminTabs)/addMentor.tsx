@@ -5,6 +5,7 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { ObjectionableContentError } from '../../../utils/contentFilter';
+import { matchesSearch } from '../../../utils/profileOptions';
 import { addMentor, listMentorCandidates } from '../../../services/adminService';
 import { Ionicons } from '@expo/vector-icons';
 
@@ -50,16 +51,7 @@ export default function AddMentor() {
 
   // Filtrar usuarios cuando cambia la búsqueda
   useEffect(() => {
-    if (searchQuery) {
-      const lowercasedQuery = searchQuery.toLowerCase();
-      const filtered = users.filter(user => 
-        user.name?.toLowerCase().includes(lowercasedQuery) ||
-        user.email?.toLowerCase().includes(lowercasedQuery)
-      );
-      setFilteredUsers(filtered);
-    } else {
-      setFilteredUsers(users);
-    }
+    setFilteredUsers(users.filter(user => matchesSearch(`${user.name ?? ''} ${user.email ?? ''}`, searchQuery)));
   }, [searchQuery, users]);
 
   const handleUserSelect = (user: User) => {
