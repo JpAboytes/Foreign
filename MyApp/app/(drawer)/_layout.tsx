@@ -13,7 +13,7 @@ import { useCompleteProfilePrompt } from '../../hooks/useCompleteProfilePrompt';
 import { logout } from '../../services/auth';
 import { logError } from '../../services/monitoring';
 import { colors, radius, spacing } from '../../theme';
-import { raitesEnabled } from '../../utils/features';
+import { plansEnabled, raitesEnabled } from '../../utils/features';
 
 type MenuItem = { title: string; icon: keyof typeof Ionicons.glyphMap; path: string };
 
@@ -22,6 +22,7 @@ const ADMIN_ITEM: MenuItem = { title: 'Panel de administración', icon: 'constru
 // Igual que foro y mentores: roomies y raites no aparecen para cuentas anónimas.
 const menuFor = (isGuest: boolean, isAdmin: boolean): MenuItem[] => [
   { title: 'Perfil', icon: 'person-outline', path: '/(tabs)/profile' },
+  ...(!isGuest && plansEnabled() ? [{ title: 'Planes', icon: 'calendar-outline', path: '/extra/planes' } as const] : []),
   { title: 'Mensajes', icon: 'chatbubble-outline', path: '/extra/messages' },
   ...(isGuest ? [] : [{ title: 'Roomies y vivienda', icon: 'bed-outline', path: '/extra/roomies' } as const]),
   ...(!isGuest && raitesEnabled() ? [{ title: 'Raites', icon: 'car-outline', path: '/extra/raites' } as const] : []),

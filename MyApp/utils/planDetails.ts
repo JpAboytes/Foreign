@@ -29,6 +29,12 @@ export const planState = (plan: Plan, userId: string | null | undefined, now = D
   return plan.attendeeCount >= plan.capacity ? 'full' : 'open';
 };
 
+const CHAT_OPEN_MS = 24 * 60 * 60 * 1000;
+
+/** Pasadas 24 horas de la hora del plan, el chat solo se puede leer. */
+export const isChatClosed = (plan: Pick<Plan, 'startsAt'>, now = Date.now()): boolean =>
+  Date.parse(plan.startsAt) + CHAT_OPEN_MS <= now;
+
 const freePlaces = (plan: Plan): number => Math.max(plan.capacity - plan.attendeeCount, 0);
 
 /** Etiqueta corta de la tarjeta. */

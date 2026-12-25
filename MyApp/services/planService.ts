@@ -65,7 +65,7 @@ const PLAN_SELECT =
 const LIST_LIMIT = 200;
 const MINE_LIMIT = 50;
 
-type PersonRow = { name: string; photo_url: string | null } | null;
+export type PersonRow = { name: string; photo_url: string | null } | null;
 type PlanRow = {
   id: string;
   organizer_id: string;
@@ -84,7 +84,7 @@ type PlanRow = {
   attendees: { user_id: string; status: AttendeeStatus; joined_at: string; person: PersonRow }[];
 };
 
-const toPerson = (id: string, row: PersonRow): PlanPerson => ({
+export const toPerson = (id: string, row: PersonRow): PlanPerson => ({
   id,
   name: row?.name?.trim() || 'Usuario',
   photo: row?.photo_url ?? undefined,
@@ -123,15 +123,15 @@ const isForMe = (plan: Plan, campusId: string | null): boolean =>
     ? plan.campusId === campusId
     : plan.people.some((person) => person.id === plan.organizer.id));
 
-// Planes que aún no empiezan, por hora.
-export const listUpcomingPlans = async (userId: string, campusId: string | null): Promise<Plan[]> => {
-  const { data, error } = await supabase
+// Planes que aún no empiezan, por hora. Con `until`, solo los que empiezan antes de ese momento.
+export const listUpcomingPlans = async (userId: string, campusId: string | null, until?: Date): Promise<Plan[]> => {
+  let query = supabase
     .from('plans')
     .select(PLAN_SELECT)
     .eq('status', 'active')
-    .gt('starts_at', new Date().toISOString())
-    .order('starts_at', { ascending: true })
-    .limit(LIST_LIMIT);
+    .gt('starts_at', new Date().toISOString());
+  if (until) query = query.lt('starts_at', until.toISOString());
+  const { data, error } = await query.order('starts_at', { ascending: true }).limit(LIST_LIMIT);
   if (error) throw error;
   return (data as unknown as PlanRow[])
     .map((row) => toPlan(row, userId))

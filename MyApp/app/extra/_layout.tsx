@@ -42,6 +42,7 @@ export default function ExtraLayout() {
       <Stack.Screen name="verifyUniversity" options={{ title: 'Verifica tu correo' }} />
       <Stack.Screen name="planes" options={{ title: 'Planes' }} />
       <Stack.Screen name="planDetail" options={{ title: 'Plan', headerShown: false }} />
+      <Stack.Screen name="planChat" options={{ title: 'Chat del plan', headerShown: false }} />
       <Stack.Screen name="publishPlan" options={({ route }) => ({
         title: (route.params as { planId?: string } | undefined)?.planId ? 'Editar plan' : 'Armar plan',
       })} />

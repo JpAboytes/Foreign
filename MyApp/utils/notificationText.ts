@@ -6,6 +6,10 @@ export const isRaiteTripNotification = (type: string): boolean =>
 export const isRaiteSystemNotification = (type: string): boolean =>
   type === 'raite_seat_cancelled' || type === 'raite_trip_cancelled';
 
+/** A dónde lleva un aviso de planes. */
+export const planNotificationPath = (type: string) =>
+  type === 'plan_message' ? ('/extra/planChat' as const) : ('/extra/planDetail' as const);
+
 // Avisos de planes. Su texto completo viene en contentText y contentId es el plan.
 export const isPlanNotification = (type: string): boolean => type.startsWith('plan_');
 

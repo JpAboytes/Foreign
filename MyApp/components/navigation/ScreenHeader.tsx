@@ -22,7 +22,10 @@ export default function ScreenHeader({ title, onBack, backTestID, children, acti
     <View style={[styles.header, { paddingTop: top + spacing.xs }]}>
       <IconButton icon="chevron-back" accessibilityLabel="Regresar" testID={backTestID} onPress={onBack} />
       {children ? (
-        <View accessible accessibilityRole="header" accessibilityLabel={title} style={styles.content}>{children}</View>
+        <>
+          <View accessible accessibilityRole="header" accessibilityLabel={title} style={styles.content}>{children}</View>
+          {action}
+        </>
       ) : (
         <>
           <AppText variant="headline" accessibilityRole="header" numberOfLines={1} style={styles.title}>

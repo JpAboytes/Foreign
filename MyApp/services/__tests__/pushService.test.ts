@@ -153,7 +153,7 @@ describe('getRouteForPushData', () => {
       });
     }
   );
-  it.each(['plan_created', 'plan_joined', 'plan_updated', 'plan_cancelled', 'plan_reminder', 'plan_message'])(
+  it.each(['plan_created', 'plan_joined', 'plan_updated', 'plan_cancelled', 'plan_reminder'])(
     '%s abre el plan',
     (type) => {
       expect(getRouteForPushData({ type, content_id: 'p1' })).toEqual({
@@ -162,6 +162,12 @@ describe('getRouteForPushData', () => {
       });
     }
   );
+  it('plan_message abre el chat del plan', () => {
+    expect(getRouteForPushData({ type: 'plan_message', content_id: 'p1' })).toEqual({
+      pathname: '/extra/planChat',
+      params: { planId: 'p1' },
+    });
+  });
   it('raite_request sigue abriendo el mapa', () => {
     expect(getRouteForPushData({ type: 'raite_request', content_id: 'x', from_user_id: 'u2' })?.pathname).toBe(
       '/(drawer)/(tabs)/map'

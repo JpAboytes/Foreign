@@ -26,7 +26,7 @@ import { logError } from '../../services/monitoring';
 import { PlanError, type Plan, type PlanFailure, type PlanPerson } from '../../services/planService';
 import { colors, spacing } from '../../theme';
 import { formatPlanStart, isOtherTimeZone } from '../../utils/planDates';
-import { attendeesLabel, categoryLabel, placesLabel, planState, type PlanState } from '../../utils/planDetails';
+import { attendeesLabel, categoryLabel, isChatClosed, placesLabel, planState, type PlanState } from '../../utils/planDetails';
 import { isExpectedPlanError, planErrorMessage } from '../../utils/planMessages';
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -124,6 +124,7 @@ function PlanDetailScreen() {
   const organizing = plan.organizer.id === user?.id;
   const inPlan = organizing || plan.myStatus === 'going';
   const others = Math.max(plan.attendeeCount - 1, 0);
+  const chatOpen = !isChatClosed(plan);
   // «Sacar» también sirve después de la hora del plan: quita a la persona de la lista y del chat.
   const canRemove = organizing && plan.status === 'active';
 
@@ -213,7 +214,7 @@ function PlanDetailScreen() {
               text="Te avisamos cuando alguien se sume."
             />
           )}
-          <StateNotice state={state} plan={plan} />
+          <StateNotice state={state} plan={plan} canChat={inPlan && chatOpen} />
           {!!(problem ?? error) && (
             <Notice icon="alert-circle-outline" tone="bad" title={problem ?? error ?? ''} testID="plan-problem" />
           )}
@@ -256,7 +257,7 @@ function PlanDetailScreen() {
               )}
               {!inPlan && (
                 <AppText variant="caption" color={colors.textMuted}>
-                  La lista completa se abre cuando confirmas.
+                  La lista completa y el chat se abren cuando confirmas.
                 </AppText>
               )}
             </View>
@@ -274,6 +275,15 @@ function PlanDetailScreen() {
                   void join(plan.id);
                 }}
                 testID="plan-join"
+              />
+            )}
+            {inPlan && (
+              <Button
+                title={CHAT_LABELS[state] ?? 'Chat del plan'}
+                size="large"
+                variant={state === 'cancelled' || state === 'past' ? 'secondary' : 'primary'}
+                onPress={() => router.push({ pathname: '/extra/planChat', params: { planId: plan.id } })}
+                testID="plan-chat"
               />
             )}
             {state === 'going' && (
@@ -343,7 +353,7 @@ function PlanDetailScreen() {
         onClose={() => setRemoving(null)}
         testID="plan-confirm-remove"
       >
-        <AppText>Ya no podrá ver la lista ni volver a este plan. No le mandamos aviso.</AppText>
+        <AppText>Ya no podrá ver el chat ni volver a este plan. No le mandamos aviso.</AppText>
         <Button title="Mejor no" size="large" onPress={() => setRemoving(null)} />
         <Button
           title="Sacar del plan"
@@ -364,12 +374,14 @@ function PlanDetailScreen() {
 
 export default whenPlansEnabled(PlanDetailScreen);
 
+const CHAT_LABELS: Partial<Record<PlanState, string>> = { cancelled: 'Abrir el chat', past: 'Ver el chat' };
+
 const audienceLabel = (plan: Plan, organizing: boolean): string => {
   if (plan.visibility === 'campus') return 'Lo ve tu campus';
   return organizing ? 'Lo ven tus amigos' : 'Solo para sus amigos';
 };
 
-function StateNotice({ state, plan }: { state: PlanState; plan: Plan }) {
+function StateNotice({ state, plan, canChat }: { state: PlanState; plan: Plan; canChat: boolean }) {
   switch (state) {
     case 'going': {
       // El recordatorio llega una hora antes; a quien se suma después ya no le toca.
@@ -403,7 +415,15 @@ function StateNotice({ state, plan }: { state: PlanState; plan: Plan }) {
         />
       );
     case 'cancelled':
-      return <Notice icon="close-circle-outline" tone="bad" title="Este plan se canceló" testID="plan-state" />;
+      return (
+        <Notice
+          icon="close-circle-outline"
+          tone="bad"
+          title="Este plan se canceló"
+          text={canChat ? 'Pueden seguir platicando en el chat del plan.' : undefined}
+          testID="plan-state"
+        />
+      );
     case 'past':
       return <Notice icon="time-outline" title="Este plan ya pasó" testID="plan-state" />;
     default:

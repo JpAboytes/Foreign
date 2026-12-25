@@ -7,6 +7,8 @@ import AppText from './AppText';
 type Props = {
   name: string;
   photo?: string;
+  /** En lugar de la foto o las iniciales, p. ej. la ilustración de un plan. */
+  picture?: React.ReactNode;
   /** Segunda línea: universidad, hora, último mensaje. */
   detail?: string;
   /** Renglones del detalle antes de cortarlo. */
@@ -16,10 +18,10 @@ type Props = {
 };
 
 /** Foto, nombre y una línea de detalle. */
-export default function Person({ name, photo, detail, detailLines = 2, size = 44, style }: Props) {
+export default function Person({ name, photo, picture, detail, detailLines = 2, size = 44, style }: Props) {
   return (
     <View style={[styles.person, style]}>
-      <Avatar name={name} photo={photo} size={size} />
+      {picture ?? <Avatar name={name} photo={photo} size={size} />}
       <View style={styles.texts}>
         <AppText variant={size > 48 ? 'headline' : 'label'} numberOfLines={2}>
           {name}

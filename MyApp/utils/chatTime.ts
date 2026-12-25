@@ -27,6 +27,10 @@ export const dayLabel = (ms: number, now: number = Date.now()): string => {
   return `${shortDate(ms)}${year}`;
 };
 
+/** Hora del último mensaje en una lista: «6:30 p.m.» si es de hoy; si no, el día. */
+export const listTime = (ms: number, now: number = Date.now()): string =>
+  dayStart(ms) === dayStart(now) ? clockTime(ms) : dayLabel(ms, now);
+
 type Timed = { from: string; timestamp: number };
 
 /** El mensaje abre un día nuevo en la conversación. */

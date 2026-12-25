@@ -4,5 +4,5 @@
  */
 export const raitesEnabled = (): boolean => process.env.EXPO_PUBLIC_RAITES_ENABLED === 'true';
 
-/** Eventos y planes. Se enciende cuando el chat del plan y los textos de privacidad estén listos. */
+/** Eventos y planes. Se enciende cuando los textos de privacidad estén listos. */
 export const plansEnabled = (): boolean => process.env.EXPO_PUBLIC_PLANES_ENABLED === 'true';

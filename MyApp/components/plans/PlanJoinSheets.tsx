@@ -29,10 +29,13 @@ export function PlanSafetySheet(props: SafetyProps) {
   );
 }
 
-type Props = Pick<ReturnType<typeof usePlanJoin>, 'safety' | 'blocked'>;
+type Props = Pick<ReturnType<typeof usePlanJoin>, 'safety' | 'blocked'> & {
+  /** Por qué no quedó, si la pantalla no lo dice de otra forma. */
+  problem?: { text: string | null; onClose: () => void };
+};
 
 /** Lo que puede salir entre tocar «Yo jalo» y quedar en la lista. */
-export default function PlanJoinSheets({ safety, blocked }: Props) {
+export default function PlanJoinSheets({ safety, blocked, problem }: Props) {
   return (
     <>
       <PlanSafetySheet {...safety} />
@@ -54,6 +57,17 @@ export default function PlanJoinSheets({ safety, blocked }: Props) {
           testID="plan-blocked-yes"
         />
       </Sheet>
+      {problem && (
+        <Sheet
+          visible={problem.text !== null}
+          title="No quedaste en el plan"
+          onClose={problem.onClose}
+          testID="plan-join-problem"
+        >
+          <AppText>{problem.text}</AppText>
+          <Button title="Entendido" size="large" onPress={problem.onClose} />
+        </Sheet>
+      )}
     </>
   );
 }
