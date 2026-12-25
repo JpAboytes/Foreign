@@ -1,24 +1,25 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { Pressable, RefreshControl, SectionList, StyleSheet, View } from 'react-native';
+import { RefreshControl, SectionList, StyleSheet, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import MaxWidthContainer from '../../components/MaxWidthContainer';
 import EmptyState from '../../components/common/EmptyState';
 import ErrorState from '../../components/common/ErrorState';
-import Notice from '../../components/raites/Notice';
+import Notice from '../../components/ui/Notice';
 import RaiteCard from '../../components/raites/RaiteCard';
 import { whenRaitesEnabled } from '../../components/raites/whenRaitesEnabled';
 import AppText from '../../components/ui/AppText';
 import Button from '../../components/ui/Button';
 import Field from '../../components/ui/Field';
 import FilterPill from '../../components/ui/FilterPill';
+import LinkRow from '../../components/ui/LinkRow';
 import SelectField from '../../components/ui/SelectField';
 import Skeleton, { SkeletonGroup } from '../../components/ui/Skeleton';
 import { useUser } from '../../context/UserContext';
 import { useRaites } from '../../hooks/useRaites';
 import type { MyRaite } from '../../services/raiteTripService';
-import { colors, radius, shadows, spacing } from '../../theme';
+import { colors, shadows, spacing } from '../../theme';
 import { departureDays, deviceTimeZone, formatDay } from '../../utils/raiteDates';
 import { filterRaites, myRaiteLabel } from '../../utils/raiteLists';
 
@@ -80,22 +81,14 @@ function RaitesScreen() {
   }
 
   const friendsRow = (
-    <Pressable
-      accessibilityRole="button"
+    <LinkRow
+      icon="people-outline"
+      title="Pedir raite"
+      text="¿Lo necesitas ahorita? Avísales a tus amigos."
       accessibilityHint="Abre el mapa para marcar a dónde vas"
       testID="raites-ask-friends"
       onPress={askFriends}
-      style={({ pressed }) => [styles.friends, pressed && styles.pressed]}
-    >
-      <Ionicons name="people-outline" size={24} color={colors.primary} />
-      <View style={styles.friendsText}>
-        <AppText variant="label">Pedir raite</AppText>
-        <AppText variant="caption" color={colors.textMuted}>
-          ¿Lo necesitas ahorita? Avísales a tus amigos.
-        </AppText>
-      </View>
-      <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />
-    </Pressable>
+    />
   );
 
   const renderBody = () => {
@@ -271,16 +264,6 @@ const styles = StyleSheet.create({
   tabs: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   filters: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   filter: { flexGrow: 1, flexBasis: 150 },
-  friends: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    padding: spacing.lg,
-    borderRadius: radius.photo,
-    backgroundColor: colors.surface,
-  },
-  friendsText: { flex: 1, gap: spacing.xs },
-  pressed: { opacity: 0.75 },
   sectionTitle: { paddingVertical: spacing.md, paddingHorizontal: spacing.sm },
   separator: { height: spacing.lg },
   publish: { position: 'absolute', alignSelf: 'center', minHeight: 52, boxShadow: shadows.floating },

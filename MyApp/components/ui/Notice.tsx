@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useAnnouncement } from '../../hooks/useAnnouncement';
 import { colors, radius, spacing } from '../../theme';
-import AppText from '../ui/AppText';
+import AppText from './AppText';
 
 const TONES = {
   info: colors.textMuted,
