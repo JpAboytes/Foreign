@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, jest } from '@jest/globals';
 
 const mockGetUser = jest.fn<(...a: any[]) => Promise<any>>();
+const mockGetSession = jest.fn<(...a: any[]) => Promise<any>>();
 const mockSignInWithPassword = jest.fn<(...a: any[]) => Promise<any>>();
 const mockSignOut = jest.fn<(...a: any[]) => Promise<any>>();
 const mockInvoke = jest.fn<(...a: any[]) => Promise<any>>();
@@ -10,6 +11,7 @@ jest.mock('../supabase/client', () => ({
   supabase: {
     auth: {
       getUser: (...a: any[]) => mockGetUser(...a),
+      getSession: (...a: any[]) => mockGetSession(...a),
       signInWithPassword: (...a: any[]) => mockSignInWithPassword(...a),
       signOut: (...a: any[]) => mockSignOut(...a),
     },
@@ -61,6 +63,20 @@ describe('deleteMyAccount', () => {
     await deleteMyAccount();
     expect(mockSignInWithPassword).not.toHaveBeenCalled();
     expect(mockInvoke).toHaveBeenCalledTimes(1);
+  });
+
+  it('si el servidor no responde quién es, pide la contraseña según la sesión guardada', async () => {
+    mockGetUser.mockResolvedValue({ data: { user: null }, error: new Error('red') });
+    mockGetSession.mockResolvedValue({ data: { session: { user: emailUser } } });
+    await expect(deleteMyAccount()).rejects.toThrow('Ingresa tu contraseña');
+    expect(mockInvoke).not.toHaveBeenCalled();
+  });
+
+  it('sin poder saber la cuenta no borra nada', async () => {
+    mockGetUser.mockResolvedValue({ data: { user: null }, error: new Error('red') });
+    mockGetSession.mockResolvedValue({ data: { session: null } });
+    await expect(deleteMyAccount('secreto')).rejects.toThrow('No pudimos verificar tu cuenta');
+    expect(mockInvoke).not.toHaveBeenCalled();
   });
 
   it('si la función falla, lanza error y conserva la sesión', async () => {

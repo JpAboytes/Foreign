@@ -10,60 +10,32 @@ import {
   ScrollView
 } from 'react-native';
 import { Ionicons, MaterialIcons, FontAwesome5, MaterialCommunityIcons } from '@expo/vector-icons';
-import { getAdminCounts } from '../../../services/adminService';
-import { useNavigation } from 'expo-router'; // <--- AÑADIDO
+import { getAdminCounts, type AdminCategory, type AdminCounts } from '../../../services/adminService';
+import { useRouter } from 'expo-router';
 import MaxWidthContainer from '../../../components/MaxWidthContainer';
 
 import { logError } from '../../../services/monitoring';
 export default function App() {
-  const navigation = useNavigation(); // <--- AÑADIDO
-  const [loading, setLoading] = useState({
-    students: true,
-    mentors: true,
-    posts: true,
-    locations: true,
-    forums: true
-  });
-  const [counts, setCounts] = useState({
-    students: 0,
-    mentors: 0,
-    posts: 0,
-    locations: 0,
-    forums: 0
+  const router = useRouter();
+  const [loading, setLoading] = useState(true);
+  // null = no se pudo contar; se muestra «—» para no confundirlo con cero.
+  const [counts, setCounts] = useState<Record<keyof AdminCounts, number | null>>({
+    students: null,
+    mentors: null,
+    posts: null,
+    locations: null,
+    forums: null,
   });
 
   useEffect(() => {
-    fetchCounts();
+    getAdminCounts()
+      .then(setCounts)
+      .catch((error) => logError('Error fetching counts', error))
+      .finally(() => setLoading(false));
   }, []);
 
-  const handleNavigation = (path?: string) => {
-    if (path) {
-      navigation.navigate(path as never); // Cast para evitar error de tipo
-    }
-  };
-
-  const fetchCounts = async () => {
-    try {
-      const result = await getAdminCounts();
-      setCounts({
-        students: result.students ?? 0,
-        mentors: result.mentors ?? 0,
-        posts: result.posts ?? 0,
-        locations: result.locations ?? 0,
-        forums: result.forums ?? 0,
-      });
-    } catch (error) {
-      logError('Error fetching counts', error);
-    } finally {
-      setLoading({
-        students: false,
-        mentors: false,
-        posts: false,
-        locations: false,
-        forums: false
-      });
-    }
-  };
+  const openCategory = (category: AdminCategory) =>
+    router.push({ pathname: '/(drawer)/(adminTabs)/manageUsers', params: { category } });
 
   const sections = [
     {
@@ -71,54 +43,47 @@ export default function App() {
       title: 'Estudiantes',
       icon: <Ionicons name="person-outline" size={28} color="#b388ff" />,
       count: counts.students,
-      loading: loading.students,
       action: 'Ir a la gestión de Estudiantes',
-      path: 'manageUsers' // 🔥 Agregado path
+      onPress: () => openCategory('users')
     },
     {
       id: 'mentors',
       title: 'Mentores',
       icon: <FontAwesome5 name="chalkboard-teacher" size={28} color="#b388ff" />,
       count: counts.mentors,
-      loading: loading.mentors,
       action: 'Ir a la gestión de Mentores',
-      path: 'manageMentors' // 🔥 Agregado path
+      onPress: () => router.push('/(drawer)/(adminTabs)/manageMentors')
     },
     {
       id: 'posts',
       title: 'Publicaciones',
       icon: <MaterialCommunityIcons name="post-outline" size={28} color="#b388ff" />,
       count: counts.posts,
-      loading: loading.posts,
-      action: 'Ir a la gestión de Posts',
-      path: 'gestionPosts' // 🔥 Agregado path
+      action: 'Ir a la gestión de Publicaciones',
+      onPress: () => openCategory('posts')
     },
     {
       id: 'locations',
       title: 'Ubicaciones',
       icon: <MaterialIcons name="location-on" size={28} color="#b388ff" />,
       count: counts.locations,
-      loading: loading.locations,
       action: 'Ir a la gestión de Ubicaciones',
-      path: 'gestionUbicaciones' // 🔥 Agregado path
+      onPress: () => openCategory('locations')
     },
     {
       id: 'forums',
       title: 'Foros',
       icon: <MaterialCommunityIcons name="forum-outline" size={28} color="#b388ff" />,
       count: counts.forums,
-      loading: loading.forums,
       action: 'Ir a la gestión de Foros',
-      path: 'gestionForos' // 🔥 Agregado path
+      onPress: () => openCategory('forums')
     },
     {
       id: 'reports',
       title: 'Reportes',
       icon: <MaterialIcons name="flag" size={28} color="#b388ff" />,
-      count: undefined,
-      loading: false,
       action: 'Ir a la cola de moderación',
-      path: 'reports'
+      onPress: () => router.push('/(drawer)/(adminTabs)/reports')
     }
   ];
 
@@ -135,14 +100,25 @@ export default function App() {
               <Text style={styles.subtitle}>Gestión de {section.title}</Text>
               <View style={styles.card}>
                 {section.icon}
-                {section.loading ? (
+                {section.count === undefined ? null : loading ? (
                   <ActivityIndicator size="large" color="#b388ff" style={styles.loader} />
                 ) : (
-                  <Text style={styles.countNumber}>{section.count}</Text>
+                  <Text
+                    testID={`admin-count-${section.id}`}
+                    accessibilityLabel={section.count === null ? 'No se pudo cargar el total' : undefined}
+                    style={styles.countNumber}
+                  >
+                    {section.count ?? '—'}
+                  </Text>
                 )}
                 <Text style={styles.countLabel}>{section.id === 'reports' ? 'Cola de moderación' : `Total de ${section.title}`}</Text>
               </View>
-              <TouchableOpacity accessibilityRole="button" style={styles.button} onPress={() => handleNavigation(section.path)}>
+              <TouchableOpacity
+                testID={`admin-open-${section.id}`}
+                accessibilityRole="button"
+                style={styles.button}
+                onPress={section.onPress}
+              >
                 <Text style={styles.buttonText}>{section.action}</Text>
               </TouchableOpacity>
             </View>

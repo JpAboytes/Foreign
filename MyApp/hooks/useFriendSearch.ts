@@ -13,6 +13,7 @@ export function useFriendSearch() {
   const [users, setUsers] = useState<FriendSearchUser[]>([]);
   const [friends, setFriends] = useState<string[]>([]);
   const [pendingRequests, setPendingRequests] = useState<string[]>([]);
+  const [sentRequests, setSentRequests] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -24,6 +25,7 @@ export function useFriendSearch() {
       setUsers(overview.users);
       setFriends(overview.friends);
       setPendingRequests(overview.pendingRequests);
+      setSentRequests(overview.sentRequests);
       setError(null);
     } catch (e) {
       logError('Error al obtener usuarios', e);
@@ -67,5 +69,5 @@ export function useFriendSearch() {
     setAttempt((n) => n + 1);
   }, []);
 
-  return { currentUserId, users, friends, pendingRequests, loading, error, fetchUsers, reload };
+  return { currentUserId, users, friends, pendingRequests, sentRequests, loading, error, fetchUsers, reload };
 }

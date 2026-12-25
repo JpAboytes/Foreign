@@ -9,7 +9,7 @@ import FriendSearchRow from '../friends/FriendSearchRow';
 
 const actions = { onAdd: jest.fn(), onAccept: jest.fn(), onReject: jest.fn() };
 
-const buttons = (status: 'none' | 'pending' | 'friend') => {
+const buttons = (status: 'none' | 'pending' | 'sent' | 'friend') => {
   let tree!: TestRenderer.ReactTestRenderer;
   act(() => {
     tree = TestRenderer.create(<FriendSearchRow name="Ana" status={status} busy={false} {...actions} />);
@@ -32,6 +32,10 @@ describe('FriendSearchRow', () => {
     act(() => found.get('Rechazar a Ana')!());
     expect(actions.onAccept).toHaveBeenCalledTimes(1);
     expect(actions.onReject).toHaveBeenCalledTimes(1);
+  });
+
+  it('no deja mandar otra vez una solicitud enviada', () => {
+    expect(buttons('sent').size).toBe(0);
   });
 
   it('no ofrece nada a quien ya es amigo', () => {

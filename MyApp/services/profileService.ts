@@ -1,6 +1,7 @@
 import { uploadProfileImage } from './imageService';
 import { UserProfile, getUserProfile, createOrUpdateUserProfile } from './userService';
 import { Post, getPostsByUser } from './postService';
+import { excludeBlocked, getBlockedIds } from './moderationService';
 import { supabase } from './supabase/client';
 
 import { logError } from './monitoring';
@@ -170,14 +171,15 @@ export interface FriendSearchOverview {
 }
 
 // Datos de la pantalla "Buscar amigos": los perfiles menos el propio y el estado de amistad. Quien apagó
-// «Aparecer en sugerencias» solo sale si ya hay amistad o una solicitud entre los dos.
+// «Aparecer en sugerencias» solo sale si ya hay amistad o una solicitud entre los dos. Los bloqueados no salen.
 export const getFriendSearchOverview = async (userId: string): Promise<FriendSearchOverview> => {
-  const [profilesResult, friendshipsResult] = await Promise.all([
+  const [profilesResult, friendshipsResult, blockedIds] = await Promise.all([
     supabase.from('profiles').select('id, name, photo_url, discoverable').neq('id', userId).order('name'),
     supabase
       .from('friendships')
       .select('requester_id, addressee_id, status')
       .or(`requester_id.eq.${userId},addressee_id.eq.${userId}`),
+    getBlockedIds(userId),
   ]);
   if (profilesResult.error) {
     logError('Error obteniendo usuarios', profilesResult.error);
@@ -200,8 +202,10 @@ export const getFriendSearchOverview = async (userId: string): Promise<FriendSea
 
   const related = new Set([...friends, ...pendingRequests, ...sentRequests]);
 
+  const visible = excludeBlocked(profilesResult.data ?? [], blockedIds, (p) => p.id);
+
   return {
-    users: (profilesResult.data ?? []).filter((p) => p.discoverable || related.has(p.id)).map((p) => ({
+    users: visible.filter((p) => p.discoverable || related.has(p.id)).map((p) => ({
       id: p.id,
       name: p.name,
       photo: p.photo_url ?? undefined,

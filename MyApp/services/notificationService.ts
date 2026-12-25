@@ -83,16 +83,24 @@ export const getNotifications = async (userId: string): Promise<Notification[]> 
 
 // Escucha cambios en las notificaciones del usuario. Devuelve la función de limpieza,
 // que debe llamarse en el cleanup del useEffect para cerrar el canal.
+// Realtime no reenvía lo ocurrido sin conexión: `onChange` también corre en cada (re)unión.
 export const subscribeToNotifications = (userId: string, onChange: () => void): (() => void) => {
+  let active = true;
+  const notify = () => {
+    if (active) onChange();
+  };
   const channel = supabase
     .channel(`notifications:${userId}`)
     .on(
       'postgres_changes',
       { event: '*', schema: 'public', table: 'notifications', filter: `user_id=eq.${userId}` },
-      () => onChange()
+      notify
     )
-    .subscribe();
+    .subscribe((status) => {
+      if (status === 'SUBSCRIBED') notify();
+    });
   return () => {
+    active = false;
     supabase.removeChannel(channel);
   };
 };
