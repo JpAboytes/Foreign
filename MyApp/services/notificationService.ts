@@ -15,6 +15,11 @@ export type NotificationType =
   | 'raite_request'
   | 'raite_accepted'
   | 'raite_cancelled'
+  | 'raite_seat_requested'
+  | 'raite_seat_accepted'
+  | 'raite_seat_rejected'
+  | 'raite_seat_cancelled'
+  | 'raite_trip_cancelled'
   | 'report_created';
 
 export interface Notification {

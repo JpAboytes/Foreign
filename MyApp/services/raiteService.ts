@@ -89,6 +89,8 @@ export const getPendingRaitesForMe = async (userId: string): Promise<RaiteReques
   return (data as unknown as RaiteRow[]).map(toRaite);
 };
 
+let subscriptions = 0;
+
 // Escuchar en tiempo real las solicitudes que me mandan. Llama al callback con la lista
 // completa cada vez que cambia algo (Realtime respeta RLS: solo llegan las que me involucran).
 export const subscribeToRaitesForMe = (
@@ -102,8 +104,10 @@ export const subscribeToRaitesForMe = (
   };
 
   refresh();
+  // Puede haber dos mapas montados a la vez y supabase-js no deja suscribirse dos veces al mismo canal.
+  subscriptions += 1;
   const channel = supabase
-    .channel(`raites-for-${userId}`)
+    .channel(`raites-for-${userId}-${subscriptions}`)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'raite_requests' }, refresh)
     .subscribe();
 

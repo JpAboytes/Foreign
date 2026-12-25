@@ -8,8 +8,9 @@ Estado: borrador derivado del código al 2026-11-28, más comunidad (2026-12-23)
 - Permisos: ubicación solo en uso (`ACCESS_COARSE/FINE_LOCATION`, `NSLocationWhenInUse`); cámara (`CAMERA`, solo fotos); notificaciones. Sin micrófono (`RECORD_AUDIO` y `NSMicrophoneUsageDescription` desactivados) y sin acceso a toda la galería: las fotos se eligen con el Photo Picker del sistema, por lo que no se declara `READ_MEDIA_IMAGES` ni `READ_EXTERNAL_STORAGE` (bloqueados en `android.blockedPermissions`). iOS conserva `NSPhotoLibraryUsageDescription` porque el selector de fotos lo requiere. Sin ubicación en segundo plano.
 - Ubicación: se lee en el dispositivo para centrar el mapa. `saveUserLocation` no persiste nada. Se guardan coordenadas solo si el usuario crea un lugar en el mapa (coordenadas del lugar) o una solicitud de raite (origen opcional y destino), y estas últimas son visibles solo para los amigos destinatarios (RLS). Al buscar lugares se envían coordenadas aproximadas y texto a Google Places (`googlePlacesService.ts`); al 2026-12-23 ninguna pantalla usa ese servicio (revisar Duda 5 antes de declarar).
 - Comunidad (migración `20261223000028`): campus elegido de una lista, ciudad y estado de origen, opcionales, en el perfil. `suggest_people` los usa con los intereses para sugerir personas dentro de la app; se apaga en Configuración («Aparecer en sugerencias», encendido por defecto). No usa ubicación del teléfono ni comparte con terceros. Los lugares del mapa son visibles para la comunidad por defecto o «Solo amigos»; sus fotos están en un bucket público. Se borra con la cuenta.
+- Roomies y vivienda (migración `20261223000030`): anuncios con zona escrita a mano (sin coordenadas), precio o presupuesto, fecha, descripción, preferencia de convivencia opcional y fotos en un bucket privado; seis respuestas de hábitos que solo lee su dueño (otros ven el nivel y en qué coinciden, y podrían deducirlas); fecha de la declaración de 18+. Sin pagos dentro de la app. Se borra con la cuenta.
 - Sentry (`services/monitoring.ts`): `sendDefaultPii: false`, `tracesSampleRate: 0.1`; solo activo si hay DSN. Envía errores y diagnóstico (tipo de dispositivo y SO, versión de la app, trazas), no se establece identidad de usuario en el código revisado.
-- Analítica propia (`services/analyticsService.ts`, tabla `analytics_events`, migración 22): eventos de uso (`screen_view` con ruta sin IDs, `post_created`, `forum_question_created`, `message_sent`, `report_submitted`) con plataforma y versión de la app, vinculados al `user_id` de la cuenta. Sin texto del usuario, IDs de contenido, ubicación ni identificadores de dispositivo; solo los admins pueden leerla; no se comparte con terceros ni se usa para tracking. Se borra con la cuenta (`on delete cascade`).
+- Analítica propia (`services/analyticsService.ts`, tabla `analytics_events`, migración 22): eventos de uso (`screen_view` con ruta sin IDs, `post_created`, `forum_question_created`, `message_sent`, `report_submitted`, `housing_listing_created`, `housing_contact_started`) con plataforma y versión de la app, vinculados al `user_id` de la cuenta. Sin texto del usuario, IDs de contenido, ubicación ni identificadores de dispositivo; solo los admins pueden leerla; no se comparte con terceros ni se usa para tracking. Se borra con la cuenta (`on delete cascade`).
 - Sin SDK de analítica de terceros ni de publicidad; sin tracking entre apps (no se usa ATT).
 - Borrado de cuenta dentro de la app (Configuración) y por correo; borra perfil, contenido, mensajes, tokens y archivos.
 - Moderación: reportar, bloquear, cola de reportes para admin, aceptación de términos (fecha y versión).
@@ -23,8 +24,8 @@ Tracking: **No**. Ningún dato se usa para rastrear (no hay publicidad ni interc
 | Contact Info: Name | Sí | Sí | No | Funcionalidad (perfil visible a otros) |
 | Identifiers: User ID | Sí | Sí | No | Funcionalidad (cuenta, relaciones, moderación) |
 | Identifiers: Device ID (token push) | Sí | Sí | No | Funcionalidad (notificaciones push). Duda 3 |
-| User Content: Photos or Videos | Sí | Sí | No | Funcionalidad (foto de perfil, publicaciones, fotos de lugares) |
-| User Content: Other User Content | Sí | Sí | No | Funcionalidad (publicaciones, comentarios, foro, calificaciones, lugares, bio, universidad, campus, ciudad y estado de origen, intereses; también para sugerir personas afines) |
+| User Content: Photos or Videos | Sí | Sí | No | Funcionalidad (foto de perfil, publicaciones, fotos de lugares y de anuncios de vivienda) |
+| User Content: Other User Content | Sí | Sí | No | Funcionalidad (publicaciones, comentarios, foro, calificaciones, lugares, bio, universidad, campus, ciudad y estado de origen, intereses, anuncios de vivienda con zona y precio, hábitos y declaración de 18+; también para sugerir personas afines). Duda 10 |
 | User Content: Customer Support | Sí | Sí | No | Funcionalidad (reportes enviados a moderación). Duda 4 |
 | Messages (Other User Content: mensajes) | Sí | Sí | No | Funcionalidad (chat con mentores y amigos). Apple lo clasifica como "Messages: Emails or Text Messages"; elegir "Other User Content" o "Messages" según la opción disponible |
 | Location: Coarse Location | Sí (solo cuando se publica un lugar o raite o se busca con Places) | Sí | No | Funcionalidad (mapa, recomendaciones cercanas, raites). Duda 1 |
@@ -48,12 +49,12 @@ Preguntas generales:
 | Personal info: Email address | Sí | No | No (necesario para la cuenta) | Funcionalidad de la app, Administración de cuentas |
 | Personal info: Name | Sí | No | No | Funcionalidad, Administración de cuentas |
 | Personal info: User IDs | Sí | No | No | Funcionalidad, Administración de cuentas |
-| Personal info: Other info (universidad, campus, ciudad y estado de origen, intereses, bio) | Sí | No | Sí | Funcionalidad |
+| Personal info: Other info (universidad, campus, ciudad y estado de origen, intereses, bio, hábitos para roomies, preferencia de convivencia y declaración de 18+; Duda 10) | Sí | No | Sí | Funcionalidad |
 | Location: Approximate location | Sí | Sí con Google Places al buscar (Duda 5) | Sí (permiso opcional) | Funcionalidad |
 | Location: Precise location | Sí | Igual | Sí | Funcionalidad |
 | Photos and videos: Photos | Sí | No | Sí | Funcionalidad |
 | Messages: Other in-app messages | Sí | No | No | Funcionalidad |
-| App activity: Other user-generated content (publicaciones, foro, calificaciones, lugares, reportes) | Sí | No | Sí | Funcionalidad, Seguridad y prevención de fraude (moderación) |
+| App activity: Other user-generated content (publicaciones, foro, calificaciones, lugares, anuncios de vivienda, reportes) | Sí | No | Sí | Funcionalidad, Seguridad y prevención de fraude (moderación) |
 | App info and performance: Crash logs, Diagnostics | Sí (Sentry, si hay DSN) | No (proveedor de servicio) | No | Análisis |
 | App activity: App interactions (Interacciones con la app) | Sí | No | No | Análisis (analítica propia, vinculada a la cuenta; no se comparte con terceros ni se usa para publicidad) |
 | Device or other IDs (token push) | Sí | No (Expo/FCM/APNs como proveedores de servicio) | Sí (si se aceptan notificaciones) | Funcionalidad |
@@ -74,3 +75,4 @@ Funciones declaradas de la app: contenido generado por usuarios (UGC), con enlac
 7. Copias de seguridad de Supabase y su plazo de retención.
 8. Verificar que ninguna librería nueva agregue analítica o publicidad antes de publicar (la política lo dice "por reconfirmar").
 9. Sugerencias de personas: se declaran como «Funcionalidad», no como «Personalización del producto» (Apple: Product Personalization; Google: Personalization). Si prefieren la opción conservadora, marcar también personalización en universidad, campus, origen e intereses.
+10. Roomies: el precio de un anuncio o el presupuesto de quien busca no se declara como «Financial info», porque es contenido que la persona publica. Tampoco se declaran los hábitos (fumar incluido) como salud ni «prefiero compartir con mujeres/hombres» como dato sensible, porque no preguntamos salud ni género. Confirmar las tres con asesoría legal.

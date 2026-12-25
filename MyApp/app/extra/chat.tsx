@@ -31,9 +31,10 @@ import { colors, spacing } from '../../theme';
 export default function ChatScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { friendId, friendName } = useLocalSearchParams<{ friendId: string; friendName: string }>();
+  // `draft` deja escrito un mensaje sin enviarlo (p. ej. desde un anuncio de roomies).
+  const { friendId, friendName, draft } = useLocalSearchParams<{ friendId: string; friendName: string; draft?: string }>();
   const [{ user: currentUser, isLoading: authLoading }] = useAuth();
-  const [input, setInput] = useState('');
+  const [input, setInput] = useState(draft ?? '');
   const [photoUri, setPhotoUri] = useState<string>();
   // Sesión y mensajes en tiempo real (el servicio cierra el canal en el cleanup)
   const { sessionId, setSessionId, messages, loading, error, reload } = useDirectChat(
@@ -146,7 +147,15 @@ export default function ChatScreen() {
       </View>
     ) : (
       <View style={[styles.state, styles.centered]}>
-        <EmptyState testID="chat-empty" icon="chatbubbles-outline" message="Aún no hay mensajes" />
+        <EmptyState
+          testID="chat-empty"
+          icon="chatbubbles-outline"
+          message={
+            draft
+              ? 'El mensaje ya está escrito. Cámbialo si quieres y mándalo cuando estés listo.'
+              : 'Aún no hay mensajes'
+          }
+        />
       </View>
     );
   };
