@@ -1,5 +1,6 @@
 import { supabase } from './supabase/client';
 import { track } from './analyticsService';
+import { formatPrice, LISTING_KIND_LABELS, type ListingKind } from '../utils/housing';
 
 // Tipos de contenido que se pueden reportar (coincide con el check de public.reports).
 export type ReportTarget =
@@ -10,7 +11,8 @@ export type ReportTarget =
   | 'message'
   | 'user'
   | 'map_location'
-  | 'raite';
+  | 'raite'
+  | 'housing_listing';
 
 export const REPORT_REASONS = [
   'Spam o publicidad',
@@ -112,6 +114,8 @@ export interface AdminReport {
   createdAt: string;
   // Resumen del contenido reportado, si es posible obtenerlo (los mensajes solo los puede leer un admin mientras el reporte siga abierto).
   targetSummary?: string;
+  /** Solo en anuncios de vivienda que aún existen: si está oculto. */
+  listingHidden?: boolean;
 }
 
 // tabla y columna de texto a mostrar por tipo de objetivo
@@ -158,6 +162,35 @@ const fetchSummaries = async (rows: { target_type: ReportTarget; target_id: stri
   return summaries;
 };
 
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+// Anuncios de vivienda reportados: un admin también ve los ocultos. La descripción va completa,
+// porque lo que se reporta suele estar ahí.
+const fetchReportedListings = async (rows: { target_type: ReportTarget; target_id: string }[]) => {
+  // target_id es texto libre: un solo id que no sea UUID haría fallar la consulta de todos.
+  const ids = [
+    ...new Set(
+      rows
+        .filter((r) => r.target_type === 'housing_listing' && UUID.test(r.target_id))
+        .map((r) => r.target_id.toLowerCase())
+    ),
+  ];
+  if (ids.length === 0) return new Map<string, { summary: string; hidden: boolean }>();
+  const { data, error } = await supabase
+    .from('housing_listings')
+    .select('id, kind, zone, price_mxn, description, hidden_at')
+    .in('id', ids);
+  if (error) throw error;
+  return new Map(
+    data.map((row) => {
+      const kind = row.kind as ListingKind;
+      const title = `${LISTING_KIND_LABELS[kind]} en ${row.zone}, ${formatPrice(kind, row.price_mxn)}`;
+      const description = row.description.trim();
+      return [row.id, { summary: description ? `${title}. ${description}` : title, hidden: row.hidden_at !== null }];
+    })
+  );
+};
+
 // Reportes abiertos, los más antiguos primero (SLA de 24 h).
 export const listOpenReports = async (limit = 100): Promise<AdminReport[]> => {
   const { data, error } = await supabase
@@ -171,23 +204,28 @@ export const listOpenReports = async (limit = 100): Promise<AdminReport[]> => {
   if (rows.length === 0) return [];
 
   const reporterIds = [...new Set(rows.map((r) => r.reporter_id as string))];
-  const [summaries, reporters] = await Promise.all([
+  const [summaries, listings, reporters] = await Promise.all([
     fetchSummaries(rows),
+    fetchReportedListings(rows),
     supabase.from('profiles').select('id, name').in('id', reporterIds),
   ]);
   const names = new Map<string, string>(((reporters.data ?? []) as any[]).map((p) => [p.id, p.name]));
 
-  return rows.map((r) => ({
-    id: r.id,
-    reporterId: r.reporter_id,
-    reporterName: names.get(r.reporter_id) || undefined,
-    targetType: r.target_type,
-    targetId: r.target_id,
-    reason: r.reason,
-    status: r.status,
-    createdAt: r.created_at,
-    targetSummary: summaries.get(`${r.target_type}:${r.target_id}`),
-  }));
+  return rows.map((r) => {
+    const listing = r.target_type === 'housing_listing' ? listings.get(r.target_id.toLowerCase()) : undefined;
+    return {
+      id: r.id,
+      reporterId: r.reporter_id,
+      reporterName: names.get(r.reporter_id) || undefined,
+      targetType: r.target_type,
+      targetId: r.target_id,
+      reason: r.reason,
+      status: r.status,
+      createdAt: r.created_at,
+      targetSummary: listing?.summary ?? summaries.get(`${r.target_type}:${r.target_id}`),
+      listingHidden: listing?.hidden,
+    };
+  });
 };
 
 // Marca un reporte como revisado o descartado (solo el admin puede, por RLS).
