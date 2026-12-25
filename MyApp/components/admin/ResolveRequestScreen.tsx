@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, spacing } from '../../theme';
 import EmptyState from '../common/EmptyState';
@@ -22,7 +22,7 @@ type Props = {
 /** Marco de Activar y Unir: carga, error, solicitud ya resuelta y formulario. */
 export default function ResolveRequestScreen({ loading, error, onRetry, resolved, onBack, topError, children }: Props) {
   const { bottom } = useSafeAreaInsets();
-  const scroll = useRef<ScrollView>(null);
+  const scroll = useRef<ScrollViewInstance>(null);
 
   useEffect(() => {
     if (topError) scroll.current?.scrollTo({ y: 0 });
