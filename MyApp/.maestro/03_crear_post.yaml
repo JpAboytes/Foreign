@@ -1,5 +1,5 @@
 appId: mx.foreign.app
-name: Crear publicación
+name: Mandar una postal
 tags:
   - feed
   - critico
@@ -19,17 +19,7 @@ tags:
     id: "tab-feed"
 - tapOn:
     id: "feed-create-post"
-# Permiso de cámara (solo la primera vez)
-- runFlow:
-    when:
-      visible:
-        id: "create-post-grant-permission"
-    commands:
-      - tapOn:
-          id: "create-post-grant-permission"
-      - tapOn:
-          text: "(Mientras|Al) usar la app|Solo esta vez|Allow|While using the app"
-          optional: true
+# La galería se puede elegir sin dar permiso de cámara.
 - tapOn:
     id: "create-post-gallery"
 # Selector de fotos del sistema: elige la primera imagen disponible.
@@ -50,11 +40,9 @@ tags:
 - hideKeyboard
 - tapOn:
     id: "create-post-submit"
-# La app muestra una alerta nativa de confirmación y regresa al feed.
-- tapOn:
-    text: "OK"
-    optional: true
+# Al terminar regresa al inicio.
 - extendedWaitUntil:
     visible:
       id: "tab-feed"
-    timeout: 20000
+    timeout: 30000
+- assertVisible: "Publicación de prueba E2E.*"

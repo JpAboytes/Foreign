@@ -3,9 +3,11 @@ import { describe, it, expect, jest, beforeEach } from '@jest/globals';
 import TestRenderer, { act } from 'react-test-renderer';
 
 const mockGetCampuses: any = jest.fn();
+jest.mock('react-native-reanimated', () => ({ useReducedMotion: () => true }));
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
+jest.mock('../ui/Skeleton', () => ({ __esModule: true, default: () => null, SkeletonGroup: () => null }));
 jest.mock('../../services/campusService', () => ({
   getActiveCampuses: () => mockGetCampuses(),
   campusLabel: (c: any) => `${c.shortName}, ${c.campus}`,
@@ -26,7 +28,7 @@ const onChange = jest.fn();
 let tree: TestRenderer.ReactTestRenderer;
 // CampusPicker recibe el mismo testID que su botón: se toma el nodo que responde al toque o al texto.
 const byId = (id: string) =>
-  tree.root.find((n) => n.props.testID === id && !!(n.props.onPress || n.props.onChangeText));
+  tree.root.findAll((n) => n.props.testID === id && !!(n.props.onPress || n.props.onChangeText))[0];
 const has = (id: string) => tree.root.findAllByProps({ testID: id }).length > 0;
 const press = (id: string) => act(async () => { byId(id).props.onPress(); });
 const type = (id: string, text: string) => act(async () => { byId(id).props.onChangeText(text); });

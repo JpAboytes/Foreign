@@ -1,313 +1,244 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { Alert, AppState, KeyboardAvoidingView, Linking, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { CameraView, CameraType, useCameraPermissions } from 'expo-camera';
-import { useRef, useState } from 'react';
-import { StyleSheet, Text, TouchableOpacity, View, Alert, ScrollView, TextInput, KeyboardAvoidingView, Platform, ActivityIndicator } from 'react-native';
-import { Image } from 'expo-image';
-import * as ImagePicker from 'expo-image-picker';
-import * as ImageManipulator from 'expo-image-manipulator';
-import { createPostRecord, uploadPostImage } from '../../services/postService';
-import { useUser } from '../../context/UserContext';
-import { useRouter } from 'expo-router';
-import { Dimensions } from 'react-native';
-import { ObjectionableContentError } from '../../utils/contentFilter';
+import { useNavigation, useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import MaxWidthContainer from '../../components/MaxWidthContainer';
-
-
-
+import EmptyState from '../../components/common/EmptyState';
+import ScreenHeader from '../../components/navigation/ScreenHeader';
+import AppText from '../../components/ui/AppText';
+import Button from '../../components/ui/Button';
+import CardListSkeleton from '../../components/ui/CardListSkeleton';
+import IconButton from '../../components/ui/IconButton';
+import Postcard from '../../components/ui/Postcard';
+import { useUser } from '../../context/UserContext';
+import { pickImageFromLibrary } from '../../services/imageService';
 import { logError } from '../../services/monitoring';
-export default function createPost() {
-  const [facing, setFacing] = useState<CameraType>('back');
-  const [permission, requestPermission] = useCameraPermissions();
-  const [uploadedImageUrl, setUploadedImageUrl] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const cameraRef = useRef<any>(null);
-  const [caption, setCaption] = useState('');
+import { createPost } from '../../services/postService';
+import { colors, radius, spacing, type } from '../../theme';
+import { ObjectionableContentError } from '../../utils/contentFilter';
+import { postStamp } from '../../utils/itinerary';
+import { formatOrigin } from '../../utils/profileOptions';
+
+/** Tope de la columna `posts.caption`. */
+const CAPTION_MAX = 2000;
+
+/** Primero la foto; después la postal se ve como va a quedar mientras se escribe. */
+export default function CreatePostScreen() {
   const router = useRouter();
-  const { height, width } = Dimensions.get('window');
-  const { user } = useUser();
+  const navigation = useNavigation();
+  const { bottom } = useSafeAreaInsets();
+  const { user, userProfile } = useUser();
+  const [permission, requestPermission, readPermission] = useCameraPermissions();
+  const [facing, setFacing] = useState<CameraType>('back');
+  const [cameraReady, setCameraReady] = useState(false);
+  const [photo, setPhoto] = useState<string | null>(null);
+  const [caption, setCaption] = useState('');
+  const [sending, setSending] = useState(false);
+  const camera = useRef<CameraView>(null);
+  const taking = useRef(false);
 
+  // Al volver de los ajustes del teléfono puede que ya haya permiso.
+  const denied = permission?.granted === false;
+  useEffect(() => {
+    if (!denied) return;
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void readPermission();
+    });
+    return () => subscription.remove();
+  }, [denied, readPermission]);
 
-
-  const savePost = async (caption: string, imageUrl: string) => {
-    if (saving) return;
-    if (!user || !imageUrl) {
-      Alert.alert("Faltan datos", "No se puede guardar sin imagen o usuario.");
-      return;
-    }
-  
-    setSaving(true);
+  const takePhoto = async () => {
+    if (taking.current) return;
+    taking.current = true;
     try {
-      await createPostRecord(user.id, caption, imageUrl);
-      Alert.alert("✅ Publicación guardada");
-      router.replace('/(drawer)/(tabs)/feed');
+      const taken = await camera.current?.takePictureAsync({ quality: 0.7 });
+      if (taken) setPhoto(taken.uri);
     } catch (error) {
-      if (error instanceof ObjectionableContentError) {
-        Alert.alert("Contenido no permitido", error.message);
+      logError('Error al tomar la foto', error);
+      Alert.alert('Error', 'No pudimos tomar la foto. Intenta de nuevo.');
+    } finally {
+      taking.current = false;
+    }
+  };
+
+  const pickPhoto = async () => {
+    try {
+      const picked = await pickImageFromLibrary();
+      if (picked) setPhoto(picked);
+    } catch {
+      Alert.alert('Error', 'No pudimos abrir tus fotos. Intenta de nuevo.');
+    }
+  };
+
+  // La foto se sube al mandar: si algo falla, la foto y el texto siguen aquí.
+  const send = async () => {
+    if (!user || !photo || sending) return;
+    setSending(true);
+    try {
+      await createPost({ image: photo, caption: caption.trim(), userId: user.id }, photo);
+      // Si ya salió de aquí, no hay que cerrarle otra pantalla: al volver la encuentra lista para otra postal.
+      if (!navigation.isFocused()) {
+        setSending(false);
+        setPhoto(null);
+        setCaption('');
         return;
       }
-      logError('Error al guardar post', error);
-      Alert.alert("Error", "No se pudo guardar la publicación.");
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const toggleCameraFacing = () => {
-    setFacing((current) => (current === 'back' ? 'front' : 'back'));
-  };
-
-  
-
-  const uploadImage = async (uri: string): Promise<string | null> => {
-    try {
-      setLoading(true);
-      if (!user) throw new Error('Usuario no autenticado');
-      const url = await uploadPostImage(uri, user.id);
-      setLoading(false);
-      return url;
-    } catch (err: any) {
-      setLoading(false);
-      logError("Error al subir la imagen", err);
-      Alert.alert('Error al subir imagen', err.message || 'Error desconocido');
-      return null;
-    }
-  };
-
-  const manipulateImage = async (uri: string) => {
-    return await ImageManipulator.manipulateAsync(
-      uri,
-      [{ resize: { width: 1000 } }],
-      {
-        compress: 0.6,
-        format: ImageManipulator.SaveFormat.JPEG,
+      if (router.canGoBack()) router.back();
+      else router.replace('/feed');
+    } catch (error) {
+      setSending(false);
+      if (error instanceof ObjectionableContentError) {
+        Alert.alert('Contenido no permitido', error.message);
+        return;
       }
-    );
-  };
-  
-  const handleImage = async (uri: string) => {
-    const processed = await manipulateImage(uri);
-    const url = await uploadImage(processed.uri);
-    if (url) {
-      setUploadedImageUrl(url);
-    }
-  };
-  
-  const takePhoto = async () => {
-    if (loading) return;
-    if (cameraRef.current) {
-      const photo = await cameraRef.current.takePictureAsync({ quality: 0.7 });
-      await handleImage(photo.uri);
+      logError('Error al mandar la postal', error);
+      Alert.alert(
+        'No se pudo mandar tu postal',
+        navigation.isFocused()
+          ? 'Tu foto y tu texto siguen aquí. Revisa tu conexión e inténtalo de nuevo.'
+          : 'Revisa tu conexión y vuelve a mandarla.'
+      );
     }
   };
 
-  const pickImageFromLibrary = async () => {
-    if (loading) return;
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
-      allowsEditing: true,
-      quality: 1,
-    });
+  const gallery = (
+    <Button testID="create-post-gallery" title="Elegir de mis fotos" icon="images-outline" variant="secondary" onPress={pickPhoto} />
+  );
 
-    if (!result.canceled) {
-      await handleImage(result.assets[0].uri);
-    } else {
-      Alert.alert('No seleccionaste ninguna imagen');
+  const renderCamera = () => {
+    if (!permission) return <CardListSkeleton label="Preparando la cámara" height={480} count={1} />;
+    if (!permission.granted) {
+      return (
+        <View style={[styles.permission, { paddingBottom: bottom + spacing.xl }]}>
+          <EmptyState icon="camera-outline" message="Toma una foto de donde andas o elige una que ya tengas." />
+          <Button
+            testID="create-post-grant-permission"
+            title={permission.canAskAgain ? 'Usar la cámara' : 'Permitir la cámara en Ajustes'}
+            icon="camera-outline"
+            onPress={permission.canAskAgain ? requestPermission : () => Linking.openSettings()}
+          />
+          {gallery}
+        </View>
+      );
     }
-  };
-
-  if (!permission) return <View />;
-  if (!permission.granted) {
     return (
-      <View style={styles.container}>
-        <Text style={styles.message}>Necesitamos tu permiso para usar la cámara</Text>
-        <TouchableOpacity accessibilityRole="button" testID="create-post-grant-permission" style={styles.permissionButton} onPress={requestPermission}>
-          <Text style={styles.text}>Conceder permiso</Text>
-        </TouchableOpacity>
+      <View style={[styles.camera, { paddingBottom: bottom + spacing.lg }]}>
+        <View style={styles.viewfinder}>
+          <CameraView
+            ref={camera}
+            style={StyleSheet.absoluteFill}
+            facing={facing}
+            onCameraReady={() => setCameraReady(true)}
+          />
+        </View>
+        <View style={styles.controls}>
+          <View style={styles.side}>
+            <IconButton testID="create-post-gallery" icon="images-outline" accessibilityLabel="Elegir de mis fotos" onPress={pickPhoto} />
+          </View>
+          <IconButton
+            testID="create-post-capture"
+            icon="camera"
+            variant="light"
+            size={SHUTTER}
+            accessibilityLabel="Tomar foto"
+            disabled={!cameraReady}
+            onPress={takePhoto}
+          />
+          <View style={styles.side}>
+            <IconButton
+              icon="camera-reverse-outline"
+              accessibilityLabel="Cambiar cámara"
+              onPress={() => setFacing((now) => (now === 'back' ? 'front' : 'back'))}
+            />
+          </View>
+        </View>
       </View>
     );
-  }
+  };
+
+  const renderPostcard = (image: string) => {
+    const origin = formatOrigin(userProfile ?? {});
+    return (
+      <>
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <Postcard
+            image={image}
+            author={{
+              name: userProfile?.name || 'Tú',
+              photo: userProfile?.photo || undefined,
+              detail: origin && `De ${origin}`,
+            }}
+            stamp={postStamp({
+              id: '',
+              image,
+              userId: '',
+              createdAt: new Date(),
+              user: { id: '', name: '', university: userProfile?.university },
+            })}
+            photoAction={
+              <Button
+                title="Cambiar foto"
+                variant="dark"
+                disabled={sending}
+                onPress={() => {
+                  setCameraReady(false);
+                  setPhoto(null);
+                }}
+              />
+            }
+            text={
+              <TextInput
+                testID="create-post-caption"
+                accessibilityLabel="Texto de tu postal"
+                placeholder="Escribe algo en tu postal"
+                placeholderTextColor={colors.paperMuted}
+                value={caption}
+                onChangeText={setCaption}
+                editable={!sending}
+                multiline
+                maxLength={CAPTION_MAX}
+                style={styles.caption}
+              />
+            }
+          />
+          <AppText variant="caption" color={colors.textMuted} style={styles.centered}>
+            La verán quienes tengan cuenta en Foreign.
+          </AppText>
+        </ScrollView>
+        <View style={[styles.footer, { paddingBottom: bottom + spacing.md }]}>
+          <Button testID="create-post-submit" title="Mandar postal" size="large" loading={sending} onPress={send} />
+        </View>
+      </>
+    );
+  };
 
   return (
-    <KeyboardAvoidingView 
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'} 
-      style={{flex: 1}}
+    <KeyboardAvoidingView
+      style={styles.screen}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      keyboardVerticalOffset={-bottom}
     >
-      <MaxWidthContainer style={{maxWidth: 800}}>
-        <ScrollView 
-          contentContainerStyle={styles.scroll}
-        >
-          <View style={styles.container}>
-      
-      {!uploadedImageUrl ? ( // 🔥 Si todavía NO tomaste foto
-        <View>
-          <CameraView style={{ width, height }} facing={facing} ref={cameraRef} />
-  
-          {/* 🔥 Botones sobre la cámara */}
-          <View style={styles.bottomControls}>
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Cambiar cámara" onPress={toggleCameraFacing} style={styles.flipButton}>
-              <Text style={styles.text}>🔄</Text>
-            </TouchableOpacity>
-  
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Tomar foto" onPress={takePhoto} style={styles.captureButton}>
-              <View style={styles.innerCircle} />
-            </TouchableOpacity>
-  
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Elegir de la galería" testID="create-post-gallery" onPress={pickImageFromLibrary} style={styles.galleryButton}>
-              <Text style={styles.text}>📁</Text>
-            </TouchableOpacity>
-          </View>
-
-          {loading && (
-            <View style={styles.uploadingOverlay} testID="create-post-uploading" accessibilityLiveRegion="polite">
-              <ActivityIndicator size="large" color="#b388ff" />
-              <Text style={[styles.text, { marginTop: 12 }]}>Subiendo imagen…</Text>
-            </View>
-          )}
-        </View>
-      ) : ( // 🔥 Si ya tomaste foto
-        <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
-          <View style={styles.previewContainer}>
-            <Text style={styles.text}>Imagen subida</Text>
-            <Image cachePolicy="memory-disk" transition={200} source={{ uri: uploadedImageUrl }} style={styles.imagePreview} />
-  
-            <Text style={[styles.text, { marginTop: 10 }]}>Escribe un caption:</Text>
-            <TextInput
-              testID="create-post-caption"
-              style={styles.input}
-              placeholder="¿Qué estás pensando?"
-              placeholderTextColor="#888"
-              onChangeText={setCaption}
-              value={caption}
-            />
-  
-    
-  
-            <TouchableOpacity accessibilityRole="button"
-              testID="create-post-submit"
-              onPress={() => savePost(caption, uploadedImageUrl)}
-              disabled={saving}
-              accessibilityState={{ disabled: saving, busy: saving }}
-              style={[styles.galleryButton, { marginTop: 20 }, saving && { opacity: 0.6 }]}
-            >
-              {saving ? <ActivityIndicator color="#fff" /> : <Text style={styles.text}>📤 Publicar</Text>}
-            </TouchableOpacity>
-          </View>
-        </ScrollView>
-      )}
-    </View>
-      </ScrollView>
+      <MaxWidthContainer>
+        <ScreenHeader title="Nueva postal" onBack={() => (router.canGoBack() ? router.back() : router.replace('/feed'))} />
+        {photo ? renderPostcard(photo) : renderCamera()}
       </MaxWidthContainer>
     </KeyboardAvoidingView>
   );
-  
-  
 }
 
+const SHUTTER = 72;
+
 const styles = StyleSheet.create({
-  uploadingOverlay: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(0,0,0,0.6)',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  bottomControls: {
-    position: 'absolute',
-    bottom: 40,
-    width: '100%',
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    alignItems: 'center',
-    paddingHorizontal: 20,
-  },
-  scroll: {
-    flexGrow: 1,
-  },
-  container: {
-    flex: 1,
-    backgroundColor: '#121212', // Fondo más elegante
-    paddingHorizontal: 16,
-  },
-  message: {
-    textAlign: 'center',
-    padding: 20,
-    color: 'white',
-    fontSize: 16,
-  },
-  permissionButton: {
-    backgroundColor: '#4f0c2e',
-    padding: 12,
-    marginHorizontal: 40,
-    borderRadius: 8,
-    alignItems: 'center',
-  },
-  camera: {
-    height: 450,
-    borderRadius: 12,
-    overflow: 'hidden',
-    marginTop: 20,
-  },
-  controls: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    alignItems: 'center',
-    marginTop: 16, // un pequeño margen arriba de los botones
-  },  
-  flipButton: {
-    backgroundColor: '#4f0c2e',
-    padding: 12,
-    borderRadius: 50,
-  },
-  captureButton: {
-    width: 70,
-    height: 70,
-    borderRadius: 35,
-    backgroundColor: '#fff',
-    borderWidth: 3,
-    borderColor: '#4f0c2e',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  innerCircle: {
-    width: 40,
-    height: 40,
-    backgroundColor: '#4f0c2e',
-    borderRadius: 20,
-  },
-  galleryButton: {
-    backgroundColor: '#4f0c2e',
-    paddingVertical: 12,
-    paddingHorizontal: 20,
-    borderRadius: 8,
-    marginTop: 12,
-  },
-  previewContainer: {
-    marginTop: 20,
-    alignItems: 'center',
-  },
-  imagePreview: {
-    width: 320,
-    height: 320,
-    borderRadius: 16,
-    marginTop: 10,
-  },
-  text: {
-    fontSize: 16,
-    color: 'white',
-  },
-  loadingText: {
-    color: '#ccc',
-    textAlign: 'center',
-    marginTop: 20,
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: '#4f0c2e',
-    backgroundColor: '#1e1e1e',
-    padding: 12,
-    borderRadius: 10,
-    color: '#fff',
-    width: '90%',
-    marginTop: 12,
-    fontSize: 16,
-  },
+  screen: { flex: 1, backgroundColor: colors.background },
+  permission: { flex: 1, justifyContent: 'center', gap: spacing.md, padding: spacing.xl },
+  camera: { flex: 1, gap: spacing.lg, padding: spacing.lg },
+  viewfinder: { flex: 1, overflow: 'hidden', borderRadius: radius.card, backgroundColor: colors.surface },
+  controls: { flexDirection: 'row', alignItems: 'center' },
+  side: { flex: 1, alignItems: 'center' },
+  content: { gap: spacing.lg, padding: spacing.lg },
+  // Con lineHeight, iOS recorta el texto de un TextInput.
+  caption: { ...type.headline, lineHeight: undefined, minHeight: 56, padding: 0, color: colors.onLight, textAlignVertical: 'top' },
+  centered: { textAlign: 'center' },
+  footer: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
 });

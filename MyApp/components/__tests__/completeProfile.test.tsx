@@ -8,6 +8,7 @@ const mockRefresh: any = jest.fn();
 const mockUser: { current: any } = { current: null };
 
 const mockRouter = { back: mockBack, replace: jest.fn(), canGoBack: () => true };
+jest.mock('react-native-reanimated', () => ({ useReducedMotion: () => true }));
 jest.mock('expo-router', () => ({ useRouter: () => mockRouter }));
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
@@ -16,12 +17,13 @@ jest.mock('../../context/UserContext', () => ({ useUser: () => mockUser.current 
 jest.mock('../../services/profileService', () => ({ updateUserProfile: (...a: any[]) => mockUpdate(...a) }));
 jest.mock('../../services/monitoring', () => ({ logError: jest.fn() }));
 jest.mock('../profile/CampusPicker', () => () => null);
+jest.mock('../ui/Skeleton', () => ({ __esModule: true, default: () => null, SkeletonGroup: () => null }));
 
 import CampusPicker from '../profile/CampusPicker';
 import CompleteProfileScreen from '../../app/extra/completeProfile';
 
 let tree: TestRenderer.ReactTestRenderer;
-const byId = (id: string) => tree.root.findByProps({ testID: id });
+const byId = (id: string) => tree.root.findAllByProps({ testID: id })[0];
 const press = (id: string) => act(async () => { await byId(id).props.onPress(); });
 const mount = async (profile: any) => {
   mockUser.current = {

@@ -21,12 +21,12 @@ values
   ('00000000-0000-4000-8000-0000000e2e01', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
    'e2e.usuario@foreign.test', extensions.crypt('foreign-e2e-local', extensions.gen_salt('bf')), now(),
    '{"provider":"email","providers":["email"]}'::jsonb,
-   '{"name":"Usuario E2E","university":"Universidad de Prueba","origin":"Monterrey","interests":["Deportes","Música"],"terms_version":"2026-12-24","email_verified":true}'::jsonb,
+   '{"name":"Usuario E2E","university":"Universidad de Prueba","origin":"Monterrey","interests":["Deportes","Música"],"terms_version":"2026-12-25","email_verified":true}'::jsonb,
    now(), now(), '', '', '', ''),
   ('00000000-0000-4000-8000-0000000e2e02', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
    'e2e.amigo@foreign.test', extensions.crypt('foreign-e2e-local', extensions.gen_salt('bf')), now(),
    '{"provider":"email","providers":["email"]}'::jsonb,
-   '{"name":"Amigo E2E","university":"Universidad de Prueba","origin":"Guadalajara","interests":["Cine","Viajes"],"terms_version":"2026-12-24","email_verified":true}'::jsonb,
+   '{"name":"Amigo E2E","university":"Universidad de Prueba","origin":"Guadalajara","interests":["Cine","Viajes"],"terms_version":"2026-12-25","email_verified":true}'::jsonb,
    now(), now(), '', '', '', '')
 on conflict (id) do nothing;
 

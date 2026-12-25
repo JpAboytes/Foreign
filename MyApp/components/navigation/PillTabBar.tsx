@@ -32,7 +32,10 @@ function useKeyboardVisible(): boolean {
  * Barra de abajo en píldora. Ocupa su propio espacio, así que no tapa el final de las pantallas.
  * Las que quieran contenido detrás ponen `tabBarStyle: { position: 'absolute' }` y dejan abajo el espacio de `usePillTabBarHeight`.
  */
-export default function PillTabBar({ state, descriptors, emitter, navigateToTab }: TabBarProps) {
+export default function PillTabBar({ state, descriptors, emitter, navigateToTab, action }: TabBarProps & {
+  /** Botón redondo a la derecha de la píldora: la acción principal de la pestaña. */
+  action?: React.ReactNode;
+}) {
   const { bottom } = useSafeAreaInsets();
   const keyboardVisible = useKeyboardVisible();
   if (keyboardVisible) return null;
@@ -45,6 +48,7 @@ export default function PillTabBar({ state, descriptors, emitter, navigateToTab 
       pointerEvents="box-none"
       style={[
         styles.area,
+        !!action && styles.areaWithAction,
         { paddingBottom: Math.max(bottom, spacing.md) },
         floating?.position === 'absolute' ? styles.floating : styles.docked,
       ]}
@@ -81,16 +85,26 @@ export default function PillTabBar({ state, descriptors, emitter, navigateToTab 
           );
         })}
       </View>
+      {action}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  area: { alignItems: 'center', paddingTop: spacing.sm, paddingHorizontal: spacing.lg },
+  area: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+    paddingTop: spacing.sm,
+    paddingHorizontal: spacing.lg,
+  },
+  /** Con botón al lado, el margen se achica para que cada pestaña siga midiendo 44 en teléfonos angostos. */
+  areaWithAction: { paddingHorizontal: spacing.sm },
   docked: { backgroundColor: colors.background },
   floating: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   pill: {
-    width: '100%',
+    flex: 1,
     maxWidth: 340,
     height: PILL_HEIGHT,
     flexDirection: 'row',

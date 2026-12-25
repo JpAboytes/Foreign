@@ -1,11 +1,4 @@
-import { Dimensions } from 'react-native';
-
-export const { width, height } = Dimensions.get('window');
-export const ASPECT_RATIO = width / height;
-export const LATITUDE_DELTA = 0.0922;
-export const LONGITUDE_DELTA = LATITUDE_DELTA * ASPECT_RATIO;
-
-// Estilo del mapa - oscuro
+/** Mapa de Google en oscuro. */
 export const mapStyle = [
   {
     "elementType": "geometry",

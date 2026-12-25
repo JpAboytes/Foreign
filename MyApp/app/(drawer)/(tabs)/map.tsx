@@ -1,17 +1,8 @@
-// MapScreen.tsx
 import React, { useEffect, useRef } from 'react';
 import { useRouter } from 'expo-router';
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  SafeAreaView,
-  ActivityIndicator,
-  Platform,
-  StyleSheet,
-} from 'react-native';
+import { Dimensions, Platform, StyleSheet, View } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
 import MapView, { Marker, PROVIDER_GOOGLE } from 'react-native-maps';
-import { Ionicons } from '@expo/vector-icons';
 import { useMapData } from '../../../hooks/useMapData';
 import { useMapFilters } from '../../../hooks/useMapFilters';
 import { useUserLocation } from '../../../hooks/useUserLocation';
@@ -20,25 +11,32 @@ import { useAddPlace } from '../../../hooks/useAddPlace';
 import { useRaiteFlow } from '../../../hooks/useRaiteFlow';
 import { useModeration } from '../../../hooks/useModeration';
 import { raitesEnabled } from '../../../utils/features';
-import { getPinColor } from '../../../utils/mapPins';
 import { filterPlaces } from '../../../utils/places';
-import { mapStyle, LATITUDE_DELTA, LONGITUDE_DELTA } from '../../../components/map/mapStyle';
-import { styles } from '../../../components/map/mapScreenStyles';
+import { colors, shadows, spacing } from '../../../theme';
+import { mapStyle } from '../../../theme/mapStyle';
 import ErrorState from '../../../components/common/ErrorState';
 import MapWebFallback from '../../../components/map/MapWebFallback';
 import MapFilters from '../../../components/map/MapFilters';
 import MapNotice from '../../../components/map/MapNotice';
 import PlaceCard from '../../../components/map/PlaceCard';
 import PlaceMarker from '../../../components/map/PlaceMarker';
+import UserMarker from '../../../components/map/UserMarker';
+import { usePillTabBarHeight } from '../../../components/navigation/PillTabBar';
+import Button from '../../../components/ui/Button';
+import IconButton from '../../../components/ui/IconButton';
+import Skeleton, { SkeletonGroup } from '../../../components/ui/Skeleton';
 import RaiteRouteOverlay from '../../../components/map/RaiteRouteOverlay';
 import PlaceDetailModal from '../../../components/map/PlaceDetailModal';
 import AddPlaceModal from '../../../components/map/AddPlaceModal';
-import FriendSelectionModal from '../../../components/map/FriendSelectionModal';
-import RaiteConfirmModal from '../../../components/map/RaiteConfirmModal';
+import RaiteRequestDialog from '../../../components/map/RaiteRequestDialog';
 import RaiteAlertModal from '../../../components/map/RaiteAlertModal';
 
 // Sin ubicación ni campus se muestra el país completo.
 const MEXICO_REGION = { latitude: 23.8, longitude: -102.3, latitudeDelta: 24, longitudeDelta: 24 };
+
+const LATITUDE_DELTA = 0.0922;
+const { width, height } = Dimensions.get('window');
+const LONGITUDE_DELTA = (LATITUDE_DELTA * width) / height;
 
 const regionAround = ({ latitude, longitude }: { latitude: number; longitude: number }) => ({
   latitude,
@@ -50,6 +48,8 @@ const regionAround = ({ latitude, longitude }: { latitude: number; longitude: nu
 export default function MapScreen() {
   const router = useRouter();
   const mapRef = useRef<MapView>(null);
+  const reduceMotion = useReducedMotion();
+  const tabBarHeight = usePillTabBarHeight();
 
   const { location: userLocation, status: locationStatus, request: requestLocation } = useUserLocation();
   const data = useMapData(userLocation, locationStatus);
@@ -58,6 +58,7 @@ export default function MapScreen() {
   const place = usePlaceDetail();
   const add = useAddPlace(currentUserId, data.fetchLocationsAgain);
   const raite = useRaiteFlow(currentUserId, userLocation);
+  const raiteRequests = raite.friendRaiteRequests.length;
   const { openReportMenu } = useModeration(currentUserId);
 
   const places = filterPlaces(data.locations, {
@@ -74,11 +75,13 @@ export default function MapScreen() {
   // Si la ubicación llega con el mapa ya abierto («Activar»), se mueve hacia ella.
   const mapOpened = useRef(false);
   useEffect(() => {
-    if (userLocation && mapOpened.current) mapRef.current?.animateToRegion(regionAround(userLocation));
-  }, [userLocation]);
+    if (userLocation && mapOpened.current) mapRef.current?.animateToRegion(regionAround(userLocation), reduceMotion ? 0 : 500);
+  }, [userLocation, reduceMotion]);
 
   // «Pedir raite» desde Raites necesita la ubicación. Mientras el mapa apenas la está pidiendo, no se pide dos veces.
   useEffect(() => {
+    // Una tarjeta abierta esconde el aviso de ubicación.
+    if (raite.askedAt) place.clearPlace();
     if (raite.waitingForLocation && locationStatus !== 'loading') void requestLocation();
     // Solo al llegar desde Raites: si la persona dice que no, queda el aviso con «Activar».
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -91,18 +94,17 @@ export default function MapScreen() {
 
   if (data.error && data.locations.length === 0) {
     return (
-      <SafeAreaView style={styles.loadingContainer}>
+      <View style={styles.screen}>
         <ErrorState message={data.error} onRetry={data.reload} />
-      </SafeAreaView>
+      </View>
     );
   }
 
   if (!data.ready) {
     return (
-      <SafeAreaView style={styles.loadingContainer} testID="map-loading">
-        <ActivityIndicator size="large" color="#bb86fc" />
-        <Text style={styles.loadingText}>Cargando mapa...</Text>
-      </SafeAreaView>
+      <SkeletonGroup label="Cargando mapa" testID="map-loading" style={styles.screen}>
+        <Skeleton height={height} rounded="small" />
+      </SkeletonGroup>
     );
   }
 
@@ -136,129 +138,117 @@ export default function MapScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      {/* Mapa */}
-      <View style={styles.mapContainer}>
-        <MapView
-          ref={mapRef}
-          style={styles.map}
-          provider={PROVIDER_GOOGLE}
-          initialRegion={start ? regionAround(start) : MEXICO_REGION}
-          onMapReady={() => {
-            mapOpened.current = true;
-          }}
-          onLongPress={add.handleLongPress}
-          onPress={(event) => {
-            if (raite.isRaiteActive) raite.handleMapPress(event);
-            // Tocar un lugar también llega aquí: no debe cerrar su propia tarjeta.
-            else if (event.nativeEvent.action !== 'marker-press') place.clearPlace();
-          }}
-          customMapStyle={mapStyle}
-        >
-          {/* Marker de usuario */}
-          {userLocation && <Marker coordinate={userLocation} title="Tú" />}
+    <View style={styles.screen}>
+      <MapView
+        ref={mapRef}
+        style={styles.fill}
+        provider={PROVIDER_GOOGLE}
+        initialRegion={start ? regionAround(start) : MEXICO_REGION}
+        // El logotipo de Google debe verse completo, arriba de la barra.
+        mapPadding={{ top: 0, left: 0, right: 0, bottom: tabBarHeight }}
+        toolbarEnabled={false}
+        onMapReady={() => {
+          mapOpened.current = true;
+        }}
+        onLongPress={add.handleLongPress}
+        onPress={(event) => {
+          if (raite.isRaiteActive) raite.handleMapPress(event);
+          // Tocar un lugar también llega aquí: no debe cerrar su propia tarjeta.
+          else if (event.nativeEvent.action !== 'marker-press') place.clearPlace();
+        }}
+        customMapStyle={mapStyle}
+      >
+        {userLocation && <UserMarker coordinate={userLocation} />}
 
-          {/* Markers de ubicaciones */}
-          {places.map((loc) => (
-            <PlaceMarker
-              key={loc.id}
-              place={loc}
-              pinColor={getPinColor(loc.createdBy, currentUserId, friendIds)}
-              onPress={() => place.selectPlace(loc)}
+        {places.map((loc) => (
+          <PlaceMarker
+            key={loc.id}
+            place={loc}
+            selected={loc.id === selectedPlace?.id}
+            onPress={() => place.selectPlace(loc)}
+          />
+        ))}
+
+        {raite.isRaiteActive && raite.selectedRaitePlace && (
+          <Marker coordinate={raite.selectedRaitePlace} pinColor={colors.pink} title="Destino del raite" />
+        )}
+
+        {raite.selectedFriendRaite && userLocation && (
+          <RaiteRouteOverlay from={userLocation} to={raite.selectedFriendRaite.to} />
+        )}
+      </MapView>
+
+      <View style={styles.top} pointerEvents="box-none">
+        <MapFilters
+          {...filters}
+          action={
+            <IconButton
+              testID="map-add-place"
+              icon={add.isAddingPlace ? 'close' : 'add'}
+              variant={add.isAddingPlace ? 'light' : 'primary'}
+              size={52}
+              accessibilityLabel={add.isAddingPlace ? 'Cancelar agregar lugar' : 'Agregar lugar'}
+              onPress={add.toggleAddingPlace}
             />
-          ))}
-
-          {/* Marker de raite */}
-          {raite.isRaiteActive && raite.selectedRaitePlace && (
-            <Marker coordinate={raite.selectedRaitePlace} pinColor="orange" title="Lugar para Raite" />
-          )}
-
-          {raite.selectedFriendRaite && userLocation && (
-            <RaiteRouteOverlay from={userLocation} to={raite.selectedFriendRaite.to} />
-          )}
-        </MapView>
-
-        <View style={overlay.top} pointerEvents="box-none">
-          <MapFilters {...filters} />
-          {!userLocation && !data.campusFailed && (
-            <MapNotice
-              testID="map-location-notice"
-              message={locationMessage}
-              action={{ label: 'Activar', onPress: requestLocation }}
-            />
-          )}
-          {add.isAddingPlace && (
-            <MapNotice testID="map-add-hint" message="Mantén presionado el mapa en el punto donde está el lugar." />
-          )}
-          {data.campusFailed && !data.error && (
-            <MapNotice message="No pudimos cargar tu campus." action={{ label: 'Reintentar', onPress: data.reload }} />
-          )}
-          {data.error && <MapNotice message={data.error} action={{ label: 'Reintentar', onPress: data.reload }} />}
-          {raitesEnabled() && raite.isRaiteActive && !raite.selectedRaitePlace && (
-            <MapNotice testID="map-raite-hint" message="Toca en el mapa a dónde vas." />
-          )}
-          {raite.friendRaiteRequests.length > 0 && !(raitesEnabled() && raite.isRaiteActive) && (
-            <TouchableOpacity accessibilityRole="button" style={[styles.pillBadge, overlay.pill]} onPress={raite.openFirstRequest}>
-              <Ionicons name="car-outline" size={16} color="#fff" style={{ marginRight: 6 }} />
-              <Text style={styles.pillBadgeText}>1 Solicitud de raite</Text>
-            </TouchableOpacity>
-          )}
-        </View>
-
-        <View style={overlay.bottom} pointerEvents="box-none">
-          {selectedPlace ? (
-            <PlaceCard
-              place={selectedPlace}
-              isOwn={selectedPlace.createdBy === currentUserId}
-              onPress={place.openDetail}
-            />
-          ) : (
-            !data.isLoading &&
-            places.length === 0 &&
-            !add.isAddingPlace &&
-            !raite.isRaiteActive && (
-              <MapNotice testID="map-empty" title="Todavía no hay lugares aquí" message={emptyMessage} />
-            )
-          )}
-        </View>
-
-        {/* Loading si está cargando */}
-        {data.isLoading && (
-          <View style={styles.loadingOverlay}>
-            <ActivityIndicator size="large" color="#bb86fc" />
-            <Text style={styles.loadingText}>Buscando lugares...</Text>
-          </View>
+          }
+        />
+        {data.isLoading && <MapNotice testID="map-searching" message="Buscando lugares…" />}
+        {/* Con una tarjeta abierta no caben los dos en un teléfono chico. */}
+        {!userLocation && !data.campusFailed && !selectedPlace && (
+          <MapNotice
+            testID="map-location-notice"
+            message={locationMessage}
+            action={{ label: 'Activar', onPress: requestLocation }}
+          />
+        )}
+        {add.isAddingPlace && (
+          <MapNotice testID="map-add-hint" message="Mantén presionado el mapa en el punto donde está el lugar." />
+        )}
+        {raite.isRaiteActive && !raite.selectedRaitePlace && (
+          <MapNotice testID="map-raite-hint" message="Toca en el mapa a dónde vas y elige a quién le pides raite." />
+        )}
+        {data.campusFailed && !data.error && (
+          <MapNotice message="No pudimos cargar tu campus." action={{ label: 'Reintentar', onPress: data.reload }} />
+        )}
+        {data.error && <MapNotice message={data.error} action={{ label: 'Reintentar', onPress: data.reload }} />}
+        {raiteRequests > 0 && !(raitesEnabled() && raite.isRaiteActive) && (
+          <Button
+            icon="car-outline"
+            title={raiteRequests === 1 ? '1 solicitud de raite' : `${raiteRequests} solicitudes de raite`}
+            onPress={raite.openFirstRequest}
+            style={styles.floating}
+          />
         )}
       </View>
 
-      {/* Botón para "Agregar Lugar" */}
-      <TouchableOpacity accessibilityRole="button"
-        testID="map-add-place"
-        style={[
-          styles.addButton,
-          add.isAddingPlace && { backgroundColor: '#333', borderWidth: 2, borderColor: '#bb86fc' },
-        ]}
-        onPress={add.toggleAddingPlace}
-      >
-        <Text style={[styles.addButtonText, add.isAddingPlace && { color: '#bb86fc' }]}>
-          {add.isAddingPlace ? 'Cancelar' : 'Agregar lugar'}
-        </Text>
-      </TouchableOpacity>
-
-      {/* Botón Pedir Raite. Con Raites encendido se pide desde ahí y aquí solo se cancela. */}
-      {(!raitesEnabled() || raite.isRaiteActive) && (
-      <TouchableOpacity accessibilityRole="button"
-        style={[
-          styles.raiteButton,
-          raite.isRaiteActive && { backgroundColor: '#333', borderWidth: 2, borderColor: '#FF4081' },
-        ]}
-        onPress={onRaitePress}
-      >
-        <Text style={[styles.raiteButtonText, raite.isRaiteActive && { color: '#FF4081' }]}>
-          {raite.isRaiteActive ? 'Cancelar raite' : 'Pedir raite'}
-        </Text>
-      </TouchableOpacity>
-      )}
+      <View style={[styles.bottom, { bottom: tabBarHeight + spacing.sm }]} pointerEvents="box-none">
+        {/* Con Raites encendido se pide desde ahí y aquí solo se cancela. */}
+        {(!raitesEnabled() || raite.isRaiteActive) && (
+          <Button
+            testID="map-raite"
+            icon={raite.isRaiteActive ? 'close' : 'car-outline'}
+            title={raite.isRaiteActive ? 'Cancelar raite' : 'Pedir raite'}
+            variant={raite.isRaiteActive ? 'danger' : 'dark'}
+            onPress={onRaitePress}
+            style={styles.floating}
+          />
+        )}
+        {selectedPlace ? (
+          <PlaceCard
+            place={selectedPlace}
+            isOwn={selectedPlace.createdBy === currentUserId}
+            userLocation={userLocation}
+            onPress={place.openDetail}
+          />
+        ) : (
+          !data.isLoading &&
+          places.length === 0 &&
+          !add.isAddingPlace &&
+          !raite.isRaiteActive && (
+            <MapNotice testID="map-empty" title="Todavía no hay lugares aquí" message={emptyMessage} />
+          )
+        )}
+      </View>
 
       {/* --- MODALES --- */}
       <PlaceDetailModal
@@ -286,20 +276,24 @@ export default function MapScreen() {
         error={add.error}
       />
 
-      <FriendSelectionModal
-        visible={raite.friendSelectionModalVisible}
+      <RaiteRequestDialog
+        step={
+          raite.friendSelectionModalVisible
+            ? 'friends'
+            : raite.raiteConfirmModalVisible && raite.selectedRaitePlace
+              ? 'destination'
+              : null
+        }
         friends={data.friends}
+        friendsStatus={data.friendsStatus}
+        onRetryFriends={data.reload}
         selectedFriends={raite.selectedFriends}
         onToggle={raite.toggleFriendSelection}
-        onCancel={() => raite.setFriendSelectionModalVisible(false)}
+        onConfirmDestination={raite.confirmRaiteRequest}
+        onCancelDestination={raite.cancelRaiteRequest}
+        onCloseDestination={raite.closeRaiteConfirm}
+        onCancelFriends={() => raite.setFriendSelectionModalVisible(false)}
         onSend={raite.sendRaiteRequest}
-      />
-
-      <RaiteConfirmModal
-        visible={raite.raiteConfirmModalVisible}
-        hasPlace={!!raite.selectedRaitePlace}
-        onCancel={raite.cancelRaiteRequest}
-        onConfirm={raite.confirmRaiteRequest}
       />
 
       <RaiteAlertModal
@@ -309,14 +303,14 @@ export default function MapScreen() {
         onAccept={raite.handleAcceptRaite}
         onViewRoute={() => raite.setRaiteAlertModalVisible(false)}
       />
-    </SafeAreaView>
+    </View>
   );
 }
 
-const overlay = StyleSheet.create({
-  top: { position: 'absolute', top: 12, left: 0, right: 0, gap: 10 },
-  // Encima de los botones de agregar lugar y pedir raite.
-  bottom: { position: 'absolute', bottom: 96, left: 0, right: 0 },
-  // En la columna de avisos en lugar de flotar sobre los filtros.
-  pill: { position: 'relative', top: 0, right: 0, alignSelf: 'flex-end', marginRight: 16 },
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.background },
+  fill: { flex: 1 },
+  top: { position: 'absolute', top: spacing.sm, left: 0, right: 0, gap: spacing.md },
+  bottom: { position: 'absolute', left: 0, right: 0, gap: spacing.md },
+  floating: { alignSelf: 'flex-end', marginHorizontal: spacing.lg, boxShadow: shadows.floating },
 });

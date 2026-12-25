@@ -1,69 +1,48 @@
 import React from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import Avatar from '../common/Avatar';
-import AddFriendButton from './AddFriendButton';
+import { Pressable, StyleSheet, View } from 'react-native';
 import type { RequestStatus } from '../../hooks/useSuggestions';
-import { Suggestion, suggestionReasons } from '../../services/suggestionService';
+import { Suggestion, suggestionReasons, suggestionSummary } from '../../services/suggestionService';
+import { spacing, touchTarget } from '../../theme';
+import Card from '../ui/Card';
+import Person from '../ui/Person';
+import AddFriendButton from './AddFriendButton';
 
 interface Props {
   suggestion: Suggestion;
   status?: RequestStatus;
+  /** Todos los motivos en lugar del principal. */
+  allReasons?: boolean;
   onPress: () => void;
   onAdd: () => void;
 }
 
-/** Fila de la lista completa, con todos los motivos. */
-export default function SuggestionRow({ suggestion, status, onPress, onAdd }: Props) {
-  const reasons = suggestionReasons(suggestion);
+/** Persona sugerida, con lo que tienen en común y el botón para agregarla. */
+export default function SuggestionRow({ suggestion, status, allReasons = false, onPress, onAdd }: Props) {
+  const reasons = allReasons ? suggestionReasons(suggestion).join(' · ') : suggestionSummary(suggestion);
 
   return (
-    <View style={styles.card} testID={`suggestion-${suggestion.id}`}>
-      <View style={styles.header}>
-        <TouchableOpacity
-          accessibilityRole="button"
-          accessibilityLabel={`Ver el perfil de ${suggestion.name}. ${reasons.join(', ')}`}
-          style={styles.person}
-          onPress={onPress}
-        >
-          <Avatar name={suggestion.name} photo={suggestion.photo} size={52} />
-          <View style={styles.text}>
-            <Text style={styles.name} numberOfLines={1}>{suggestion.name}</Text>
-            {!!suggestion.university && (
-              <Text style={styles.university} numberOfLines={1}>{suggestion.university}</Text>
-            )}
-          </View>
-        </TouchableOpacity>
-        <AddFriendButton
-          testID={`suggestion-add-${suggestion.id}`}
-          name={suggestion.name}
-          status={status}
-          onPress={onAdd}
-        />
-      </View>
-      <View style={styles.reasons}>
-        {reasons.map((reason) => (
-          <Text key={reason} style={styles.reason}>{reason}</Text>
-        ))}
-      </View>
-    </View>
+    <Card style={styles.card} testID={`suggestion-${suggestion.id}`}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Ver el perfil de ${suggestion.name}. ${reasons}`}
+        style={({ pressed }) => [styles.person, pressed && styles.pressed]}
+        onPress={onPress}
+      >
+        <Person name={suggestion.name} photo={suggestion.photo} detail={reasons} detailLines={allReasons ? 4 : 3} size={48} />
+      </Pressable>
+      <AddFriendButton
+        testID={`suggestion-add-${suggestion.id}`}
+        name={suggestion.name}
+        status={status}
+        onPress={onAdd}
+      />
+    </Card>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: '#1e1e1e', borderRadius: 14, padding: 14, marginBottom: 12 },
-  header: { flexDirection: 'row', alignItems: 'center' },
-  person: { flex: 1, flexDirection: 'row', alignItems: 'center', minHeight: 52, marginRight: 10 },
-  text: { flex: 1, marginLeft: 12 },
-  name: { color: '#fff', fontSize: 16, fontWeight: '700' },
-  university: { color: '#aaa', fontSize: 14, marginTop: 2 },
-  reasons: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 10 },
-  reason: {
-    color: '#ddd',
-    fontSize: 13,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 12,
-    overflow: 'hidden',
-    backgroundColor: '#2a2a2a',
-  },
+  // Si el nombre y el botón no caben juntos, el botón baja.
+  card: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm, padding: spacing.md },
+  person: { flexGrow: 1, flexShrink: 1, flexBasis: 160, minHeight: touchTarget, justifyContent: 'center' },
+  pressed: { opacity: 0.6 },
 });

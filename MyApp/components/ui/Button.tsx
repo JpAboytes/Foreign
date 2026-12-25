@@ -12,6 +12,8 @@ const VARIANTS = {
   light: { backgroundColor: colors.text, color: colors.onLight },
   /** Sobre el papel claro de una postal. */
   dark: { backgroundColor: colors.background, color: colors.text },
+  /** Para lo que no se puede deshacer. */
+  danger: { backgroundColor: colors.wine, color: colors.text },
 } as const;
 
 type Props = {
@@ -59,6 +61,7 @@ export default function Button({
       style={({ pressed }) => [
         styles.base,
         size === 'large' && styles.large,
+        variant === 'danger' && styles.danger,
         { backgroundColor, opacity: disabled ? 0.4 : pressed ? 0.75 : 1 },
         style,
       ]}
@@ -88,6 +91,8 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
     borderRadius: radius.full,
   },
+  /** El vino casi no se separa del fondo; el contorno le da forma. */
+  danger: { borderWidth: 1, borderColor: colors.pink },
   large: { minHeight: 56, alignSelf: 'stretch' },
   title: { flexShrink: 1, textAlign: 'center' },
 });
