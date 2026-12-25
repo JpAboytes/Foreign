@@ -11,10 +11,16 @@ jest.mock('expo-router/react-navigation', () => ({ useHeaderHeight: () => 100 })
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 jest.mock('expo-haptics', () => ({ impactAsync: jest.fn(), ImpactFeedbackStyle: {} }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
+jest.mock('expo-image', () => ({ Image: () => null }));
+const mockPick = jest.fn<() => Promise<string | null>>();
+jest.mock('../../services/imageService', () => ({ pickImageFromLibrary: () => mockPick() }));
+jest.mock('expo-crypto', () => ({}));
 jest.mock('../ui/SelectField', () => ({ __esModule: true, default: () => null }));
 const mockDelete = jest.fn<(table: string, id: string) => Promise<{ error: null }>>();
 jest.mock('../../services/supabase/client', () => ({
-  supabase: { from: (table: string) => ({ delete: () => ({ eq: (_column: string, id: string) => mockDelete(table, id) }) }) },
+  supabase: { from: (table: string) => ({
+    select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null, error: null }) }) }),
+    delete: () => ({ eq: (_column: string, id: string) => mockDelete(table, id) }) }) },
 }));
 jest.mock('../../services/monitoring', () => ({ logError: jest.fn() }));
 const mockReports = jest.fn<() => any>();
@@ -25,6 +31,7 @@ jest.mock('../roomies/ReportedListingActions', () => ({ __esModule: true, defaul
 import PlanForm from '../plans/PlanForm';
 import SelectField from '../ui/SelectField';
 import { PlanError, type Plan } from '../../services/planService';
+import { PhotoUploadError } from '../../services/privatePhotoService';
 import Reports from '../../app/(drawer)/(adminTabs)/reports';
 
 type Props = React.ComponentProps<typeof PlanForm>;
@@ -150,6 +157,31 @@ describe('PlanForm', () => {
     await press('plan-form-submit');
     expect(byId('plan-form-start-error')).toBeDefined();
     expect(shown()).toContain('dentro de los próximos 14');
+  });
+
+  it('agrega una foto, y si no se sube se puede quitar y publicar', async () => {
+    mockPick.mockResolvedValue('file://foto');
+    const onSave = jest.fn<Props['onSave']>().mockRejectedValueOnce(new PhotoUploadError(['file://foto'])).mockResolvedValue('p1');
+    const { onSaved } = renderForm({ onSave });
+    await fill();
+    await press('plan-form-photo-add');
+    await press('plan-form-submit');
+    expect(onSave.mock.calls[0][0].photo).toEqual({ uri: 'file://foto' });
+    expect(shown()).toContain('No se subió la foto');
+
+    await press('plan-form-photo-remove');
+    expect(shown()).not.toContain('No se subió la foto');
+    await press('plan-form-submit');
+    expect(onSave.mock.calls[1][0].photo).toBeNull();
+    expect(onSaved).toHaveBeenCalledWith('p1');
+  });
+
+  it('cancelar la galería no cambia nada', async () => {
+    mockPick.mockResolvedValue(null);
+    renderForm();
+    await press('plan-form-photo-add');
+    expect(byId('plan-form-photo-add')).toBeDefined();
+    expect(mockLeave.active).toBe(false);
   });
 });
 

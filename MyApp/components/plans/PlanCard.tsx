@@ -10,7 +10,7 @@ import AppText from '../ui/AppText';
 import Button from '../ui/Button';
 import Card, { Perforation } from '../ui/Card';
 import Photo from '../ui/Photo';
-import { PLAN_SCENES } from './planScenes';
+import { planImage } from './planScenes';
 
 const MAX_FACES = 3;
 
@@ -39,7 +39,7 @@ export default function PlanCard({ plan, userId, joining = false, onOpen, onJoin
         onPress={onOpen}
         style={({ pressed }) => pressed && styles.pressed}
       >
-        <Photo source={PLAN_SCENES[plan.category]} rounded="none" style={styles.scene}>
+        <Photo source={planImage(plan)} rounded="none" style={styles.scene}>
           <GlassLabel text={start} />
           <GlassLabel text={tag} />
         </Photo>

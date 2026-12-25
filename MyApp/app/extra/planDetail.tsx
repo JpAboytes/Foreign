@@ -8,7 +8,7 @@ import ErrorState from '../../components/common/ErrorState';
 import ModerationActions from '../../components/moderation/ModerationActions';
 import PlanJoinSheets from '../../components/plans/PlanJoinSheets';
 import PlanPeople from '../../components/plans/PlanPeople';
-import { PLAN_SCENES } from '../../components/plans/planScenes';
+import { planImage } from '../../components/plans/planScenes';
 import { whenPlansEnabled } from '../../components/plans/whenPlansEnabled';
 import Notice from '../../components/raites/Notice';
 import PersonRow from '../../components/raites/PersonRow';
@@ -143,7 +143,7 @@ function PlanDetailScreen() {
         }
       >
         <Photo
-          source={PLAN_SCENES[plan.category]}
+          source={planImage(plan)}
           shade
           rounded="none"
           style={[styles.hero, { paddingTop: top + spacing.sm }]}

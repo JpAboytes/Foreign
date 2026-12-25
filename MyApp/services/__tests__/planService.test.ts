@@ -4,8 +4,21 @@ let mockResult: { data: any; error: any };
 const mockCalls: { table: string; args: any[][] }[] = [];
 const mockRpc = jest.fn<(...a: any[]) => Promise<any>>();
 
+const mockSign = jest.fn<(paths: string[]) => Promise<any>>();
+const mockRemove = jest.fn<(paths: string[]) => Promise<any>>();
+const mockUpload = jest.fn<(...a: any[]) => Promise<void>>();
+jest.mock('../imageService', () => ({ uploadPrivateImage: (...a: any[]) => mockUpload(...a) }));
+jest.mock('../monitoring', () => ({ logError: jest.fn() }));
+jest.mock('expo-crypto', () => ({ randomUUID: () => 'nueva' }));
+
 jest.mock('../supabase/client', () => ({
   supabase: {
+    storage: {
+      from: () => ({
+        createSignedUrls: (paths: string[]) => mockSign(paths),
+        remove: (paths: string[]) => mockRemove(paths),
+      }),
+    },
     rpc: (...a: any[]) => mockRpc(...a),
     from: (table: string) => {
       const rec = { table, args: [] as any[][] };
@@ -36,13 +49,14 @@ const row = (extra: object = {}) => ({
 });
 const input: PlanInput = {
   title: 'Tacos', category: 'food', place: 'Centro', startsAt: new Date('2027-01-11T04:00:00Z'),
-  startsTz: 'America/Tijuana', capacity: 8, visibility: 'campus', details: '',
+  startsTz: 'America/Tijuana', capacity: 8, visibility: 'campus', details: '', photo: null,
 };
 
 beforeEach(() => {
   jest.resetAllMocks();
   mockCalls.length = 0;
   mockResult = { data: null, error: null };
+  mockRemove.mockResolvedValue({ error: null });
 });
 
 describe('listas', () => {
@@ -98,7 +112,7 @@ describe('getPlan', () => {
 describe('operaciones', () => {
   it('publica y devuelve el id', async () => {
     mockRpc.mockResolvedValue({ data: { status: 'ok', id: 'nuevo' }, error: null });
-    expect(await publishPlan(input)).toBe('nuevo');
+    expect(await publishPlan('yo', input)).toBe('nuevo');
     expect(mockRpc).toHaveBeenCalledWith('publish_plan', expect.objectContaining({
       p_starts_at: '2027-01-11T04:00:00.000Z', p_starts_tz: 'America/Tijuana', p_visibility: 'campus',
     }));
@@ -106,14 +120,14 @@ describe('operaciones', () => {
 
   it('convierte el rechazo del servidor en PlanError', async () => {
     mockRpc.mockResolvedValue({ data: { status: 'too_many_active' }, error: null });
-    await expect(publishPlan(input)).rejects.toMatchObject({ status: 'too_many_active' });
+    await expect(publishPlan('yo', input)).rejects.toMatchObject({ status: 'too_many_active' });
     mockRpc.mockResolvedValue({ data: { status: 'capacity_too_low' }, error: null });
-    await expect(updatePlan('p1', input)).rejects.toBeInstanceOf(PlanError);
+    await expect(updatePlan('yo', { id: 'p1' }, input)).rejects.toBeInstanceOf(PlanError);
   });
 
   it('traduce el filtro de contenido de la base', async () => {
     mockRpc.mockResolvedValue({ data: null, error: { code: 'P0001', hint: 'objectionable_content' } });
-    await expect(publishPlan(input)).rejects.toBeInstanceOf(ObjectionableContentError);
+    await expect(publishPlan('yo', input)).rejects.toBeInstanceOf(ObjectionableContentError);
   });
 
   it('solo acepta ir con alguien bloqueado si se pide', async () => {
@@ -126,5 +140,63 @@ describe('operaciones', () => {
   it('el borrado del admin avisa si falla', async () => {
     mockResult = { data: null, error: new Error('sin permiso') };
     await expect(deletePlan('p1')).rejects.toThrow('sin permiso');
+  });
+});
+
+describe('foto', () => {
+  const vieja = 'yo/vieja.jpg';
+  const withNew = { ...input, photo: { uri: 'file://foto' } };
+
+  it('trae el enlace temporal, y sin él usa la ilustración en vez de fallar', async () => {
+    mockResult.data = [row({ photo_path: vieja }), row({ id: 'p2' })];
+    mockSign.mockResolvedValue({ data: [{ path: vieja, signedUrl: 'https://firmada' }], error: null });
+    const plans = await listMyPlans('yo');
+    expect(mockSign).toHaveBeenCalledWith([vieja]);
+    expect(plans.map((plan) => plan.photo)).toEqual([{ path: vieja, url: 'https://firmada' }, undefined]);
+
+    mockSign.mockResolvedValue({ data: null, error: new Error('sin red') });
+    expect((await listMyPlans('yo'))[0].photo).toEqual({ path: vieja, url: undefined });
+  });
+
+  it('se sube antes de publicar y se borra si el servidor rechaza el plan', async () => {
+    mockRpc.mockResolvedValue({ data: { status: 'ok', id: 'p1' }, error: null });
+    await publishPlan('yo', withNew);
+    expect(mockUpload).toHaveBeenCalledWith('file://foto', 'plan-photos', 'yo/nueva.jpg', expect.anything());
+    expect(mockRpc.mock.calls[0][1].p_photo_path).toBe('yo/nueva.jpg');
+    expect(mockRemove).not.toHaveBeenCalled();
+
+    mockRpc.mockResolvedValue({ data: { status: 'past_time' }, error: null });
+    await expect(publishPlan('yo', withNew)).rejects.toBeInstanceOf(PlanError);
+    expect(mockRemove).toHaveBeenCalledWith(['yo/nueva.jpg']);
+  });
+
+  it('si no hubo respuesta no se borra: el plan pudo quedar publicado', async () => {
+    mockRpc.mockResolvedValue({ data: null, error: { code: '', message: 'Network request failed' } });
+    await expect(publishPlan('yo', withNew)).rejects.toBeDefined();
+    expect(mockRemove).not.toHaveBeenCalled();
+  });
+
+  it('si no se sube, no publica', async () => {
+    mockUpload.mockRejectedValue(new Error('sin red'));
+    await expect(publishPlan('yo', withNew)).rejects.toMatchObject({ name: 'PhotoUploadError' });
+    expect(mockRpc).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['la deja', { path: vieja }, vieja, []],
+    ['la cambia y borra la anterior', { uri: 'file://foto' }, 'yo/nueva.jpg', [[[vieja]]]],
+    ['la quita y borra el archivo', null, '', [[[vieja]]]],
+  ])('al editar %s', async (_what, photo, sent, removed) => {
+    mockRpc.mockResolvedValue({ data: { status: 'ok' }, error: null });
+    await updatePlan('yo', { id: 'p1', photo: { path: vieja } }, { ...input, photo });
+    expect(mockRpc.mock.calls[0][1].p_photo_path).toBe(sent);
+    expect(mockRemove.mock.calls).toEqual(removed);
+  });
+
+  it('el admin borra primero la foto y luego el plan', async () => {
+    mockResult = { data: { photo_path: vieja }, error: null };
+    mockRemove.mockResolvedValue({ error: new Error('sin red') });
+    await expect(deletePlan('p1')).rejects.toThrow('sin red');
+    expect(mockCalls.some(({ args }) => args.some(([method]) => method === 'delete'))).toBe(false);
   });
 });
