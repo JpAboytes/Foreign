@@ -165,7 +165,9 @@ describe('unregisterPushToken', () => {
     await registerForPushNotifications('user-1');
     mockDeleteEq.mockResolvedValueOnce({ error: { message: 'sin red' } });
     await unregisterPushToken();
-    await unregisterPushToken();
+    await jest.isolateModulesAsync(async () => {
+      await (require('../pushService') as typeof import('../pushService')).unregisterPushToken();
+    });
     expect(mockDeleteEq).toHaveBeenCalledTimes(2);
   });
 });
