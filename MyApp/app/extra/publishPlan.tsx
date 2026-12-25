@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import EmptyState from '../../components/common/EmptyState';
@@ -8,6 +8,7 @@ import { PlanSafetySheet } from '../../components/plans/PlanJoinSheets';
 import { whenPlansEnabled } from '../../components/plans/whenPlansEnabled';
 import CardListSkeleton from '../../components/ui/CardListSkeleton';
 import { useUser } from '../../context/UserContext';
+import { usePlanCampus } from '../../hooks/usePlanCampus';
 import { usePlanDetail } from '../../hooks/usePlanDetail';
 import { PLAN_TIPS } from '../../hooks/usePlanJoin';
 import { useRaiteSafety } from '../../hooks/useRaiteSafety';
@@ -30,12 +31,23 @@ function PublishPlanScreen() {
   // Al renovarse la sesión vuelve a marcarse como cargando: quitar el formulario borraría lo escrito.
   const waitingUser = loadingUser && !user;
   const hasCampus = !!userProfile?.campusId;
+  const { campus, ready: campusReady, failed: campusFailed, retry: retryCampus } = usePlanCampus(
+    planId ? undefined : userProfile?.campusId,
+  );
+  // Se espera al perfil y al campus para abrir con la hora correcta; ya abierto, el formulario no se quita.
+  const [opened, setOpened] = useState(false);
+  const canOpen = !planId && !loadingUser && campusReady;
+  useEffect(() => {
+    if (canOpen) setOpened(true);
+  }, [canOpen]);
 
-  if (!planId && !waitingUser) {
+  if (!planId && (canOpen || opened)) {
     return (
       <View style={styles.screen}>
         <PlanForm
-          hasCampus={hasCampus}
+          // Si el perfil llegó con el formulario ya abierto, «Mi campus» sale hasta conocer su hora.
+          hasCampus={hasCampus && campusReady}
+          campus={campus}
           guard={guard}
           onSave={(input) => publishPlan(user?.id ?? '', input)}
           onSaved={(id) =>
@@ -46,7 +58,14 @@ function PublishPlanScreen() {
       </View>
     );
   }
-  if (loading || waitingUser) {
+  if (!planId && campusFailed) {
+    return (
+      <View style={styles.screen}>
+        <ErrorState message="No pudimos cargar tu campus. Revisa tu conexión." onRetry={retryCampus} />
+      </View>
+    );
+  }
+  if (!planId || loading || waitingUser) {
     return (
       <View style={styles.screen}>
         <CardListSkeleton label="Cargando el plan" height={96} rounded="photo" testID="plan-form-loading" />
