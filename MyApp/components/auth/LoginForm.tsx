@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { Alert } from '../../utils/alerts';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { colors, spacing } from '../../theme';
 import AppText from '../ui/AppText';

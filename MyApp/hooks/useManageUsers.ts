@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert } from 'react-native';
+import { Alert } from '../utils/alerts';
 import {
   listAdminItems,
   sortAdminItems,

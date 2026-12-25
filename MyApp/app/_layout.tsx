@@ -8,6 +8,7 @@ import { PlusJakartaSans_600SemiBold } from '@expo-google-fonts/plus-jakarta-san
 import { UserProvider } from '../context/UserContext';
 import { NotificationProvider } from '../context/NotificationContext';
 import { RaiteProvider } from '../context/RaiteContext';
+import AlertHost from '../components/ui/AlertHost';
 import ErrorState from '../components/common/ErrorState';
 import { useUpdatesOnForeground } from '../hooks/useUpdatesOnForeground';
 import { trackScreen } from '../services/analyticsService';
@@ -56,6 +57,7 @@ function RootLayout() {
             <Stack.Screen name="reset-password" options={{ gestureEnabled: false }} />
             <Stack.Screen name="auth-callback" options={{ gestureEnabled: false }} />
           </Stack>
+          <AlertHost />
         </RaiteProvider>
       </UserProvider>
     </NotificationProvider>

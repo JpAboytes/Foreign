@@ -1,8 +1,9 @@
 import React from 'react';
 import { Modal, StyleSheet, View } from 'react-native';
-import { colors, radius, spacing } from '../../theme';
+import { spacing } from '../../theme';
 import AppText from '../ui/AppText';
 import Button from '../ui/Button';
+import DialogCard from '../ui/DialogCard';
 
 type Action = { label: string; onPress: () => void; disabled?: boolean };
 
@@ -28,35 +29,22 @@ export default function MapDialog({ visible, title, message, cancel, confirm, on
       statusBarTranslucent
       navigationBarTranslucent
     >
-      <View style={styles.scrim}>
-        <View style={styles.card} accessibilityViewIsModal>
-          <AppText variant="title" accessibilityRole="header">{title}</AppText>
-          {!!message && <AppText>{message}</AppText>}
-          {children}
-          <View style={styles.buttons}>
-            <Button title={cancel.label} variant="secondary" disabled={cancel.disabled} onPress={cancel.onPress} style={styles.button} />
-            {confirm && (
-              <Button title={confirm.label} disabled={confirm.disabled} onPress={confirm.onPress} style={styles.button} />
-            )}
-          </View>
+      <DialogCard>
+        <AppText variant="title" accessibilityRole="header">{title}</AppText>
+        {!!message && <AppText>{message}</AppText>}
+        {children}
+        <View style={styles.buttons}>
+          <Button title={cancel.label} variant="secondary" disabled={cancel.disabled} onPress={cancel.onPress} style={styles.button} />
+          {confirm && (
+            <Button title={confirm.label} disabled={confirm.disabled} onPress={confirm.onPress} style={styles.button} />
+          )}
         </View>
-      </View>
+      </DialogCard>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  scrim: { flex: 1, justifyContent: 'center', padding: spacing.xl, backgroundColor: colors.scrim },
-  card: {
-    width: '100%',
-    maxWidth: 420,
-    maxHeight: '80%',
-    alignSelf: 'center',
-    gap: spacing.lg,
-    padding: spacing.xl,
-    borderRadius: radius.card,
-    backgroundColor: colors.surface,
-  },
   buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
   button: { flexGrow: 1, flexBasis: 120 },
 });

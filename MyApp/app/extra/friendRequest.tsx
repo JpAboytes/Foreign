@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Alert, FlatList, RefreshControl, StyleSheet, View } from 'react-native';
+import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
+import { Alert } from '../../utils/alerts';
 import MaxWidthContainer from '../../components/MaxWidthContainer';
 import EmptyState from '../../components/common/EmptyState';
 import ErrorState from '../../components/common/ErrorState';
@@ -57,7 +58,7 @@ export default function FriendRequestScreen() {
     try {
       await sendRequest(currentUserId, targetUserId);
       
-      Alert.alert('✅ Solicitud enviada', 'Tu solicitud ha sido enviada con éxito.');
+      Alert.alert('Solicitud enviada', 'Tu solicitud ha sido enviada con éxito.');
       
       await fetchUsers();
     } catch (error) {
@@ -83,7 +84,7 @@ export default function FriendRequestScreen() {
     try {
       await acceptRequest(currentUserId, requestingUserId);
       
-      Alert.alert('✅ Solicitud aceptada', '¡Ahora son amigos!');
+      Alert.alert('Solicitud aceptada', '¡Ahora son amigos!');
       await fetchUsers();
     } catch (error) {
       logError('Error aceptando solicitud', error);
@@ -102,7 +103,7 @@ export default function FriendRequestScreen() {
     try {
       await rejectRequest(currentUserId, requestingUserId);
       
-      Alert.alert('✅ Solicitud rechazada');
+      Alert.alert('Solicitud rechazada');
       await fetchUsers();
     } catch (error) {
       logError('Error rechazando solicitud', error);

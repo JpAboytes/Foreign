@@ -1,6 +1,6 @@
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
-import { Alert } from 'react-native';
+import { Alert } from '../../utils/alerts';
 import TestRenderer, { act } from 'react-test-renderer';
 
 let mockLeave: { active: boolean; callback: (options: any) => void };

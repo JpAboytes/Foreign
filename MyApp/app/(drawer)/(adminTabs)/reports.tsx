@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import {
   SafeAreaView, View, Text, FlatList, TouchableOpacity,
-  StyleSheet, Alert, ActivityIndicator,
+  StyleSheet, ActivityIndicator,
 } from 'react-native';
+import { Alert } from '../../../utils/alerts';
 import { useUser } from '../../../context/UserContext';
 import type { AdminReport, ReportTarget } from '../../../services/moderationService';
 import { deletePlan, deletePlanMessage } from '../../../services/planService';

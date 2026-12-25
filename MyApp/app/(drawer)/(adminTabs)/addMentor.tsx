@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { 
-  SafeAreaView, Text, TextInput, TouchableOpacity, 
-  Alert, StyleSheet, FlatList, View, ActivityIndicator 
+  SafeAreaView, Text, TextInput, TouchableOpacity, StyleSheet, FlatList, View, ActivityIndicator 
 } from 'react-native';
+import { Alert } from '../../../utils/alerts';
 import { useRouter } from 'expo-router';
 import { ObjectionableContentError } from '../../../utils/contentFilter';
 import { matchesSearch } from '../../../utils/profileOptions';

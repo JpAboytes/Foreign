@@ -1,5 +1,6 @@
 import React from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Alert } from '../../utils/alerts';
 import { Ionicons } from '@expo/vector-icons';
 import { pickImageFromLibrary } from '../../services/imageService';
 import type { DraftPhoto } from '../../services/privatePhotoService';
