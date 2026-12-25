@@ -10,13 +10,14 @@ import Sheet from '../Sheet';
 const realOS = Platform.OS;
 let tree: TestRenderer.ReactTestRenderer;
 
-const Two = ({ open }: { open: 'primera' | 'segunda' | null }) => (
+type Open = 'primera' | 'segunda' | 'las dos' | null;
+const Two = ({ open }: { open: Open }) => (
   <>
-    <Sheet visible={open === 'primera'} title="Primera" onClose={() => {}}>{null}</Sheet>
-    <Sheet visible={open === 'segunda'} title="Segunda" onClose={() => {}}>{null}</Sheet>
+    <Sheet visible={open === 'primera' || open === 'las dos'} title="Primera" onClose={() => {}}>{null}</Sheet>
+    <Sheet visible={open === 'segunda' || open === 'las dos'} title="Segunda" onClose={() => {}}>{null}</Sheet>
   </>
 );
-const show = (open: 'primera' | 'segunda' | null) => act(() => tree.update(<Two open={open} />));
+const show = (open: Open) => act(() => tree.update(<Two open={open} />));
 const wait = (ms: number) => act(() => { jest.advanceTimersByTime(ms); });
 const visible = () => tree.root.findAllByType(Modal).map((modal) => modal.props.visible);
 
@@ -26,6 +27,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   act(() => tree.unmount());
+  jest.runAllTimers();
   jest.useRealTimers();
   Platform.OS = realOS;
 });
@@ -40,6 +42,30 @@ it('en iPhone la segunda hoja espera a que baje la primera', () => {
   wait(300);
   expect(visible()).toEqual([false, false]);
   wait(400);
+  expect(visible()).toEqual([false, true]);
+});
+
+it('en iPhone una hoja que se abre con otra arriba sale al cerrar esa', () => {
+  Platform.OS = 'ios';
+  show('primera');
+  show('las dos');
+  wait(1000);
+  expect(visible()).toEqual([true, false]);
+
+  show('segunda');
+  wait(1000);
+  expect(visible()).toEqual([false, true]);
+});
+
+it('en iPhone una hoja que se cierra antes de su turno no detiene a las demás', () => {
+  Platform.OS = 'ios';
+  show('primera');
+  show('las dos');
+  show('primera');
+  show(null);
+  wait(1000);
+  expect(visible()).toEqual([false, false]);
+  show('segunda');
   expect(visible()).toEqual([false, true]);
 });
 

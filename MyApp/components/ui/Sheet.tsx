@@ -15,22 +15,31 @@ type Props = {
 
 /** Lo que tarda iOS en bajar una hoja, con margen. */
 const CLOSING_MS = 600;
-let closingUntil = 0;
+/** La hoja que está arriba o bajando, y las que esperan. */
+let current: object | null = null;
+const waiting: (() => void)[] = [];
 
-/**
- * iOS ignora una hoja que se abre mientras otra todavía baja, y ya no vuelve a mostrarla: la segunda espera.
- */
+/** iOS ignora una hoja que se abre mientras otra está arriba o bajando, y ya no la muestra: espera su turno. */
 function useTurn(visible: boolean): boolean {
   const [ready, setReady] = useState(false);
   useEffect(() => {
-    if (!visible) return;
-    const wait = closingUntil - Date.now();
-    const timer = wait > 0 ? setTimeout(() => setReady(true), wait) : undefined;
-    if (!timer) setReady(true);
+    if (!visible || Platform.OS !== 'ios') return;
+    const turn = {};
+    const open = () => {
+      current = turn;
+      setReady(true);
+    };
+    if (current) waiting.push(open);
+    else open();
     return () => {
-      clearTimeout(timer);
-      closingUntil = Date.now() + CLOSING_MS;
       setReady(false);
+      const place = waiting.indexOf(open);
+      if (place >= 0) waiting.splice(place, 1);
+      if (current !== turn) return;
+      setTimeout(() => {
+        current = null;
+        waiting.shift()?.();
+      }, CLOSING_MS);
     };
   }, [visible]);
   return visible && (ready || Platform.OS !== 'ios');
