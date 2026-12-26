@@ -4,12 +4,27 @@ import TestRenderer, { act } from 'react-test-renderer';
 
 const mockFind: any = jest.fn();
 const mockSubscribe: any = jest.fn();
+const mockStop = jest.fn();
+let mockNewMessage: () => Promise<void>;
 jest.mock('../../services/chatService', () => ({
   MESSAGES_PAGE: 50,
-  findDirectSession: (...a: any[]) => mockFind(...a),
+  // Como liveQuery: busca al suscribirse y otra vez con cada mensaje nuevo.
+  subscribeToDirectSession: (userId: string, friendId: string, ok: any, onError: any) => {
+    let active = true;
+    const run = () =>
+      mockFind(userId, friendId).then(
+        (id: any) => active && ok(id),
+        (e: any) => active && onError(e)
+      );
+    mockNewMessage = run;
+    run();
+    return () => {
+      active = false;
+      mockStop();
+    };
+  },
   subscribeToChatMessages: (...a: any[]) => mockSubscribe(...a),
 }));
-jest.mock('../../services/monitoring', () => ({ logError: jest.fn() }));
 
 import { useDirectChat } from '../useDirectChat';
 
@@ -30,6 +45,7 @@ describe('useDirectChat', () => {
   beforeEach(() => {
     mockFind.mockReset();
     mockSubscribe.mockReset();
+    mockStop.mockReset();
   });
 
   it('pasa de loading a mensajes', async () => {
@@ -55,6 +71,37 @@ describe('useDirectChat', () => {
     expect(ref.current!.loading).toBe(false);
     expect(ref.current!.error).toBeNull();
     expect(ref.current!.messages).toEqual([]);
+  });
+
+  it('sin conversación previa, muestra el primer mensaje que manda la otra persona', async () => {
+    mockFind.mockResolvedValueOnce(null).mockResolvedValue('s1');
+    mockSubscribe.mockImplementation((_id: any, ok: any) => {
+      ok([{ id: 'm1', from: 'f1', text: 'hola', timestamp: 1 }]);
+      return jest.fn();
+    });
+    const { ref, done } = mount();
+    await done;
+    expect(ref.current!.messages).toEqual([]);
+    expect(mockStop).not.toHaveBeenCalled();
+
+    await act(async () => { await mockNewMessage(); });
+    expect(ref.current!.sessionId).toBe('s1');
+    expect(ref.current!.messages).toHaveLength(1);
+    // Ya con la conversación no hace falta seguir buscándola.
+    expect(mockStop).toHaveBeenCalled();
+  });
+
+  it('una búsqueda que falla tarde no afecta la conversación que creó la pantalla', async () => {
+    let fail!: (e: Error) => void;
+    mockFind.mockReturnValue(new Promise((_resolve, reject) => (fail = reject)));
+    mockSubscribe.mockReturnValue(jest.fn());
+    const { ref, done } = mount();
+    await done;
+    await act(async () => ref.current!.setSessionId('s9'));
+    expect(mockStop).toHaveBeenCalled();
+    await act(async () => fail(new Error('sin red')));
+    expect(ref.current!.sessionId).toBe('s9');
+    expect(ref.current!.error).toBeNull();
   });
 
   it('error al buscar la conversación en es-MX y reload se recupera', async () => {
