@@ -5,6 +5,7 @@ import TestRenderer, { act } from 'react-test-renderer';
 const mockDiscoverable: any = jest.fn();
 const mockUser: any = jest.fn();
 const mockSaveDiscoverable: any = jest.fn();
+const mockSaveNotifications: any = jest.fn();
 const mockDelete: any = jest.fn();
 const mockReplace = jest.fn();
 
@@ -22,7 +23,7 @@ jest.mock('../../services/monitoring', () => ({ logError: jest.fn() }));
 jest.mock('../../services/auth', () => ({ getCurrentUser: () => mockUser() }));
 jest.mock('../../services/settingsService', () => ({
   getNotificationsEnabled: async () => true,
-  setNotificationsEnabled: jest.fn(),
+  setNotificationsEnabled: (...args: any[]) => mockSaveNotifications(...args),
   getDiscoverable: () => mockDiscoverable(),
   setDiscoverable: (...args: any[]) => mockSaveDiscoverable(...args),
   getAccountAccessInfo: async () => ({ hasPassword: true }),
@@ -42,6 +43,7 @@ beforeEach(() => {
   mockUser.mockReset().mockResolvedValue({ id: 'u1' });
   mockDiscoverable.mockReset().mockResolvedValue(false);
   mockSaveDiscoverable.mockReset().mockResolvedValue(undefined);
+  mockSaveNotifications.mockReset().mockResolvedValue(undefined);
   mockDelete.mockReset().mockResolvedValue(undefined);
 });
 
@@ -69,6 +71,16 @@ describe('Configuración', () => {
     expect(mockSaveDiscoverable).toHaveBeenCalledWith('u1', true);
     expect(all('settings-discoverable')[0].props.value).toBe(false);
     expect(alert).toHaveBeenCalled();
+  });
+
+  it('regresa «Notificaciones» a su lugar y avisa si no se guardó', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    mockSaveNotifications.mockRejectedValue(new Error('sin red'));
+    await mount();
+    await act(async () => { all('settings-notifications')[0].props.onChange(false); });
+    expect(mockSaveNotifications).toHaveBeenCalledWith('u1', false);
+    expect(all('settings-notifications')[0].props.value).toBe(true);
+    expect(alert).toHaveBeenCalledWith('Error', 'No pudimos guardar el cambio. Intenta de nuevo.');
   });
 
   it('pide la contraseña antes de borrar la cuenta', async () => {

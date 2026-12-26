@@ -1,9 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useCallback, useState, useEffect } from 'react';
 import { 
   SafeAreaView, Text, TextInput, TouchableOpacity, StyleSheet, FlatList, View, ActivityIndicator 
 } from 'react-native';
 import { Alert } from '../../../utils/alerts';
 import { useRouter } from 'expo-router';
+import ErrorState from '../../../components/common/ErrorState';
 import { ObjectionableContentError } from '../../../utils/contentFilter';
 import { matchesSearch } from '../../../utils/profileOptions';
 import { addMentor, listMentorCandidates } from '../../../services/adminService';
@@ -21,38 +22,32 @@ interface User {
 export default function AddMentor() {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [users, setUsers] = useState<User[]>([]);
-  const [filteredUsers, setFilteredUsers] = useState<User[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [areasInput, setAreasInput] = useState('');
   const [saving, setSaving] = useState(false);
 
-  // Cargar usuarios
-  useEffect(() => {
-    const fetchUsers = async () => {
-      try {
-        setLoading(true);
-        // Usuarios que todavía no son mentores
-        const usersList: User[] = await listMentorCandidates();
-        
-        setUsers(usersList);
-        setFilteredUsers(usersList);
-      } catch (error) {
-        logError('Error al cargar usuarios', error);
-        Alert.alert('Error', 'No se pudieron cargar los usuarios');
-      } finally {
-        setLoading(false);
-      }
-    };
-    
-    fetchUsers();
+  // Usuarios que todavía no son mentores
+  const loadUsers = useCallback(async () => {
+    setLoading(true);
+    setLoadFailed(false);
+    try {
+      setUsers(await listMentorCandidates());
+    } catch (error) {
+      logError('Error al cargar usuarios', error);
+      setLoadFailed(true);
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
-  // Filtrar usuarios cuando cambia la búsqueda
   useEffect(() => {
-    setFilteredUsers(users.filter(user => matchesSearch(`${user.name ?? ''} ${user.email ?? ''}`, searchQuery)));
-  }, [searchQuery, users]);
+    loadUsers();
+  }, [loadUsers]);
+
+  const filteredUsers = users.filter(user => matchesSearch(`${user.name ?? ''} ${user.email ?? ''}`, searchQuery));
 
   const handleUserSelect = (user: User) => {
     setSelectedUser(user);
@@ -174,6 +169,8 @@ export default function AddMentor() {
           
           {loading ? (
             <ActivityIndicator size="large" color="#b388ff" style={styles.loader} />
+          ) : loadFailed ? (
+            <ErrorState message="No pudimos cargar los usuarios." onRetry={loadUsers} />
           ) : (
             <FlatList
               data={filteredUsers}

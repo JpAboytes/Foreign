@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, jest, beforeEach } from '@jest/globals';
-import { TextInput } from 'react-native';
+import { Text, TextInput } from 'react-native';
 import { Alert } from '../../utils/alerts';
 import TestRenderer, { act } from 'react-test-renderer';
 
@@ -12,6 +12,7 @@ const path = require('path');
 const mockPush: any = jest.fn();
 const mockCounts: any = jest.fn();
 const mockAddMentor: any = jest.fn();
+const mockCandidates: any = jest.fn();
 jest.mock('expo-router', () => {
   const router = { push: (...a: any[]) => mockPush(...a), replace: jest.fn() };
   return {
@@ -26,16 +27,14 @@ jest.mock('@expo/vector-icons', () => {
 jest.mock('../../services/monitoring', () => ({ logError: jest.fn() }));
 jest.mock('../../services/adminService', () => ({
   getAdminCounts: () => mockCounts(),
-  listMentorCandidates: async () => [
-    { id: 'u1', name: 'Ana', email: 'ana@x.mx' },
-    { id: 'u2', name: 'José', email: 'jp@x.mx' },
-  ],
+  listMentorCandidates: () => mockCandidates(),
   addMentor: (...a: any[]) => mockAddMentor(...a),
 }));
 
 import AdminPanel from '../../app/(drawer)/(adminTabs)/index';
 import AddMentor from '../../app/(drawer)/(adminTabs)/addMentor';
 import AdminItemCard from '../admin/AdminItemCard';
+import ErrorState from '../common/ErrorState';
 
 const render = async (element: React.ReactElement) => {
   let tree!: TestRenderer.ReactTestRenderer;
@@ -49,6 +48,10 @@ const byId = (root: TestRenderer.ReactTestInstance, testID: string) => root.find
 beforeEach(() => {
   mockPush.mockReset();
   mockAddMentor.mockReset();
+  mockCandidates.mockReset().mockResolvedValue([
+    { id: 'u1', name: 'Ana', email: 'ana@x.mx' },
+    { id: 'u2', name: 'José', email: 'jp@x.mx' },
+  ]);
   mockCounts.mockReset().mockResolvedValue({ students: 3, mentors: 0, posts: null, locations: 1, forums: 2, universities: 3 });
 });
 
@@ -96,6 +99,15 @@ describe('agregar mentor', () => {
     act(() => root.findAllByType(TextInput)[0]!.props.onChangeText('jose '));
     expect(root.findAll((n) => n.props.children === 'jp@x.mx').length).toBeGreaterThan(0);
     expect(root.findAll((n) => n.props.children === 'ana@x.mx')).toHaveLength(0);
+  });
+
+  it('si no carga, ofrece reintentar en lugar de decir que no hay usuarios', async () => {
+    mockCandidates.mockRejectedValueOnce(new Error('sin red'));
+    const root = await render(<AddMentor />);
+    expect(JSON.stringify(root.findAllByType(Text).map((n) => n.props.children))).not.toContain('No se encontraron usuarios');
+    await act(async () => { root.findByType(ErrorState).props.onRetry(); });
+    expect(root.findAllByType(ErrorState)).toHaveLength(0);
+    expect(root.findAll((n) => n.props.children === 'ana@x.mx').length).toBeGreaterThan(0);
   });
 
   it('no manda la alta dos veces mientras guarda', async () => {
