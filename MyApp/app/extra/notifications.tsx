@@ -1,7 +1,12 @@
 import React, { useState } from 'react';
 import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { isPlanNotification, planNotificationPath, isRaiteTripNotification } from '../../utils/notificationText';
+import {
+  isPlanNotification,
+  isRaiteTripNotification,
+  planNotificationPath,
+  universityNotificationPath,
+} from '../../utils/notificationText';
 import * as Haptics from 'expo-haptics';
 import { useNotifications } from '../../context/NotificationContext';
 import MaxWidthContainer from '../../components/MaxWidthContainer';
@@ -81,6 +86,11 @@ export default function NotificationsScreen() {
       router.push({ pathname: '/extra/raiteDetail', params: { raiteId: item.contentId } });
     } else if (isPlanNotification(item.type)) {
       router.push({ pathname: planNotificationPath(item.type), params: { planId: item.contentId } });
+    } else if (item.type === 'university_approved') {
+      // Las pestañas ya están abiertas debajo.
+      router.dismissTo('/(drawer)/(tabs)/profile');
+    } else if (universityNotificationPath(item.type)) {
+      router.push(universityNotificationPath(item.type)!);
     } else if (item.type === 'raite_request') {
       // Regresar al mapa que ya está abierto y mostrar la solicitud de raite
       router.dismissTo({

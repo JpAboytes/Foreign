@@ -11,6 +11,9 @@ const mockPlaces: any = jest.fn();
 const mockStatus: any = jest.fn();
 const mockUpdate: any = jest.fn();
 const mockRemove: any = jest.fn();
+const mockBadge: any = jest.fn();
+const mockVerification: any = jest.fn();
+const mockRequest: any = jest.fn();
 const mockUser: any = { user: { id: 'yo' }, refreshProfile: jest.fn(async () => undefined) };
 
 jest.mock('react-native-reanimated', () => ({ useReducedMotion: () => true }));
@@ -43,6 +46,12 @@ jest.mock('../../services/profileService', () => ({
   removeFriend: (...a: any[]) => mockRemove(...a),
 }));
 
+jest.mock('../../services/universityService', () => ({
+  getUniversityBadge: (...a: any[]) => mockBadge(...a),
+  getMyVerification: () => mockVerification(),
+  getMyUniversityRequest: () => mockRequest(),
+}));
+
 import ProfileView from '../profile/ProfileView';
 
 const render = async (userId?: string) => {
@@ -63,6 +72,9 @@ describe('perfil', () => {
     mockProfile.mockResolvedValue({ uid: 'x', name: 'Diego R.', originState: 'Sonora', campusId: 'c1', interests: ['música', 'café'] });
     mockPosts.mockResolvedValue([{ id: 'p1', image: 'https://x/1.jpg', createdAt: '2026-12-20T12:00:00' }]);
     mockPlaces.mockResolvedValue([{ id: 'l1', title: 'Café Alba', type: ['restaurant'] }]);
+    mockBadge.mockResolvedValue(null);
+    mockVerification.mockResolvedValue({ status: 'verified', university: 'CETYS' });
+    mockRequest.mockResolvedValue(null);
     mockStatus.mockResolvedValue({ isFriend: true, isPending: false, isRequested: false });
   });
 
@@ -94,5 +106,42 @@ describe('perfil', () => {
     const buttons: any = alert.mock.calls[0][2];
     await act(async () => buttons[1].onPress());
     expect(mockRemove).toHaveBeenCalledWith('yo', 'x');
+  });
+
+  const pressId = (tree: TestRenderer.ReactTestRenderer, id: string) =>
+    act(() => tree.root.findAllByProps({ testID: id })[0].props.onPress());
+  const shows = (tree: TestRenderer.ReactTestRenderer, id: string) => tree.root.findAllByProps({ testID: id }).length > 0;
+
+  it('la insignia ajena explica qué comprueba y no enseña el estado', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    mockBadge.mockResolvedValue('CETYS');
+    const tree = await render('x');
+    expect(labels(tree)).toContain('Correo verificado, CETYS. Qué significa');
+    expect(shows(tree, 'profile-university-status')).toBe(false);
+    expect(mockVerification).not.toHaveBeenCalled();
+    pressId(tree, 'profile-badge');
+    expect(alert.mock.calls.at(-1)?.[1]).toContain('Diego confirmó un correo de CETYS');
+  });
+
+  it('en revisión muestra la píldora, sin fila, y abre la solicitud', async () => {
+    mockVerification.mockResolvedValue({ status: 'none' });
+    mockRequest.mockResolvedValue({ status: 'in_review' });
+    const tree = await render();
+    expect(shows(tree, 'profile-badge')).toBe(false);
+    expect(shows(tree, 'profile-university-status')).toBe(false);
+    pressId(tree, 'profile-in-review');
+    expect(mockPush).toHaveBeenCalledWith('/extra/universityRequest');
+  });
+
+  it('vencida quita la insignia y lleva a renovar; si falla la consulta no muestra nada', async () => {
+    mockVerification.mockResolvedValue({ status: 'expired', university: 'CETYS' });
+    let tree = await render();
+    expect(shows(tree, 'profile-badge')).toBe(false);
+    pressId(tree, 'profile-university-status');
+    expect(mockPush).toHaveBeenCalledWith('/extra/verifyUniversity');
+    mockVerification.mockRejectedValue(new Error('red'));
+    tree = await render();
+    expect(text(tree)).toContain('Diego R.');
+    expect(shows(tree, 'profile-university-status')).toBe(false);
   });
 });

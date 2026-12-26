@@ -1,4 +1,5 @@
-import { ORIGIN_STATES, FOREIGN_ORIGIN, normalizeText } from './profileOptions';
+import { ORIGIN_STATES, FOREIGN_ORIGIN } from './profileOptions';
+import { universityKey } from './universities';
 
 export interface UniversityRequest {
   id: string;
@@ -46,9 +47,6 @@ export interface CampusChoice {
 }
 
 export const CAMPUS_STATES = ORIGIN_STATES.filter((state) => state !== FOREIGN_ORIGIN);
-
-/** Igual que private.university_key (migración 20261225000044): «U.P.» y «up» son iguales. */
-export const universityKey = (text: string): string => normalizeText(text).replace(/[^a-z0-9]/g, '');
 
 /** Agrupa por clave, de la más repetida a la menos; los empates quedan en el orden en que llegaron. */
 const groupBy = <T>(items: T[], keyOf: (item: T) => string): T[][] => {

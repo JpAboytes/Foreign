@@ -1,6 +1,6 @@
 import { describe, it, expect } from '@jest/globals';
 import {
-  cleanDomain, countWithoutCampus, groupRequests, mergeCampusChoices, parseCoordinates, universityKey, waitingTime,
+  cleanDomain, countWithoutCampus, groupRequests, mergeCampusChoices, parseCoordinates, waitingTime,
   type UniversityRequest,
 } from '../universityRequests';
 
@@ -59,10 +59,6 @@ describe('groupRequests', () => {
       ['nueva.mx', '2026-12-25T10:00:00Z'],
     ]);
   });
-});
-
-it('universityKey ignora mayúsculas, acentos, espacios y signos', () => {
-  expect(universityKey('U.P. Colimá')).toBe(universityKey('up colima'));
 });
 
 describe('waitingTime', () => {

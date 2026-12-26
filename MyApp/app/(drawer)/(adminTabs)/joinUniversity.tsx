@@ -16,9 +16,10 @@ import type { AdminUniversity } from '../../../services/adminUniversityService';
 import { spacing } from '../../../theme';
 import { Alert } from '../../../utils/alerts';
 import {
-  CAMPUS_STATES, countWithoutCampus, mergeCampusChoices, outcomeText, parseCoordinates, people, universityKey,
+  CAMPUS_STATES, countWithoutCampus, mergeCampusChoices, outcomeText, parseCoordinates, people,
   withoutCampusWarning, type CampusChoice, type RequestedCampus, type RequestGroup,
 } from '../../../utils/universityRequests';
+import { universityKey } from '../../../utils/universities';
 
 const NEW_CAMPUS = 'new';
 const STATE_OPTIONS = CAMPUS_STATES.map((state) => ({ key: state, title: state }));

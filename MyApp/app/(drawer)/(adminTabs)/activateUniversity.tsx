@@ -16,8 +16,9 @@ import { colors, spacing } from '../../../theme';
 import { Alert } from '../../../utils/alerts';
 import { formatOrigin } from '../../../utils/profileOptions';
 import {
-  countWithoutCampus, outcomeText, parseCoordinates, people, universityKey, withoutCampusWarning, type RequestedCampus,
+  countWithoutCampus, outcomeText, parseCoordinates, people, withoutCampusWarning, type RequestedCampus,
 } from '../../../utils/universityRequests';
+import { universityKey } from '../../../utils/universities';
 
 type Errors = { name?: string; shortName?: string; domain?: string; campuses?: string; locations?: Record<string, string> };
 

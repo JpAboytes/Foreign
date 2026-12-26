@@ -40,6 +40,8 @@ export default function ExtraLayout() {
       <Stack.Screen name="raiteDetail" options={{ title: 'Raite', headerShown: false }} />
       <Stack.Screen name="publishRaite" options={{ title: 'Publicar raite' }} />
       <Stack.Screen name="verifyUniversity" options={{ title: 'Verifica tu correo' }} />
+      <Stack.Screen name="requestUniversity" options={{ title: 'Solicitar universidad' }} />
+      <Stack.Screen name="universityRequest" options={{ title: 'Tu solicitud' }} />
       <Stack.Screen name="planes" options={{ title: 'Planes' }} />
       <Stack.Screen name="planDetail" options={{ title: 'Plan', headerShown: false }} />
       <Stack.Screen name="planChat" options={{ title: 'Chat del plan', headerShown: false }} />

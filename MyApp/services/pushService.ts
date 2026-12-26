@@ -6,7 +6,12 @@ import { Platform } from 'react-native';
 import { supabase } from './supabase/client';
 
 import { logError, logWarning } from './monitoring';
-import { isPlanNotification, planNotificationPath, isRaiteTripNotification } from '../utils/notificationText';
+import {
+  isPlanNotification,
+  isRaiteTripNotification,
+  planNotificationPath,
+  universityNotificationPath,
+} from '../utils/notificationText';
 // Datos que envía la cola de push (ver trigger enqueue_push_for_notification).
 export interface PushData {
   notification_id?: string;
@@ -171,6 +176,8 @@ export const getRouteForPushData = (data: PushData | null | undefined): PushRout
   if (isPlanNotification(type)) {
     return contentId ? { pathname: planNotificationPath(type), params: { planId: contentId } } : null;
   }
+  const universityPath = universityNotificationPath(type);
+  if (universityPath) return { pathname: universityPath };
   if (type === 'raite_request') {
     return {
       pathname: '/(drawer)/(tabs)/map',
