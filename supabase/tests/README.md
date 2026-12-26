@@ -73,6 +73,9 @@ y editar, quién ve cada plan, su lista y su chat, cupo, expulsión, bloqueos en
 recordatorio, cierre del chat a las 24 horas, reportes y borrado de cuenta. pgTAP corre en una sola sesión, así que no cubre
 dos confirmaciones al mismo tiempo.
 
+`supabase/tests/database/purga_avisos.test.sql` prueba `20261226000045_purga_avisos_enviados.sql`: que se borren los push y el
+historial de pg_cron de más de 7 días, que lo reciente y el aviso dentro de la app se queden, y que ningún cliente pueda correrla.
+
 `supabase/tests/database/foro.test.sql` prueba `20261223000034_foro_categorias_busqueda.sql`: quién lee `forum_categories`,
 publicar con y sin categoría, qué encuentra `search_forum` (acentos, variantes, palabra incompleta, respuestas, bloqueos), el
 orden de los resultados y que las páginas lleguen al final sin repetir.
