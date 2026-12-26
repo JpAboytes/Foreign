@@ -23,6 +23,7 @@ export interface AuthActions {
     acceptedTerms: boolean
   ) => Promise<void>;
   loginWithGoogle: (idToken: string, nonce?: string) => Promise<void>;
+  loginWithGoogleNative: () => Promise<void>;
   loginWithApple: () => Promise<void>;
   acceptTerms: () => Promise<void>;
   logout: () => Promise<void>;
@@ -197,6 +198,17 @@ export function useAuth(): [AuthState, AuthActions] {
       try {
         setState(prev => ({ ...prev, isLoading: true }));
         await AuthService.signInWithGoogle(idToken, nonce);
+      } catch (error: any) {
+        Alert.alert('Error en Login con Google', error.message);
+        setState(prev => ({ ...prev, isLoading: false }));
+      }
+    },
+
+    loginWithGoogleNative: async () => {
+      try {
+        setState(prev => ({ ...prev, isLoading: true }));
+        const user = await AuthService.signInWithGoogleNative();
+        if (!user) setState(prev => ({ ...prev, isLoading: false }));
       } catch (error: any) {
         Alert.alert('Error en Login con Google', error.message);
         setState(prev => ({ ...prev, isLoading: false }));

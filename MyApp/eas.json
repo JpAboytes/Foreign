@@ -9,16 +9,31 @@
       "distribution": "internal",
       "environment": "development",
       "channel": "development",
+      "env": { "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "374379772064-e3o9cbpq3nj6ehk8446kab5bliuhqsmu.apps.googleusercontent.com" },
       "ios": { "simulator": true }
     },
     "preview": {
       "distribution": "internal",
       "environment": "preview",
-      "channel": "preview"
+      "channel": "preview",
+      "env": { "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "374379772064-e3o9cbpq3nj6ehk8446kab5bliuhqsmu.apps.googleusercontent.com" }
+    },
+    "prueba": {
+      "distribution": "internal",
+      "environment": "development",
+      "env": {
+        "EXPO_PUBLIC_SUPABASE_URL": "https://zoidnphuqxuvocoelrfj.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY": "sb_publishable_a8U0UY8TqbgHtQsSo1Cqvw_jIyyphzc",
+        "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "374379772064-e3o9cbpq3nj6ehk8446kab5bliuhqsmu.apps.googleusercontent.com",
+        "EXPO_PUBLIC_ANALYTICS_ENABLED": "false",
+        "EXPO_PUBLIC_PLANES_ENABLED": "true",
+        "EXPO_PUBLIC_RAITES_ENABLED": "true"
+      }
     },
     "production": {
       "environment": "production",
       "channel": "production",
+      "env": { "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "374379772064-e3o9cbpq3nj6ehk8446kab5bliuhqsmu.apps.googleusercontent.com" },
       "autoIncrement": true
     }
   },
