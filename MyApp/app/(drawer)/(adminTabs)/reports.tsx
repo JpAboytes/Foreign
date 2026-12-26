@@ -5,7 +5,9 @@ import {
 } from 'react-native';
 import { Alert } from '../../../utils/alerts';
 import { useUser } from '../../../context/UserContext';
-import type { AdminReport, ReportTarget } from '../../../services/moderationService';
+import { deleteAdminItem } from '../../../services/adminService';
+import { deleteComment } from '../../../services/commentService';
+import { deleteForumAnswer, type AdminReport, type ReportTarget } from '../../../services/moderationService';
 import { deletePlan, deletePlanMessage } from '../../../services/planService';
 import { deleteRaite } from '../../../services/raiteTripService';
 import { useReportsQueue } from '../../../hooks/useReportsQueue';
@@ -31,22 +33,63 @@ const TARGET_LABELS: Record<ReportTarget, string> = {
 
 /** Contenido que se borra desde aquí. Los anuncios de vivienda tienen sus propias acciones. */
 const DELETABLE: Partial<
-  Record<ReportTarget, { what: string; gone: string; consequence: string; remove: (id: string) => Promise<void> }>
+  Record<
+    ReportTarget,
+    { what: string; article: 'este' | 'esta'; gone: string; consequence: string; remove: (id: string) => Promise<void> }
+  >
 > = {
+  post: {
+    what: 'publicación',
+    article: 'esta',
+    gone: 'No pudimos mostrarla. Puede que ya no exista.',
+    consequence: 'Se borra con su foto y sus comentarios. No se puede deshacer.',
+    remove: (id) => deleteAdminItem('posts', id),
+  },
+  comment: {
+    what: 'comentario',
+    article: 'este',
+    gone: 'No pudimos mostrarlo. Puede que ya no exista.',
+    consequence: 'Desaparece de la publicación. No se puede deshacer.',
+    remove: (id) => deleteComment('', id),
+  },
+  forum_question: {
+    what: 'pregunta',
+    article: 'esta',
+    gone: 'No pudimos mostrarla. Puede que ya no exista.',
+    consequence: 'Se borra con todas sus respuestas. No se puede deshacer.',
+    remove: (id) => deleteAdminItem('forums', id),
+  },
+  forum_answer: {
+    what: 'respuesta',
+    article: 'esta',
+    gone: 'No pudimos mostrarla. Puede que ya no exista.',
+    consequence: 'Se borra con sus comentarios. No se puede deshacer.',
+    remove: deleteForumAnswer,
+  },
+  map_location: {
+    what: 'lugar',
+    article: 'este',
+    gone: 'No pudimos mostrarlo. Puede que ya no exista.',
+    consequence: 'Desaparece del mapa con sus fotos y calificaciones. No se puede deshacer.',
+    remove: (id) => deleteAdminItem('locations', id),
+  },
   raite: {
     what: 'raite',
+    article: 'este',
     gone: 'Raite no disponible',
     consequence: 'Avisaremos a los pasajeros aceptados. No se puede deshacer.',
     remove: deleteRaite,
   },
   plan: {
     what: 'plan',
+    article: 'este',
     gone: 'Plan no disponible',
     consequence: 'Se borra con su chat. Si no ha pasado, avisaremos a quienes van. No se puede deshacer.',
     remove: deletePlan,
   },
   plan_message: {
     what: 'mensaje',
+    article: 'este',
     gone: 'Mensaje no disponible',
     consequence: 'Desaparece del chat del plan. No se puede deshacer.',
     remove: deletePlanMessage,
@@ -74,7 +117,7 @@ export default function ReportesModeracion() {
   const onDelete = (report: AdminReport) => {
     const target = DELETABLE[report.targetType];
     if (!target) return;
-    Alert.alert(`¿Borrar este ${target.what}?`, target.consequence, [
+    Alert.alert(`¿Borrar ${target.article} ${target.what}?`, target.consequence, [
       { text: 'Cancelar', style: 'cancel' },
       {
         text: `Borrar ${target.what}`,
@@ -85,8 +128,8 @@ export default function ReportesModeracion() {
             await target.remove(report.targetId);
             await onResolve(report, 'reviewed');
           } catch (e) {
-            logError(`Error al borrar el ${target.what} reportado`, e);
-            Alert.alert('Error', `No se pudo borrar el ${target.what}. Inténtalo de nuevo.`);
+            logError(`Error al borrar contenido reportado: ${report.targetType}`, e);
+            Alert.alert('Error', `No se pudo borrar ${target.article} ${target.what}. Inténtalo de nuevo.`);
           } finally {
             setBusyId(null);
           }
@@ -104,13 +147,9 @@ export default function ReportesModeracion() {
         {item.targetSummary
           ? <Text style={styles.summary}>“{item.targetSummary}”</Text>
           : <Text style={styles.muted}>{deletable?.gone ?? `ID: ${item.targetId}`}</Text>}
-        {item.targetPhoto && (
-          <Photo
-            source={{ uri: item.targetPhoto.url, cacheKey: item.targetPhoto.path }}
-            alt="Foto del plan reportado"
-            style={styles.photo}
-          />
-        )}
+        {item.targetPhotos?.map(({ path, url }) => (
+          <Photo key={path} source={{ uri: url, cacheKey: path }} alt="Foto reportada" style={styles.photo} />
+        ))}
         <Text style={styles.reason}>Motivo: {item.reason}</Text>
         <Text style={styles.muted}>
           Reportado por {item.reporterName || 'usuario'} · {new Date(item.createdAt).toLocaleString('es-MX')}

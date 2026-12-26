@@ -21,6 +21,9 @@ Storage, solo las políticas que esta aplica.
 (`20261208000026_notify_admins_on_report.sql`): cada admin recibe una notificación `report_created` (y su push en
 `push_queue`), los usuarios normales no, el admin que reporta no se avisa a sí mismo y el texto no incluye el motivo.
 
+`supabase/tests/database/borrar_reportado.test.sql` prueba que un admin pueda borrar comentarios, preguntas y respuestas ajenas
+desde «Reportes», y que nadie más pueda.
+
 `supabase/tests/database/amistad_cruzada.test.sql` prueba `20261224000039_una_solicitud_por_pareja.sql`: que dos personas no
 puedan tener dos solicitudes cruzadas, ni otra solicitud si ya son amigas, y que se puedan volver a agregar después.
 
