@@ -17,6 +17,7 @@ const mockFrom = jest.fn<(...a: any[]) => any>();
 const mockUnregister = jest.fn<(...a: any[]) => Promise<any>>();
 const mockAppleAvailable = jest.fn<(...a: any[]) => Promise<boolean>>();
 const mockAppleSignIn = jest.fn<(...a: any[]) => Promise<any>>();
+const mockGoogleSignIn = jest.fn<(...a: any[]) => Promise<any>>();
 let mockOS = 'ios';
 
 jest.mock('react-native', () => ({ Platform: { get OS() { return mockOS; } } }));
@@ -24,6 +25,10 @@ jest.mock('expo-apple-authentication', () => ({
   isAvailableAsync: (...a: any[]) => mockAppleAvailable(...a),
   signInAsync: (...a: any[]) => mockAppleSignIn(...a),
   AppleAuthenticationScope: { FULL_NAME: 0, EMAIL: 1 },
+}));
+jest.mock('../../modules/google-sign-in/src/GoogleSignInModule', () => ({
+  __esModule: true,
+  default: { signInAsync: (...a: any[]) => mockGoogleSignIn(...a) },
 }));
 jest.mock('expo-crypto', () => ({
   randomUUID: () => 'raw-nonce',
@@ -56,6 +61,9 @@ import {
   loginWithEmail,
   registerWithEmail,
   signInWithGoogle,
+  signInWithGoogleNative,
+  isNativeGoogleSignInAvailable,
+  GOOGLE_CONFIG,
   signInWithApple,
   isAppleSignInAvailable,
   logout,
@@ -150,6 +158,45 @@ describe('signInWithGoogle', () => {
   it('lanza el error de Supabase', async () => {
     mockSignInWithIdToken.mockResolvedValue({ data: {}, error: { message: 'bad token' } });
     await expect(signInWithGoogle('tok')).rejects.toThrow('bad token');
+  });
+});
+
+describe('signInWithGoogleNative', () => {
+  beforeEach(() => {
+    mockOS = 'android';
+    GOOGLE_CONFIG.webClientId = 'web-id';
+  });
+
+  it('manda a Google el client ID web y el nonce hasheado, y a Supabase el original', async () => {
+    mockGoogleSignIn.mockResolvedValue('idt');
+    mockSignInWithIdToken.mockResolvedValue({ data: { user }, error: null });
+    await expect(signInWithGoogleNative()).resolves.toBe(user);
+    expect(mockGoogleSignIn).toHaveBeenCalledWith('web-id', 'hash(raw-nonce)');
+    expect(mockSignInWithIdToken).toHaveBeenCalledWith({ provider: 'google', token: 'idt', nonce: 'raw-nonce' });
+  });
+
+  it('devuelve null si el usuario cancela', async () => {
+    mockGoogleSignIn.mockRejectedValue({ code: 'ERR_GOOGLE_CANCELED' });
+    await expect(signInWithGoogleNative()).resolves.toBeNull();
+    expect(mockSignInWithIdToken).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['ERR_GOOGLE_NO_ACCOUNT', 'No encontramos una cuenta de Google'],
+    ['ERR_GOOGLE_CONFIG', 'no está disponible en esta versión'],
+    ['ERR_GOOGLE_FAILED', 'No pudimos entrar con Google'],
+  ])('explica en español la falla %s', async (code, message) => {
+    mockGoogleSignIn.mockRejectedValue({ code, message: 'raw' });
+    await expect(signInWithGoogleNative()).rejects.toThrow(message);
+  });
+
+  it('solo se ofrece en Android y con client ID web', () => {
+    expect(isNativeGoogleSignInAvailable()).toBe(true);
+    GOOGLE_CONFIG.webClientId = '';
+    expect(isNativeGoogleSignInAvailable()).toBe(false);
+    GOOGLE_CONFIG.webClientId = 'web-id';
+    mockOS = 'ios';
+    expect(isNativeGoogleSignInAvailable()).toBe(false);
   });
 });
 
