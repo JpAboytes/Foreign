@@ -91,15 +91,17 @@ describe('useDirectChat', () => {
     expect(mockStop).toHaveBeenCalled();
   });
 
-  it('una búsqueda vacía que llega tarde no quita la conversación que creó la pantalla', async () => {
-    let finish!: (id: string | null) => void;
-    mockFind.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+  it('una búsqueda que falla tarde no afecta la conversación que creó la pantalla', async () => {
+    let fail!: (e: Error) => void;
+    mockFind.mockReturnValue(new Promise((_resolve, reject) => (fail = reject)));
     mockSubscribe.mockReturnValue(jest.fn());
     const { ref, done } = mount();
     await done;
     await act(async () => ref.current!.setSessionId('s9'));
-    await act(async () => finish(null));
+    expect(mockStop).toHaveBeenCalled();
+    await act(async () => fail(new Error('sin red')));
     expect(ref.current!.sessionId).toBe('s9');
+    expect(ref.current!.error).toBeNull();
   });
 
   it('error al buscar la conversación en es-MX y reload se recupera', async () => {

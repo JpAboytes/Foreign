@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import {
   MESSAGES_PAGE,
   subscribeToChatMessages,
@@ -14,7 +14,8 @@ import {
  * `reload` vuelve a buscar la conversación y a suscribirse; `loadOlder` trae los mensajes anteriores.
  */
 export function useDirectChat(userId?: string | null, friendId?: string, authLoading = false) {
-  const [sessionId, setSessionId] = useState<string | null>(null);
+  const [sessionId, setFoundSession] = useState<string | null>(null);
+  const stopSearch = useRef<() => void>(undefined);
   const [messages, setMessages] = useState<RealtimeChatMessage[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -22,7 +23,13 @@ export function useDirectChat(userId?: string | null, friendId?: string, authLoa
   const [limit, setLimit] = useState(MESSAGES_PAGE);
 
   // La conversación es de estas dos personas: si cambia alguna, la anterior ya no sirve.
-  useEffect(() => setSessionId(null), [userId, friendId]);
+  useEffect(() => setFoundSession(null), [userId, friendId]);
+
+  // Con la conversación ya en pantalla se deja de buscar: una respuesta tardía no debe cambiarla ni mostrar error.
+  const setSessionId = useCallback((id: string) => {
+    stopSearch.current?.();
+    setFoundSession(id);
+  }, []);
 
   // 1) Buscar la sesión con el amigo (se crea con el primer mensaje, de quien sea). Mientras no exista se sigue
   // escuchando: si no, lo que mandara la otra persona no salía hasta volver a abrir el chat.
@@ -36,11 +43,9 @@ export function useDirectChat(userId?: string | null, friendId?: string, authLoa
       friendId,
       (id) => {
         if (id) {
-          stop();
           setSessionId(id);
           return;
         }
-        // No borra la sesión que la pantalla pudo crear mientras llegaba esta respuesta.
         setError(null);
         setLoading(false);
       },
@@ -49,8 +54,9 @@ export function useDirectChat(userId?: string | null, friendId?: string, authLoa
         setLoading(false);
       }
     );
+    stopSearch.current = stop;
     return stop;
-  }, [userId, friendId, authLoading, attempt]);
+  }, [userId, friendId, authLoading, attempt, setSessionId]);
 
   // 2) Mensajes en tiempo real (el servicio cierra el canal en el cleanup)
   useEffect(() => {
