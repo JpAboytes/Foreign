@@ -17,6 +17,17 @@ export const isPlanNotification = (type: string): boolean => type.startsWith('pl
 export const isPlanSystemNotification = (type: string): boolean =>
   isPlanNotification(type) && type !== 'plan_created' && type !== 'plan_joined';
 
+// Avisos de universidades: todos son del sistema. contentId es la solicitud, salvo en el de vencimiento.
+export const isUniversityNotification = (type: string): boolean => type.startsWith('university_');
+
+/** A dónde lleva un aviso de universidades; null si no abre nada. */
+export const universityNotificationPath = (type: string) => {
+  if (type === 'university_approved') return '/(drawer)/(tabs)/profile' as const;
+  if (type === 'university_rejected') return '/extra/universityRequest' as const;
+  if (type === 'university_expiring') return '/extra/verifyUniversity' as const;
+  return null;
+};
+
 type NotificationText = {
   type: string;
   senders?: { name: string }[];
@@ -55,6 +66,9 @@ export const notificationText = (item: NotificationText): { name?: string; actio
     if (others > 0) return { name, action: `y ${others} más se sumaron a tu plan` };
     return { action: item.contentText || 'Hay novedades en un plan' };
   }
+  if (item.type === 'university_request') return { action: 'Nueva universidad por revisar' };
+  if (item.type === 'university_rejected') return { action: 'No pudimos agregar tu universidad. Toca para ver el motivo.' };
+  if (isUniversityNotification(item.type)) return { action: item.contentText || 'Hay novedades sobre tu universidad' };
   if (item.type === 'message') {
     const unread = item.unreadCount ?? 1;
     return { name, action: `te ha enviado ${unread > 1 ? `${unread} mensajes` : 'un mensaje'}` };

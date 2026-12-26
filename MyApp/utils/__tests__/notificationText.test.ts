@@ -1,5 +1,5 @@
 import { describe, it, expect } from '@jest/globals';
-import { notificationText } from '../notificationText';
+import { notificationText, universityNotificationPath } from '../notificationText';
 
 describe('notificationText', () => {
   it('nombra a una persona', () => {
@@ -44,6 +44,14 @@ describe('notificationText', () => {
     expect(notificationText({ type: 'plan_updated', contentText: 'Cambió la hora de Tacos', senders: [{ name: 'Yo' }] })).toEqual({
       action: 'Cambió la hora de Tacos',
     });
+  });
+
+  it('los avisos de universidades abren su pantalla; el del admin, ninguna', () => {
+    expect(notificationText({ type: 'university_approved', contentText: 'UCA ya está en Foreign' }).action).toBe('UCA ya está en Foreign');
+    expect(notificationText({ type: 'university_rejected', contentText: 'No pudimos: motivo' }).action).toContain('Toca para ver el motivo');
+    expect(universityNotificationPath('university_rejected')).toBe('/extra/universityRequest');
+    expect(universityNotificationPath('university_expiring')).toBe('/extra/verifyUniversity');
+    expect(universityNotificationPath('university_request')).toBeNull();
   });
 
   it('no nombra a nadie en reportes ni en tipos desconocidos', () => {

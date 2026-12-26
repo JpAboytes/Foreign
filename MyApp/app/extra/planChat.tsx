@@ -10,7 +10,7 @@ import ErrorState from '../../components/common/ErrorState';
 import LoadFailure from '../../components/common/LoadFailure';
 import ScreenHeader from '../../components/navigation/ScreenHeader';
 import { whenPlansEnabled } from '../../components/plans/whenPlansEnabled';
-import Notice from '../../components/raites/Notice';
+import Notice from '../../components/ui/Notice';
 import AppText from '../../components/ui/AppText';
 import CardListSkeleton from '../../components/ui/CardListSkeleton';
 import IconButton from '../../components/ui/IconButton';

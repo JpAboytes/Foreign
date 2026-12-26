@@ -6,7 +6,7 @@ import MaxWidthContainer from '../../components/MaxWidthContainer';
 import EmptyState from '../../components/common/EmptyState';
 import ErrorState from '../../components/common/ErrorState';
 import ModerationActions from '../../components/moderation/ModerationActions';
-import Notice from '../../components/raites/Notice';
+import Notice from '../../components/ui/Notice';
 import PersonRow from '../../components/raites/PersonRow';
 import RaiteScene, { GlassLabel, GlassPill } from '../../components/raites/RaiteScene';
 import SafetySheet from '../../components/raites/SafetySheet';
