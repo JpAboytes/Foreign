@@ -54,6 +54,13 @@ describe('notificationText', () => {
     expect(universityNotificationPath('university_request')).toBeNull();
   });
 
+  it('dice quién mandó o aceptó una solicitud', () => {
+    const action = (type: string) => notificationText({ type, fromUserName: 'Ana', contentText: '' });
+    expect(action('friend_request')).toEqual({ name: 'Ana', action: 'te ha enviado una solicitud de amistad' });
+    expect(action('friend_accepted')).toEqual({ name: 'Ana', action: 'ha aceptado tu solicitud de amistad' });
+    expect(action('raite_accepted')).toEqual({ name: 'Ana', action: 'ha aceptado tu solicitud de raite' });
+  });
+
   it('no nombra a nadie en reportes ni en tipos desconocidos', () => {
     expect(notificationText({ type: 'report_created', fromUserName: 'Ana' })).toEqual({ action: 'Nuevo reporte por revisar' });
     expect(notificationText({ type: 'otra_cosa', fromUserName: 'Ana' })).toEqual({ action: 'Nueva notificación' });

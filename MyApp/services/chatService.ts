@@ -48,7 +48,9 @@ export interface DirectConversation {
   unreadCount: number;
 }
 
-const MESSAGES_LIMIT = 50;
+/** Tope de la columna `messages.text`. */
+export const MAX_MESSAGE = 4000;
+export const MESSAGES_PAGE = 50;
 
 type ProfileLite = { id: string; name: string; photo_url: string | null };
 
@@ -182,26 +184,27 @@ export const getSentChatSessions = (
   onError?: (error: unknown) => void
 ) => liveQuery('chat-enviados', () => fetchSessions(studentId, 'student_id'), callback, undefined, onError);
 
-const fetchMessages = async (sessionId: string): Promise<MessageRow[]> => {
+const fetchMessages = async (sessionId: string, limit: number): Promise<MessageRow[]> => {
   const { data, error } = await supabase
     .from('messages')
     .select('id, session_id, sender_id, text, is_read, created_at')
     .eq('session_id', sessionId)
     .order('created_at', { ascending: false })
-    .limit(MESSAGES_LIMIT);
+    .limit(limit);
   if (error) throw error;
   return data as MessageRow[];
 };
 
-// Mensajes de una sesión (más recientes primero) en tiempo real.
+// Los `limit` mensajes más recientes de una sesión (el más nuevo primero) en tiempo real.
 export const getChatMessages = (
   sessionId: string,
   callback: (messages: ChatMessage[]) => void,
-  onError?: (error: unknown) => void
+  onError?: (error: unknown) => void,
+  limit = MESSAGES_PAGE
 ) =>
   liveQuery(
     'mensajes',
-    async () => (await fetchMessages(sessionId)).map(toChatMessage),
+    async () => (await fetchMessages(sessionId, limit)).map(toChatMessage),
     callback,
     `session_id=eq.${sessionId}`,
     onError
@@ -272,6 +275,14 @@ export const findDirectSession = async (userId: string, friendId: string): Promi
   return data?.id ?? null;
 };
 
+// Igual que findDirectSession, en tiempo real: si no hay sesión, avisa cuando la otra persona manda el primer mensaje.
+export const subscribeToDirectSession = (
+  userId: string,
+  friendId: string,
+  callback: (sessionId: string | null) => void,
+  onError?: (error: unknown) => void
+): (() => void) => liveQuery('chat-directo', () => findDirectSession(userId, friendId), callback, undefined, onError);
+
 export const getOrCreateDirectSession = async (userId: string, friendId: string): Promise<string> => {
   const existing = await findDirectSession(userId, friendId);
   if (existing) return existing;
@@ -297,7 +308,8 @@ export const sendMessage = async (sessionId: string, senderId: string, text: str
 export const subscribeToChatMessages = (
   sessionId: string,
   callback: (messages: RealtimeChatMessage[]) => void,
-  onError?: (error: unknown) => void
+  onError?: (error: unknown) => void,
+  limit = MESSAGES_PAGE
 ): (() => void) =>
   getChatMessages(
     sessionId,
@@ -307,7 +319,8 @@ export const subscribeToChatMessages = (
           .map((m) => ({ id: m.id as string, from: m.senderId, text: m.text, timestamp: Date.parse(m.timestamp) }))
           .reverse()
       ),
-    onError
+    onError,
+    limit
   );
 
 // `last_message` se actualiza después de insertar el mensaje: si la recarga en vivo llega antes,

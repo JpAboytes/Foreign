@@ -126,8 +126,8 @@ export default function SettingsScreen() {
       await saveNotificationsEnabled(userId, value);
     } catch (error) {
       logError('Error al actualizar la preferencia de notificaciones', error);
-      // Restaurar el estado en caso de error
       setNotificationsEnabled(!value);
+      Alert.alert('Error', 'No pudimos guardar el cambio. Intenta de nuevo.');
     }
   };
 

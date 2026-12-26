@@ -45,7 +45,7 @@ describe('useChats: error y reintento de sesiones', () => {
     expect(ref.current!.error).toBe('No pudimos cargar tus conversaciones.');
 
     mockReceived.mockImplementation((_id: any, ok: any) => {
-      ok([{ id: 's1' }]);
+      ok([{ id: 's1', lastMessage: 'Hola', unreadCount: 0 }]);
       return unsubscribe;
     });
     act(() => {
@@ -54,5 +54,17 @@ describe('useChats: error y reintento de sesiones', () => {
     expect(unsubscribe).toHaveBeenCalledTimes(1);
     expect(ref.current!.error).toBeNull();
     expect(ref.current!.chatSessions).toHaveLength(1);
+  });
+
+  it('no muestra los chats en los que nadie ha escrito', () => {
+    mockReceived.mockImplementation((_id: any, ok: any) => {
+      ok([
+        { id: 'leido', lastMessage: 'Hola', unreadCount: 0 },
+        { id: 'vacio', lastMessage: '', unreadCount: 0 },
+        { id: 'recien-llegado', lastMessage: '', unreadCount: 1 },
+      ]);
+      return jest.fn();
+    });
+    expect(mount().current!.chatSessions.map((session) => session.id)).toEqual(['leido', 'recien-llegado']);
   });
 });
