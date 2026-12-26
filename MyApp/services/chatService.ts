@@ -275,6 +275,14 @@ export const findDirectSession = async (userId: string, friendId: string): Promi
   return data?.id ?? null;
 };
 
+// Igual que findDirectSession, en tiempo real: si no hay sesión, avisa cuando la otra persona manda el primer mensaje.
+export const subscribeToDirectSession = (
+  userId: string,
+  friendId: string,
+  callback: (sessionId: string | null) => void,
+  onError?: (error: unknown) => void
+): (() => void) => liveQuery('chat-directo', () => findDirectSession(userId, friendId), callback, undefined, onError);
+
 export const getOrCreateDirectSession = async (userId: string, friendId: string): Promise<string> => {
   const existing = await findDirectSession(userId, friendId);
   if (existing) return existing;

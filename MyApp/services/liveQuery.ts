@@ -53,6 +53,7 @@ export const liveQuery = <T>(
   const unsubscribe = subscribe(name, run, table, filter);
   run();
   return () => {
+    if (!active) return;
     active = false;
     unsubscribe();
   };
