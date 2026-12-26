@@ -6,7 +6,7 @@ Estado: cuentas y datos de ejemplo creados el 2026-12-26 (campus UABC Tijuana; t
 1. Usar un correo dedicado que controle el dueño (hoy, un alias del correo de contacto) y una contraseña larga generada por un gestor.
 2. Registrarla desde la app con correo y contraseña (los revisores no pueden depender de Google ni de Apple, así que debe poder entrar con correo). Aceptar los Términos en el registro.
 3. Hacerlo contra el entorno que usarán los revisores (hoy el único: proyecto Supabase `zoidnphuqxuvocoelrfj`). Si hay confirmación de correo activa, confirmar el correo.
-4. La cuenta debe ser un usuario normal, **no admin**. Opcional: una segunda cuenta admin demo para mostrar la moderación, solo si el dueño lo aprueba.
+4. La cuenta debe ser un usuario normal, **no admin**. Existe aparte una cuenta "Demo Admin" (2026-12-26) para enseñar o probar el panel. Tiene permisos reales sobre la base, así que no va en las notas para revisores: solo se comparte si una tienda pide ver la moderación, y después se le cambia la contraseña.
 5. Registrar quién creó la cuenta y la fecha en un lugar privado, no en el repositorio.
 
 ## 2. Datos semilla (para que no se vea vacía)
