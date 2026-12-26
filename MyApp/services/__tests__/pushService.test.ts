@@ -223,7 +223,17 @@ describe('getRouteForPushData', () => {
       pathname: '/(drawer)/(adminTabs)/universities',
     });
   });
-  it('friend_request va a notificaciones y sin tipo no navega', () => {
+  it('las amistades abren el perfil y un raite aceptado, el chat', () => {
+    const profile = { pathname: '/extra/friendProfile', params: { uid: 'u2' } };
+    expect(getRouteForPushData({ type: 'friend_request', from_user_id: 'u2' })).toEqual(profile);
+    expect(getRouteForPushData({ type: 'friend_accepted', from_user_id: 'u2' })).toEqual(profile);
+    expect(getRouteForPushData({ type: 'raite_accepted', from_user_id: 'u2' })).toEqual({
+      pathname: '/extra/chat',
+      params: { friendId: 'u2' },
+    });
+  });
+
+  it('sin remitente va a notificaciones y sin tipo no navega', () => {
     expect(getRouteForPushData({ type: 'friend_request' })).toEqual({ pathname: '/extra/notifications' });
     expect(getRouteForPushData({})).toBeNull();
     expect(getRouteForPushData(null)).toBeNull();

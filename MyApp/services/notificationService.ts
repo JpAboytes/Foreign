@@ -1,4 +1,5 @@
 import { supabase } from './supabase/client';
+import { excludeBlocked, getBlockedIds } from './moderationService';
 
 import { logError } from './monitoring';
 export type NotificationType =
@@ -81,19 +82,24 @@ const toNotification = (row: NotificationRow): Notification => ({
 // Los avisos los crea solo la base de datos (triggers y funciones security definer);
 // el cliente no tiene permiso de insertar en notifications.
 
-// Notificaciones del usuario, las más recientes primero.
+// Notificaciones del usuario, las más recientes primero. La base ya no avisa entre personas con bloqueo; aquí se quitan los
+// avisos anteriores al bloqueo. Los reportes sí llegan siempre a los administradores.
 export const getNotifications = async (userId: string): Promise<Notification[]> => {
-  const { data, error } = await supabase
-    .from('notifications')
-    .select(NOTIFICATION_SELECT)
-    .eq('user_id', userId)
-    .order('created_at', { ascending: false })
-    .limit(200);
+  const [{ data, error }, blockedIds] = await Promise.all([
+    supabase
+      .from('notifications')
+      .select(NOTIFICATION_SELECT)
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false })
+      .limit(200),
+    getBlockedIds(userId),
+  ]);
   if (error) {
     logError('Error al obtener notificaciones', error);
     throw error;
   }
-  return (data as unknown as NotificationRow[]).map(toNotification);
+  const list = (data as unknown as NotificationRow[]).map(toNotification);
+  return excludeBlocked(list, blockedIds, (n) => (n.type === 'report_created' ? '' : n.fromUserId));
 };
 
 // Escucha cambios en las notificaciones del usuario. Devuelve la función de limpieza,

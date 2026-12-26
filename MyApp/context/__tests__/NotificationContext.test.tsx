@@ -3,6 +3,7 @@ import { describe, it, expect, beforeEach, jest } from '@jest/globals';
 import TestRenderer, { act } from 'react-test-renderer';
 
 const mockGet: any = jest.fn();
+const mockMarkRead: any = jest.fn();
 let authCb: any;
 
 jest.mock('../../components/PushNavigation', () => () => null);
@@ -19,7 +20,7 @@ jest.mock('../../services/pushService', () => ({
 jest.mock('../../services/notificationService', () => ({
   getNotifications: (...a: any[]) => mockGet(...a),
   markAllNotificationsRead: jest.fn(),
-  markNotificationRead: jest.fn(),
+  markNotificationRead: (id: string) => mockMarkRead(id),
   subscribeToNotifications: () => () => {},
 }));
 
@@ -64,5 +65,16 @@ describe('NotificationContext: error y reintento', () => {
     });
     expect(ref.current!.error).toBeNull();
     expect(ref.current!.notifications).toHaveLength(1);
+  });
+
+  it('los raites que aceptaron personas distintas van separados y se leen por separado', async () => {
+    const accepted = (id: string, from: string) => ({
+      id, type: 'raite_accepted', contentId: 'u1', fromUserId: from, fromUserName: from, read: false, timestamp: 1,
+    });
+    mockGet.mockResolvedValue([accepted('n1', 'Ana'), accepted('n2', 'Beto')]);
+    const ref = await mount();
+    expect(ref.current!.notifications.map((n) => n.fromUserId)).toEqual(['Ana', 'Beto']);
+    await act(async () => ref.current!.markAsRead('n1'));
+    expect(mockMarkRead.mock.calls).toEqual([['n1']]);
   });
 });

@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import {
   isPlanNotification,
   isRaiteTripNotification,
+  personNotificationRoute,
   planNotificationPath,
   universityNotificationPath,
 } from '../../utils/notificationText';
@@ -32,6 +33,13 @@ export default function NotificationsScreen() {
   // Ordenar por fecha (más recientes primero)
   allNotifications.sort((a, b) => b.timestamp - a.timestamp);
 
+  // Al volver de un perfil o de un chat pudo haber bloqueado a alguien: sus avisos ya no salen.
+  useFocusEffect(
+    useCallback(() => {
+      void fetchNotifications();
+    }, [fetchNotifications])
+  );
+
   const onRefresh = async () => {
     setRefreshing(true);
     await fetchNotifications();
@@ -46,7 +54,10 @@ export default function NotificationsScreen() {
       await markAsRead(item.id);
     }
     
-    if (item.type === 'message') {
+    const personRoute = personNotificationRoute(item.type, item.fromUserId);
+    if (personRoute) {
+      router.push(personRoute);
+    } else if (item.type === 'message') {
       // Navegar al chat
       router.push({
         pathname: '/extra/chat',

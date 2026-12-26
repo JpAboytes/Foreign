@@ -28,15 +28,17 @@ export interface MessageNotification {
   timestamp: number;
 }
 
+// Se juntan los avisos del mismo tipo y contenido. En los raites aceptados el contenido es siempre quien lo pidió, así que
+// van por persona: cada uno abre el chat de quien aceptó.
+const groupKeyOf = ({ type, contentId, fromUserId }: Notification): string =>
+  `${type}_${type === 'raite_accepted' ? fromUserId : contentId}`;
+
 // Agrupar notificaciones similares
 const groupNotifications = (notifs: Notification[]): Notification[] => {
   const grouped = new Map<string, Notification>();
   
   notifs.forEach(notif => {
-    // CAMBIO AQUÍ: Modificar la clave para incluir el contentId 
-    // Esto asegura que notificaciones de distintas publicaciones 
-    // no se agrupen juntas, aun siendo del mismo tipo
-    const groupKey = `${notif.type}_${notif.contentId}`;
+    const groupKey = groupKeyOf(notif);
     
     if (grouped.has(groupKey)) {
       // Si ya existe una notificación para este tipo y contentId
@@ -178,10 +180,10 @@ export const NotificationProvider: React.FC<{children: React.ReactNode}> = ({ ch
   // Marcar una notificación específica como leída
   const markAsRead = async (notificationId: string) => {
     try {
-      // La lista agrupa por tipo y contenido: abrir el grupo lee todos sus avisos.
+      // Abrir el grupo lee todos sus avisos.
       const opened = allNotifications.find(n => n.id === notificationId);
       const ids = allNotifications
-        .filter(n => !n.read && n.type === opened?.type && n.contentId === opened?.contentId)
+        .filter(n => !n.read && opened && groupKeyOf(n) === groupKeyOf(opened))
         .map(n => n.id);
       await Promise.all(ids.map(markNotificationRead));
       setAllNotifications(prev => prev.map(n => (ids.includes(n.id) ? { ...n, read: true } : n)));
