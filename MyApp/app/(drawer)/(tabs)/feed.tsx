@@ -182,7 +182,7 @@ export default function FeedScreen() {
 
   return (
     <View style={styles.screen}>
-      <MaxWidthContainer>{renderScreen()}</MaxWidthContainer>
+      <MaxWidthContainer style={styles.container}>{renderScreen()}</MaxWidthContainer>
     </View>
   );
 }
@@ -190,6 +190,8 @@ export default function FeedScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   error: { flex: 1 },
-  // `MaxWidthContainer` ya trae margen: con este, el contenido queda parejo con el encabezado.
-  list: { paddingTop: spacing.md, paddingHorizontal: spacing.sm },
+  // `MaxWidthContainer` solo trae margen en web: se quita para que la lista mida lo mismo en todos lados.
+  container: { paddingHorizontal: 0 },
+  /** El mismo margen que el encabezado. */
+  list: { paddingTop: spacing.md, paddingHorizontal: spacing.xl },
 });

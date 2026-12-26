@@ -16,6 +16,9 @@ import Photo from '../components/ui/Photo';
 import Segmented from '../components/ui/Segmented';
 import { colors, spacing } from '../theme';
 
+/** Ancho entre alto de `login.webp`. */
+const SCENE_RATIO = 2200 / 650;
+
 const TABS = [
   { value: 'login', label: 'Iniciar sesión', testID: 'auth-tab-login' },
   { value: 'signup', label: 'Registrarme', testID: 'auth-tab-signup' },
@@ -28,8 +31,9 @@ export default function LoginScreen() {
   const [activeTab, setActiveTab] = useState<'login' | 'signup'>('login');
   const [authState, authActions] = useAuth();
   const router = useRouter();
-  // La ilustración es ancha: el teléfono muestra el centro y la tableta casi toda.
-  const sceneHeight = Math.min(useWindowDimensions().width / 1.7, 300);
+  // El teléfono muestra el centro de la ilustración y la tableta más de los lados, sin cortarla arriba ni abajo.
+  const { width } = useWindowDimensions();
+  const sceneHeight = Math.max(Math.min(width / 1.7, 300), width / SCENE_RATIO);
   
   // Config para Google Auth
   const [appleEnabled, setAppleEnabled] = useState(false);
