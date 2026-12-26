@@ -34,11 +34,6 @@ export default {
     scheme: ["foreign", "mx.foreign.app"],
     userInterfaceStyle: "automatic",
     owner: "jpdessens",
-    splash: {
-      image: "./assets/images/splash-icon.png",
-      resizeMode: "contain",
-      backgroundColor: "#ffffff",
-    },
     ios: {
       bundleIdentifier: "mx.foreign.app",
       usesAppleSignIn: true,
@@ -97,7 +92,8 @@ export default {
       ],
       adaptiveIcon: {
         foregroundImage: "./assets/images/adaptive-icon.png",
-        backgroundColor: "#ffffff",
+        monochromeImage: "./assets/images/adaptive-icon-mono.png",
+        backgroundColor: "#1d1233",
       },
     },
     web: {
@@ -112,7 +108,9 @@ export default {
       [
         "expo-notifications",
         {
-          color: "#ffffff",
+          // Android solo usa la silueta: blanco sobre transparente.
+          icon: "./assets/images/notification-icon.png",
+          color: "#bb86fc",
         },
       ],
       [
@@ -148,9 +146,17 @@ export default {
           microphonePermission: false,
         },
       ],
-      // Sin opciones: los exige `npx expo install --fix`, que falla si faltan porque no puede editar este
-      // archivo. El splash se sigue tomando de la clave `splash`.
-      "expo-splash-screen",
+      // `npx expo install --fix` exige que estos dos plugins estén aquí: no puede editar este archivo.
+      [
+        "expo-splash-screen",
+        {
+          image: "./assets/images/splash-icon.png",
+          imageWidth: 200,
+          resizeMode: "contain",
+          // Mismo fondo que la app (colors.background), para que no parpadee en blanco al abrir.
+          backgroundColor: "#121212",
+        },
+      ],
       "expo-sqlite",
       ...mapsPlugin,
       ...sentryPlugin,
