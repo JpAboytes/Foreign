@@ -82,23 +82,32 @@ const toNotification = (row: NotificationRow): Notification => ({
 // Los avisos los crea solo la base de datos (triggers y funciones security definer);
 // el cliente no tiene permiso de insertar en notifications.
 
-// Notificaciones del usuario, las más recientes primero. La base ya no avisa entre personas con bloqueo; aquí se quitan los
-// avisos anteriores al bloqueo. Los reportes sí llegan siempre a los administradores.
+const NOTIFICATION_LIMIT = 200;
+
+// Notificaciones del usuario, las más recientes primero; de los mensajes de chat, solo las no leídas. La base ya no avisa entre
+// personas con bloqueo; aquí se quitan los avisos anteriores al bloqueo. Los reportes sí llegan siempre a los administradores.
 export const getNotifications = async (userId: string): Promise<Notification[]> => {
-  const [{ data, error }, blockedIds] = await Promise.all([
+  const latest = () =>
     supabase
       .from('notifications')
       .select(NOTIFICATION_SELECT)
       .eq('user_id', userId)
       .order('created_at', { ascending: false })
-      .limit(200),
+      .limit(NOTIFICATION_LIMIT);
+  // Cada mensaje de chat crea un aviso: con un solo tope, una plática larga dejaba fuera a todos los demás.
+  const [others, unreadChat, blockedIds] = await Promise.all([
+    latest().neq('type', 'chat_message'),
+    latest().eq('type', 'chat_message').eq('read', false),
     getBlockedIds(userId),
   ]);
+  const error = others.error ?? unreadChat.error;
   if (error) {
     logError('Error al obtener notificaciones', error);
     throw error;
   }
-  const list = (data as unknown as NotificationRow[]).map(toNotification);
+  const list = ([...(others.data ?? []), ...(unreadChat.data ?? [])] as unknown as NotificationRow[])
+    .map(toNotification)
+    .sort((a, b) => b.timestamp - a.timestamp);
   return excludeBlocked(list, blockedIds, (n) => (n.type === 'report_created' ? '' : n.fromUserId));
 };
 
