@@ -14,6 +14,11 @@ import {
 import { markChatNotificationsRead } from '../services/notificationService';
 
 import { logError } from '../services/monitoring';
+
+// El chat se crea antes de mandar el primer mensaje: si ese no salió (sin red, por el filtro de contenido), queda vacío.
+// Igual que en «Mensajes», los no leídos también indican que hay conversación.
+const hasMessages = ({ lastMessage, unreadCount }: ChatSession) => !!lastMessage || unreadCount > 0;
+
 export function useChats(userId: string, isMentor: boolean) {
   const [chatSessions, setChatSessions] = useState<ChatSession[]>([]);
   const [activeSession, setActiveSession] = useState<ChatSession | null>(null);
@@ -33,7 +38,7 @@ export function useChats(userId: string, isMentor: boolean) {
     setLoading(prev => ({ ...prev, sessions: true }));
     
     const onSessions = (sessions: ChatSession[]) => {
-      setChatSessions(sessions);
+      setChatSessions(sessions.filter(hasMessages));
       setError(null);
       setLoading(prev => ({ ...prev, sessions: false }));
     };
