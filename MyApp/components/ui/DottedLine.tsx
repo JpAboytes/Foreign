@@ -4,7 +4,6 @@ import { colors } from '../../theme';
 
 type Props = {
   color?: string;
-  vertical?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
@@ -15,16 +14,17 @@ const STEP = 6;
  * Línea punteada de rutas y boletos. Usa un degradado repetido porque Android
  * no dibuja `borderStyle: 'dotted'` en un solo lado. Es decorativa.
  */
-export default function DottedLine({ color = colors.primary, vertical = false, style }: Props) {
+export default function DottedLine({ color = colors.primary, style }: Props) {
   return (
     <View
       accessible={false}
       style={[
-        vertical ? { width: DOT, alignSelf: 'stretch' } : { height: DOT, flex: 1 },
         {
-          backgroundImage: `linear-gradient(${vertical ? 'to bottom' : 'to right'}, ${color} ${DOT}px, transparent ${DOT}px)`,
-          backgroundSize: vertical ? `${DOT}px ${STEP}px` : `${STEP}px ${DOT}px`,
-          backgroundRepeat: vertical ? 'repeat-y' : 'repeat-x',
+          height: DOT,
+          flex: 1,
+          backgroundImage: `linear-gradient(to right, ${color} ${DOT}px, transparent ${DOT}px)`,
+          backgroundSize: `${STEP}px ${DOT}px`,
+          backgroundRepeat: 'repeat-x',
         },
         style,
       ]}

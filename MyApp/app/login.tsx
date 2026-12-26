@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import * as Google from 'expo-auth-session/providers/google';
@@ -13,7 +13,6 @@ import { UserProfile } from '../services/userService';
 import { logError } from '../services/monitoring';
 import AppText from '../components/ui/AppText';
 import Photo from '../components/ui/Photo';
-import RouteLine from '../components/ui/RouteLine';
 import Segmented from '../components/ui/Segmented';
 import { colors, spacing } from '../theme';
 
@@ -29,6 +28,8 @@ export default function LoginScreen() {
   const [activeTab, setActiveTab] = useState<'login' | 'signup'>('login');
   const [authState, authActions] = useAuth();
   const router = useRouter();
+  // La ilustración es ancha: el teléfono muestra el centro y la tableta casi toda.
+  const sceneHeight = Math.min(useWindowDimensions().width / 1.7, 300);
   
   // Config para Google Auth
   const [appleEnabled, setAppleEnabled] = useState(false);
@@ -102,18 +103,13 @@ export default function LoginScreen() {
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.container}>
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-        <Photo source={require('../assets/images/img4.jpg')} shade rounded="none" style={styles.photo}>
-          <View style={styles.welcome}>
-            <AppText variant="display" accessibilityRole="header">
-              Foreign
-            </AppText>
-            <AppText>Lejos de casa, cerca de los tuyos</AppText>
-            {/* Ruta de adorno: no es información de la persona. */}
-            <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-              <RouteLine from="Sonora" to="Mexicali" color={colors.text} />
-            </View>
-          </View>
-        </Photo>
+        <Photo source={require('../assets/images/login.webp')} rounded="none" style={{ height: sceneHeight }} />
+        <View style={styles.welcome}>
+          <AppText variant="display" accessibilityRole="header">
+            Foreign
+          </AppText>
+          <AppText>Lejos de casa, cerca de los tuyos</AppText>
+        </View>
         <View style={styles.form}>
           {needsTerms ? (
             <TermsGate
@@ -165,14 +161,13 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   scroll: { flexGrow: 1 },
-  photo: { minHeight: 300, justifyContent: 'flex-end' },
   welcome: {
     width: '100%',
     maxWidth: 600,
     alignSelf: 'center',
     gap: spacing.sm,
-    paddingHorizontal: spacing.xl,
-    paddingBottom: spacing.lg,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.xl,
   },
   form: { width: '100%', maxWidth: 600, alignSelf: 'center', paddingBottom: spacing.xxl },
   tabs: { paddingHorizontal: spacing.lg, paddingTop: spacing.lg },

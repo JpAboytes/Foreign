@@ -4,13 +4,13 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useUser } from '../../../context/UserContext';
 import MaxWidthContainer from '../../../components/MaxWidthContainer';
 import ErrorState from '../../../components/common/ErrorState';
+import FeedSection from '../../../components/feed/FeedSection';
 import InviteCard from '../../../components/feed/InviteCard';
 import PostcardStack from '../../../components/feed/PostcardStack';
 import TodayPlans from '../../../components/plans/TodayPlans';
 import RaiteCard from '../../../components/raites/RaiteCard';
 import SuggestionRow from '../../../components/suggestions/SuggestionRow';
 import CardListSkeleton from '../../../components/ui/CardListSkeleton';
-import RouteStop from '../../../components/ui/RouteStop';
 import TextLink from '../../../components/ui/TextLink';
 import { useHometownRaite } from '../../../hooks/useHometownRaite';
 import { usePosts } from '../../../hooks/usePosts';
@@ -24,7 +24,7 @@ import { plansEnabled, raitesEnabled } from '../../../utils/features';
 import { DayOfPosts, groupByDay, suggestionTitle } from '../../../utils/itinerary';
 import { formatOrigin } from '../../../utils/profileOptions';
 
-type Stop =
+type Section =
   | { kind: 'day'; key: string; title: string; day: DayOfPosts }
   | { kind: 'raite'; key: string; title: string; trip: RaiteTrip }
   | { kind: 'plans'; key: string; title: string; plans: Plan[] }
@@ -72,8 +72,8 @@ export default function FeedScreen() {
     void refreshPlans();
   };
 
-  const stops = useMemo<Stop[]>(() => {
-    const [latest, ...older] = groupByDay(posts).map((day): Stop => ({ kind: 'day', key: day.key, title: day.title, day }));
+  const sections = useMemo<Section[]>(() => {
+    const [latest, ...older] = groupByDay(posts).map((day): Section => ({ kind: 'day', key: day.key, title: day.title, day }));
     return [
       latest ?? { kind: 'empty', key: 'empty', title: 'Todavía no hay postales' },
       ...(todayPlans
@@ -81,7 +81,7 @@ export default function FeedScreen() {
         : []),
       ...(hometownRaite ? [{ kind: 'raite', key: 'raite', title: 'Hay raite a tu tierra', trip: hometownRaite } as const] : []),
       ...(suggestion ? [{ kind: 'suggestion', key: 'suggestion', title: suggestionTitle(suggestion) } as const] : []),
-      ...(needsCampus || needsState ? [{ kind: 'profile', key: 'profile', title: 'Completa tu ruta' } as const] : []),
+      ...(needsCampus || needsState ? [{ kind: 'profile', key: 'profile', title: 'Completa tu perfil' } as const] : []),
       ...older,
     ];
   }, [posts, todayPlans, hometownRaite, suggestion, needsCampus, needsState]);
@@ -89,10 +89,10 @@ export default function FeedScreen() {
   const openPost = (post: Post, reply: boolean) =>
     router.push({ pathname: '/extra/post', params: { id: post.id, ...(reply && { reply: '1' }) } });
 
-  const renderContent = (stop: Stop) => {
-    switch (stop.kind) {
+  const renderContent = (section: Section) => {
+    switch (section.kind) {
       case 'day':
-        return <PostcardStack posts={stop.day.posts} currentUserId={user?.id ?? ''} onOpen={openPost} />;
+        return <PostcardStack posts={section.day.posts} currentUserId={user?.id ?? ''} onOpen={openPost} />;
       case 'empty':
         return (
           <InviteCard
@@ -104,13 +104,13 @@ export default function FeedScreen() {
           />
         );
       case 'plans':
-        return <TodayPlans plans={stop.plans} userId={user?.id} reload={refreshPlans} />;
+        return <TodayPlans plans={section.plans} userId={user?.id} reload={refreshPlans} />;
       case 'raite':
         return (
           <RaiteCard
-            trip={stop.trip}
+            trip={section.trip}
             testID="home-raite-card"
-            onPress={() => router.push({ pathname: '/extra/raiteDetail', params: { raiteId: stop.trip.id } })}
+            onPress={() => router.push({ pathname: '/extra/raiteDetail', params: { raiteId: section.trip.id } })}
           />
         );
       case 'suggestion':
@@ -166,16 +166,12 @@ export default function FeedScreen() {
     return (
       <FlatList
         testID="feed-list"
-        data={stops}
-        keyExtractor={(stop) => stop.key}
+        data={sections}
+        keyExtractor={(section) => section.key}
         extraData={requests}
-        renderItem={({ item, index }) => (
-          <RouteStop title={item.title} active={index === 0} last={index === stops.length - 1}>
-            {renderContent(item)}
-          </RouteStop>
-        )}
+        renderItem={({ item }) => <FeedSection title={item.title}>{renderContent(item)}</FeedSection>}
         contentContainerStyle={styles.list}
-        // Cada parada trae fotos grandes: con pocas montadas la lista no se traba.
+        // Cada bloque trae fotos grandes: con pocas montadas la lista no se traba.
         initialNumToRender={3}
         maxToRenderPerBatch={2}
         windowSize={5}
@@ -194,5 +190,6 @@ export default function FeedScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   error: { flex: 1 },
-  list: { paddingTop: spacing.md, paddingHorizontal: spacing.lg },
+  // `MaxWidthContainer` ya trae margen: con este, el contenido queda parejo con el encabezado.
+  list: { paddingTop: spacing.md, paddingHorizontal: spacing.sm },
 });
