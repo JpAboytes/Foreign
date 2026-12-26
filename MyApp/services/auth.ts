@@ -4,6 +4,7 @@ import * as Crypto from 'expo-crypto';
 import * as Linking from 'expo-linking';
 import type { AuthError, User } from '@supabase/supabase-js';
 import { supabase } from './supabase/client';
+import GoogleSignIn from '../modules/google-sign-in/src/GoogleSignInModule';
 import { unregisterPushToken } from './pushService';
 import { assertCleanContent } from '../utils/contentFilter';
 
@@ -41,11 +42,11 @@ export interface SignupResult {
   needsEmailConfirmation: boolean;
 }
 
-// Client IDs de OAuth de Google; se definen en .env / variables de EAS.
+// Client IDs de OAuth de Google; se definen en .env / variables de EAS. El de Android no va aquí:
+// Google reconoce la app por su paquete y SHA-1, dados de alta en Google Cloud.
 export const GOOGLE_CONFIG = {
   webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID ?? '',
   iosClientId: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID ?? '',
-  androidClientId: process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID ?? '',
 };
 
 const authErrorMessages: Record<string, string> = {
@@ -119,6 +120,36 @@ export const signInWithGoogle = async (idToken: string, nonce?: string): Promise
   });
   if (error) throw toError(error, 'Error al iniciar sesión con Google');
   return data.user;
+};
+
+// En Android el acceso con Google es nativo (Credential Manager): Google ya no admite volver a la app
+// desde el navegador con un esquema propio.
+export const usesNativeGoogleSignIn = (): boolean => Platform.OS === 'android';
+
+export const isNativeGoogleSignInAvailable = (): boolean =>
+  usesNativeGoogleSignIn() && !!GoogleSignIn && !!GOOGLE_CONFIG.webClientId;
+
+const googleErrorMessages: Record<string, string> = {
+  ERR_GOOGLE_NO_ACCOUNT: 'No encontramos una cuenta de Google en este teléfono. Agrégala en Ajustes e inténtalo de nuevo.',
+  ERR_GOOGLE_CONFIG: 'El acceso con Google no está disponible en esta versión de la app. Entra con tu correo.',
+};
+
+// Iniciar sesión con Google en Android. Devuelve null si el usuario cancela.
+export const signInWithGoogleNative = async (): Promise<AuthUser | null> => {
+  if (!GoogleSignIn) throw new Error(googleErrorMessages.ERR_GOOGLE_CONFIG);
+  // Google recibe el nonce hasheado y Supabase el original para verificar el token.
+  const rawNonce = Crypto.randomUUID();
+  const hashedNonce = await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, rawNonce);
+
+  let idToken: string;
+  try {
+    idToken = await GoogleSignIn.signInAsync(GOOGLE_CONFIG.webClientId, hashedNonce);
+  } catch (error: any) {
+    if (error?.code === 'ERR_GOOGLE_CANCELED') return null;
+    logError('Error en el acceso nativo con Google', error);
+    throw new Error(googleErrorMessages[error?.code] ?? 'No pudimos entrar con Google. Inténtalo de nuevo.');
+  }
+  return signInWithGoogle(idToken, rawNonce);
 };
 
 export const isAppleSignInAvailable = async (): Promise<boolean> =>
