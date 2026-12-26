@@ -39,6 +39,10 @@ calificaciones) no llegue a quien no es amigo ni entre usuarios con bloqueo.
 `supabase/tests/database/fechas_del_servidor.test.sql` prueba `20261224000040_fechas_del_servidor.sql`: que un cliente no pueda
 elegir la fecha de publicaciones, comentarios, mensajes, lugares ni reportes, ni la hora de la última actividad de un chat.
 
+`supabase/tests/database/fechas_foro.test.sql` prueba `20261226000046_fechas_del_servidor_foro.sql`: que un cliente no pueda
+elegir la fecha de preguntas, respuestas ni comentarios de respuestas del foro, que publicar sin fecha siga funcionando y que
+una pregunta con fecha falsa no quede arriba en `search_forum`.
+
 `supabase/tests/database/vista_previa_chat.test.sql` prueba `20261225000041_vista_previa_del_servidor.sql`: que la vista previa
 salga del mensaje enviado, que el `update` de las versiones instaladas no dé error ni cambie nada, que ni un participante, una
 persona bloqueada (en cualquier dirección) o un tercero puedan falsearla, que el servidor sí pueda y que un mensaje con fecha
