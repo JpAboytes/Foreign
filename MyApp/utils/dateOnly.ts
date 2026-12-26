@@ -26,6 +26,10 @@ export const formatDateOnly = (value: string, now: Date = new Date()): string =>
   return clear ? text : `${text} de ${date.getFullYear()}`;
 };
 
+/** «1 de enero de 2028» */
+export const formatFullDate = (date: Date): string =>
+  `${date.getDate()} de ${MONTHS[date.getMonth()]} de ${date.getFullYear()}`;
+
 const yearMonth = (date: Date): string => toDateOnly(date).slice(0, 7);
 
 /** Este mes y los 11 siguientes; antes va el de una fecha ya guardada, si es anterior. */
