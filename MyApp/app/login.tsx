@@ -20,7 +20,6 @@ import { UserProfile } from '../services/userService';
 import { logError } from '../services/monitoring';
 import AppText from '../components/ui/AppText';
 import Photo from '../components/ui/Photo';
-import RouteLine from '../components/ui/RouteLine';
 import Segmented from '../components/ui/Segmented';
 import { colors, spacing } from '../theme';
 
@@ -123,10 +122,6 @@ export default function LoginScreen() {
               Foreign
             </AppText>
             <AppText>Lejos de casa, cerca de los tuyos</AppText>
-            {/* Ruta de adorno: no es información de la persona. */}
-            <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-              <RouteLine from="Sonora" to="Mexicali" color={colors.text} />
-            </View>
           </View>
         </Photo>
         <View style={styles.form}>
