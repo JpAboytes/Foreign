@@ -29,11 +29,11 @@ export const TERMS_VERSION = '2026-12-25.2';
 
 // URL pública de los términos; se define en .env / variables de EAS.
 export const TERMS_URL =
-  process.env.EXPO_PUBLIC_TERMS_URL || 'https://foreign.mx/terminos';
+  process.env.EXPO_PUBLIC_TERMS_URL || 'https://jpaboytes.github.io/Foreign/terminos/';
 
 // URL pública de la política de privacidad; se define en .env / variables de EAS.
 export const PRIVACY_URL =
-  process.env.EXPO_PUBLIC_PRIVACY_URL || 'https://foreign.mx/privacidad';
+  process.env.EXPO_PUBLIC_PRIVACY_URL || 'https://jpaboytes.github.io/Foreign/privacidad/';
 
 export interface SignupResult {
   user: AuthUser | null;
