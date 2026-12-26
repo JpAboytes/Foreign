@@ -1,5 +1,7 @@
 import { supabase } from './supabase/client';
 import { assertCleanContent, mapServerContentError } from '../utils/contentFilter';
+import { isRejectedByDatabase } from '../utils/dbError';
+import { removePostImages } from './postImageCleanup';
 import { uploadImageToSupabase } from './imageService';
 import { boundingBox } from '../utils/geo';
 import type { Tables } from '../types/supabase';
@@ -79,7 +81,8 @@ export const toMapLocation = (row: LocationRow): MapLocation => ({
 // Subir las imágenes de un lugar a la carpeta del usuario (las políticas de Storage lo exigen).
 export const uploadLocationImages = async (userId: string, uris: string[]): Promise<string[]> => {
   const batch = Date.now();
-  return await Promise.all(
+  // Se espera a todas: con Promise.all, las que terminan después del primer fallo quedarían sueltas.
+  const results = await Promise.allSettled(
     uris.map((uri, i) =>
       uploadImageToSupabase(uri, 'post-images', `${userId}/map/${batch}_${i}.jpg`, {
         width: 1200,
@@ -87,6 +90,13 @@ export const uploadLocationImages = async (userId: string, uris: string[]): Prom
       })
     )
   );
+  const urls = results.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []));
+  const failed = results.find((r) => r.status === 'rejected');
+  if (failed) {
+    await removePostImages(userId, urls);
+    throw failed.reason;
+  }
+  return urls;
 };
 
 // Crear nueva ubicación; devuelve su id
@@ -102,7 +112,7 @@ export const createLocation = async (
         ? await uploadLocationImages(userId, location.images)
         : [];
 
-    const { data, error } = await supabase
+    const { data, error, status } = await supabase
       .from('map_locations')
       .insert({
         created_by: userId,
@@ -116,14 +126,23 @@ export const createLocation = async (
       })
       .select('id')
       .single();
-    if (error) throw mapServerContentError(error);
+    if (error) {
+      if (isRejectedByDatabase(error, status)) await removePostImages(userId, imageUrls);
+      throw mapServerContentError(error);
+    }
 
     const { error: ratingError } = await supabase
       .from('map_location_ratings')
       .insert({ location_id: data.id, user_id: userId, stars: location.rating });
     if (ratingError) {
       // No dejar un lugar sin la calificación de su autor.
-      await supabase.from('map_locations').delete().eq('id', data.id);
+      const { data: deleted, error: deleteError } = await supabase
+        .from('map_locations')
+        .delete()
+        .eq('id', data.id)
+        .select('id');
+      // Las fotos solo se borran si el lugar de verdad se borró.
+      if (!deleteError && deleted?.length) await removePostImages(userId, imageUrls);
       throw ratingError;
     }
 
