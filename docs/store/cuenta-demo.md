@@ -40,7 +40,7 @@ Planes: abre Planes en el menú lateral. La cuenta demo ya va a uno y puede abri
 Reportar: en cualquier publicación, comentario, pregunta, respuesta o perfil, abre el menú de opciones y elige Reportar, luego el motivo. El equipo de moderación revisa los reportes en un panel de administración.
 Bloquear: en el perfil o en el menú del contenido de otra persona elige Bloquear. La lista de bloqueados está en la app (pantalla de usuarios bloqueados) y desde ahí puedes desbloquear.
 Borrar cuenta: Configuración > Eliminar cuenta (pide la contraseña para confirmar). Se elimina de inmediato la cuenta y sus datos. Este paso es real: usa la cuenta "Demo Borrar" [credenciales PENDIENTES] si quieres probarlo. También hay una página pública con instrucciones: https://jpaboytes.github.io/Foreign/borrar-cuenta/.
-Términos: se aceptan al registrarse. Contacto de soporte: [PENDIENTE].
+Términos: se aceptan al registrarse. Contacto de soporte: contactoappforeign@gmail.com.
 ```
 
 ### English (en-US)
@@ -52,7 +52,7 @@ Plans: open Planes in the side menu. The demo account is already going to one an
 Report: on any post, comment, question, answer or profile, open the options menu and choose Report, then the reason. The moderation team reviews reports in an admin panel.
 Block: on a person's profile or content menu choose Block. The blocked users list is in the app and you can unblock from there.
 Delete account: Settings > Delete account (asks for the password to confirm). The account and its data are removed immediately. This is real: use the "Demo Delete" account [credentials PENDING] to test it. There is also a public page with instructions: https://jpaboytes.github.io/Foreign/borrar-cuenta/.
-Terms: accepted at sign-up. Support contact: [PENDING].
+Terms: accepted at sign-up. Support contact: contactoappforeign@gmail.com.
 ```
 
 ## Si se envía con Raites apagado

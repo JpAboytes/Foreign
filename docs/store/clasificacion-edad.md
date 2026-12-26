@@ -31,14 +31,14 @@ Preguntas según [la ayuda de Apple](https://developer.apple.com/help/app-store-
 | Información médica, salud o bienestar | Ninguna | El foro tiene la categoría «Salud», pero es contenido de usuarios |
 | Apuestas, apuestas simuladas, concursos, cajas de botín | No | |
 
-Resultado esperado: **13+**, porque Apple pone ahí a las apps con funciones de redes sociales. Si se decide que la app es solo para mayores de 18, se puede elegir una clasificación más alta que la calculada.
+Resultado esperado: **13+**, porque Apple pone ahí a las apps con funciones de redes sociales. Como la app es solo para mayores de 18, se propone elegir **18+**, más alta que la calculada (Duda 1).
 
 Requisitos de la guía 1.2 (UGC):
 - Filtro de contenido objetable: sí para textos, no para imágenes.
 - Reportar y bloquear: sí.
 - Términos que prohíben contenido objetable, aceptados al registrarse: sí.
 - Respuesta a reportes en 24 h: hay cola de moderación; falta decidir quién la revisa a diario (Duda 3).
-- Contacto visible: página de soporte publicada; falta un correo real.
+- Contacto visible: página de soporte y contactoappforeign@gmail.com.
 
 ## Google Play: cuestionario IARC
 Categoría: **Redes sociales, comunicación, o mensajería** (no "Juego"). Respuestas propuestas:
@@ -61,7 +61,7 @@ Resultado esperado: IARC suele dar **Teen / PEGI 12 / ESRB Teen / "Interacción 
 | Política de privacidad | `https://jpaboytes.github.io/Foreign/privacidad/` |
 | Anuncios | No contiene |
 | Acceso a la app | Restringido: requiere cuenta. Usuario demo e instrucciones en `cuenta-demo.md` |
-| Público objetivo | **18 años o más** (Duda 1). Evita las reglas de Familias |
+| Público objetivo | **18 años o más** (decidido por el dueño). Evita las reglas de Familias |
 | Seguridad de los datos | `privacidad-tiendas.md` |
 | Eliminación de cuenta | `https://jpaboytes.github.io/Foreign/borrar-cuenta/` |
 | ID de publicidad | No se usa. Confirmar en el build que ninguna librería agregue el permiso `AD_ID` |
@@ -77,10 +77,10 @@ Resultado esperado: IARC suele dar **Teen / PEGI 12 / ESRB Teen / "Interacción 
 | Forma de reportar dentro de la app | Sí |
 | Actuar al confirmar material de abuso | Sí: un admin puede borrar el contenido y la cuenta |
 | Reportar casos confirmados a NCMEC o a la autoridad | Compromiso del dueño: lo certifica al llenar el formulario |
-| Persona de contacto, con nombre y correo | PENDIENTE del dueño |
+| Persona de contacto | El dueño. Su correo personal se captura solo en Play Console, no en este repositorio |
 
 ## Dudas para el dueño
-1. Edad mínima y público objetivo. La app apunta a estudiantes de nivel superior, así que se propone público objetivo **18+** (y clasificación de contenido 13+ por UGC) o, si se acepta preparatoria, 13+/16+. Falta decidirlo con asesoría legal y reflejarlo en términos y política.
+1. Resuelta (dueño, 2026-12-26): la app es para mayores de 18 y así lo dicen los términos. En Apple el cuestionario da 13+; se propone subirla a mano a **18+** para que coincida.
 2. Compartir ubicación: confirmar la descripción propuesta (solo lugares publicados y raites a amigos) al responder ambos cuestionarios.
 3. ¿Quién revisa la cola de reportes todos los días? Los términos ofrecen actuar en 24 horas.
 4. Si algún revisor pide más restricción (por ejemplo, ocultar chat a menores), ¿se acepta subir la clasificación?

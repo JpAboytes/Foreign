@@ -28,15 +28,16 @@ Pasos del dueño:
 1. Hecho (2026-12-26): Pages encendido y publicado. La dirección lleva `Foreign` con mayúscula, como el nombre del repositorio.
 2. La app ya abre esas URLs por defecto. Si en EAS existen `EXPO_PUBLIC_PRIVACY_URL` o `EXPO_PUBLIC_TERMS_URL` con `foreign.mx`, borrarlas o cambiarlas.
 3. Alternativa: dominio propio `appforeign.com` (Settings -> Pages -> Custom domain y registro CNAME hacia `jpaboytes.github.io`).
-4. Validar el buzón `soporte@foreign.mx` (marcador) antes de enviar la Support URL a revisión.
 
 ## Qué falta para completar la casilla
 1. Revisión y aprobación del dueño de todos los textos y de las respuestas de privacidad y edad (ver "Dudas" en cada archivo).
-2. Un correo de contacto real en lugar de `privacidad@foreign.mx` y `soporte@foreign.mx`, y quitar los avisos de «Borrador» y «Por confirmar» de `docs/web/` tras la revisión legal.
+2. Revisión legal de `docs/web/` y, después, quitar los avisos de «Borrador» y «por confirmar» que quedan.
 3. Ver el ícono nuevo (#175) en un build.
 4. Crear la cuenta demo en el entorno real con datos semilla (`cuenta-demo.md`) y cargar las credenciales en las consolas (nunca en git).
 5. Capturar las respuestas en App Store Connect y Play Console, solo con aprobación explícita del dueño; la promoción a revisión y producción también requiere esa aprobación.
-6. Decidir el titular del copyright, el nombre del vendedor/desarrollador y la edad mínima (pendientes legales ya anotados en la política de privacidad).
+6. Decidir el titular del copyright, el nombre del vendedor/desarrollador. La edad mínima quedó en 18 (dueño, 2026-12-26).
+
+7. Google Play: la cuenta del dueño es personal y nueva, así que hacen falta [12 testers inscritos 14 días seguidos](https://support.google.com/googleplay/android-developer/answer/14151465) en una prueba cerrada antes de pedir acceso a producción.
 
 ## Gráficos
 Viven en la carpeta del proyecto, `tiendas/`, no en git.

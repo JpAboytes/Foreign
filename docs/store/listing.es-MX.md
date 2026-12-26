@@ -9,7 +9,7 @@ Estado: lista para revisión del dueño (2026-12-26). No se ha enviado nada a la
 | Descripción corta (Google) | 80 | 73 |
 | Texto promocional (Apple) | 170 | 136 |
 | Palabras clave (Apple) | 100 | 94 |
-| Descripción completa | 4000 | 2069 |
+| Descripción completa | 4000 | 2086 |
 
 ## Nombre
 ```
@@ -76,7 +76,7 @@ UNA COMUNIDAD MÁS SEGURA
 - Un filtro detiene textos con lenguaje ofensivo antes de publicarlos.
 - Elimina tu cuenta y tus datos cuando quieras desde Configuración.
 
-Foreign es para estudiantes de nivel superior.
+Foreign es para estudiantes de nivel superior de 18 años o más.
 ```
 
 ## Categoría
@@ -92,7 +92,7 @@ Foreign es para estudiantes de nivel superior.
 | Seguridad infantil (Google) | https://jpaboytes.github.io/Foreign/seguridad-infantil/ |
 | Términos | https://jpaboytes.github.io/Foreign/terminos/ |
 | Marketing (Apple, opcional) | https://jpaboytes.github.io/Foreign/ |
-| Correo de contacto | PENDIENTE: `soporte@foreign.mx` y `privacidad@foreign.mx` son provisionales |
+| Correo de contacto | contactoappforeign@gmail.com |
 
 ## Notas de la versión
 ```

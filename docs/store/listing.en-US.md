@@ -9,7 +9,7 @@ Status: ready for owner review (2026-12-26). Nothing has been sent to the consol
 | Short description (Google) | 80 | 78 |
 | Promotional text (Apple) | 170 | 128 |
 | Keywords (Apple) | 100 | 99 |
-| Full description | 4000 | 2050 |
+| Full description | 4000 | 2067 |
 
 ## Name
 ```
@@ -76,7 +76,7 @@ A SAFER COMMUNITY
 - A filter stops text with offensive language before it is posted.
 - Delete your account and your data whenever you want from Settings.
 
-Foreign is for higher-education students.
+Foreign is for higher-education students aged 18 and over.
 ```
 
 ## Category
@@ -92,7 +92,7 @@ Foreign is for higher-education students.
 | Child safety standards (Google) | https://jpaboytes.github.io/Foreign/seguridad-infantil/ |
 | Terms | https://jpaboytes.github.io/Foreign/terminos/ |
 | Marketing (Apple, optional) | https://jpaboytes.github.io/Foreign/ |
-| Contact email | PENDING: the `@foreign.mx` addresses are placeholders |
+| Contact email | contactoappforeign@gmail.com |
 
 ## Release notes
 ```
