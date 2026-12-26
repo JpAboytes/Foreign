@@ -33,7 +33,7 @@ Pasos del dueño:
 ## Qué falta para completar la casilla
 1. Revisión y aprobación del dueño de todos los textos y de las respuestas de privacidad y edad (ver "Dudas" en cada archivo).
 2. Un correo de contacto real en lugar de `privacidad@foreign.mx` y `soporte@foreign.mx`, y quitar los avisos de «Borrador» y «Por confirmar» de `docs/web/` tras la revisión legal.
-3. Cambiar el ícono de la app, que hoy es el de la plantilla de Expo.
+3. Ver el ícono nuevo (#175) en un build.
 4. Crear la cuenta demo en el entorno real con datos semilla (`cuenta-demo.md`) y cargar las credenciales en las consolas (nunca en git).
 5. Capturar las respuestas en App Store Connect y Play Console, solo con aprobación explícita del dueño; la promoción a revisión y producción también requiere esa aprobación.
 6. Decidir el titular del copyright, el nombre del vendedor/desarrollador y la edad mínima (pendientes legales ya anotados en la política de privacidad).
@@ -43,8 +43,8 @@ Viven en la carpeta del proyecto, `tiendas/`, no en git.
 
 | Gráfico | Requisito | Estado |
 |---|---|---|
-| Ícono de la app (`MyApp/assets/images/icon.png`, `adaptive-icon.png`, `splash-icon.png`) | 1024x1024 sin transparencia | **No sirve:** son los círculos de la plantilla de Expo y Apple rechaza íconos provisionales. Propuesta en `tiendas/icono/` |
-| Ícono de Google Play | 512x512 PNG, máx. 1 MB | Propuesta en `tiendas/icono/` |
+| Ícono de la app (`MyApp/assets/images/icon.png`, `adaptive-icon.png`, `splash-icon.png`) | 1024x1024 sin transparencia | La mochila del logo, aprobada por el dueño el 2026-12-26 (#175) |
+| Ícono de Google Play | 512x512 PNG, máx. 1 MB | Listo en `tiendas/icono/` |
 | Gráfico destacado de Google Play | 1024x500 sin transparencia | Listo |
 | Capturas de iPhone 6.9" | 1320x2868, hasta 10 | 6 listas |
 | Capturas de iPad 13" | 2064x2752, obligatorias mientras `ios.supportsTablet` sea `true` | 6 listas |
