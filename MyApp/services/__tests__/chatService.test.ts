@@ -158,6 +158,16 @@ describe('chatService', () => {
     expect(mock.calls).toHaveLength(queries);
   });
 
+  it('getChatMessages trae los 50 más recientes, o los que se pidan', async () => {
+    mock.queue('messages', []);
+    getChatMessages('s1', jest.fn())();
+    await flush();
+    mock.queue('messages', []);
+    getChatMessages('s1', jest.fn(), undefined, 100)();
+    await flush();
+    expect(mock.calls.map((c) => c.ops.find(([op]) => op === 'limit')?.[1][0])).toEqual([50, 100]);
+  });
+
   it('getReceivedChatSessions mapea sesiones con no leídos y estudiante', async () => {
     const cb = jest.fn();
     mock.queue('chat_sessions', [

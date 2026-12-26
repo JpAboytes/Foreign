@@ -24,6 +24,7 @@ jest.mock('../ui/Skeleton', () => ({ __esModule: true, default: () => null, Skel
 
 const mockSend = jest.fn<(...args: unknown[]) => Promise<void>>();
 jest.mock('../../services/chatService', () => ({
+  MAX_MESSAGE: 4000,
   sendMessage: (...args: unknown[]) => mockSend(...args),
   getOrCreateDirectSession: jest.fn(),
   markMessagesAsRead: () => Promise.resolve(),
@@ -33,13 +34,18 @@ const mockMessages = [
   { id: '1', from: 'diego', text: 'El primero', timestamp: new Date(2026, 11, 22, 13, 20).getTime() },
   { id: '2', from: 'yo', text: 'El último', timestamp: new Date(2026, 11, 23, 9, 5).getTime() },
 ];
+const mockLoadOlder = jest.fn();
+const mockReload = jest.fn();
+let mockError: string | null = null;
 jest.mock('../../hooks/useDirectChat', () => ({
   useDirectChat: () => ({
-    sessionId: 's1', setSessionId: jest.fn(), messages: mockMessages, loading: false, error: null, reload: jest.fn(),
+    sessionId: 's1', setSessionId: jest.fn(), messages: mockMessages, loading: false, error: mockError,
+    reload: mockReload, loadOlder: mockLoadOlder,
   }),
 }));
 
 import ChatScreen from '../../app/extra/chat';
+import LoadFailure from '../common/LoadFailure';
 import MessageBubble from '../chat/MessageBubble';
 import Person from '../ui/Person';
 
@@ -92,6 +98,40 @@ describe('pantalla de chat', () => {
     await act(async () => button('chat-send').props.onPress());
     expect(tree.root.findAllByProps({ testID: 'chat-input' })[0]!.props.value).toBe('Hola');
     expect(alert).toHaveBeenCalledWith('No se pudo enviar', expect.any(String));
+  });
+
+  it('si falla el envío y ya escribía otro mensaje, conserva los dos', async () => {
+    jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    let fail!: (error: Error) => void;
+    mockSend.mockReturnValue(new Promise((_, reject) => (fail = reject)));
+    await write('Hola');
+    // Sin esperar al envío, que sigue en vuelo.
+    act(() => void button('chat-send').props.onPress());
+    await write('¿Vienes?');
+    await act(async () => fail(new Error('sin red')));
+    expect(tree.root.findAllByProps({ testID: 'chat-input' })[0]!.props.value).toBe('Hola\n¿Vienes?');
+  });
+
+  it('no deja escribir más de lo que acepta la base', () => {
+    expect(tree.root.findAllByProps({ testID: 'chat-input' })[0]!.props.maxLength).toBe(4000);
+  });
+
+  it('al llegar al final de la lista pide los mensajes anteriores', () => {
+    act(() => tree.root.findAllByProps({ testID: 'chat-list' })[0]!.props.onEndReached());
+    expect(mockLoadOlder).toHaveBeenCalledTimes(1);
+  });
+
+  it('si falla la carga con mensajes a la vista, los deja y ofrece reintentar', async () => {
+    mockError = 'No pudimos cargar los mensajes.';
+    let failedTree!: TestRenderer.ReactTestRenderer;
+    await act(async () => {
+      failedTree = TestRenderer.create(<ChatScreen />);
+    });
+    mockError = null;
+    expect(failedTree.root.findAllByType(MessageBubble)).toHaveLength(2);
+    act(() => failedTree.root.findByType(LoadFailure).props.onRetry());
+    expect(mockReload).toHaveBeenCalledTimes(1);
+    act(() => failedTree.unmount());
   });
 
   it('un borrador queda escrito, pero no se envía solo', async () => {

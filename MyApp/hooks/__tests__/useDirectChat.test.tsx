@@ -5,6 +5,7 @@ import TestRenderer, { act } from 'react-test-renderer';
 const mockFind: any = jest.fn();
 const mockSubscribe: any = jest.fn();
 jest.mock('../../services/chatService', () => ({
+  MESSAGES_PAGE: 50,
   findDirectSession: (...a: any[]) => mockFind(...a),
   subscribeToChatMessages: (...a: any[]) => mockSubscribe(...a),
 }));
@@ -40,7 +41,7 @@ describe('useDirectChat', () => {
     const { ref, done } = mount();
     expect(ref.current!.loading).toBe(true);
     await done;
-    expect(mockSubscribe).toHaveBeenCalledWith('s1', expect.any(Function), expect.any(Function));
+    expect(mockSubscribe).toHaveBeenCalledWith('s1', expect.any(Function), expect.any(Function), 50);
     expect(ref.current!.loading).toBe(false);
     expect(ref.current!.error).toBeNull();
     expect(ref.current!.messages).toHaveLength(1);
@@ -97,6 +98,45 @@ describe('useDirectChat', () => {
     expect(unsubscribe).toHaveBeenCalled();
     expect(ref.current!.error).toBeNull();
     expect(ref.current!.loading).toBe(false);
+  });
+
+  it('loadOlder pide 50 mensajes más, y ya no pide cuando están todos', async () => {
+    const all = Array.from({ length: 70 }, (_, i) => ({ id: `m${i}`, from: 'f1', text: `${i}`, timestamp: i }));
+    const unsubscribe = jest.fn();
+    mockFind.mockResolvedValue('s1');
+    mockSubscribe.mockImplementation((_id: any, ok: any, _onError: any, limit: number) => {
+      ok(all.slice(-limit));
+      return unsubscribe;
+    });
+    const { ref, done } = mount();
+    await done;
+    expect(ref.current!.messages).toHaveLength(50);
+
+    await act(async () => ref.current!.loadOlder());
+    expect(unsubscribe).toHaveBeenCalledTimes(1);
+    expect(ref.current!.messages).toHaveLength(70);
+    expect(ref.current!.messages[0]!.id).toBe('m0');
+
+    await act(async () => ref.current!.loadOlder());
+    expect(mockSubscribe).toHaveBeenCalledTimes(2);
+  });
+
+  it('si fallan los anteriores, los que ya estaban se quedan y reload los vuelve a pedir', async () => {
+    const page = Array.from({ length: 50 }, (_, i) => ({ id: `m${i}`, from: 'f1', text: `${i}`, timestamp: i }));
+    mockFind.mockResolvedValue('s1');
+    mockSubscribe.mockImplementation((_id: any, ok: any, onError: any, limit: number) => {
+      if (limit > 50) onError(new Error('sin red'));
+      else ok(page);
+      return jest.fn();
+    });
+    const { ref, done } = mount();
+    await done;
+    await act(async () => ref.current!.loadOlder());
+    expect(ref.current!.error).toBe('No pudimos cargar los mensajes.');
+    expect(ref.current!.messages).toHaveLength(50);
+
+    await act(async () => ref.current!.reload());
+    expect(mockSubscribe).toHaveBeenLastCalledWith('s1', expect.any(Function), expect.any(Function), 100);
   });
 
   it('sin usuario no busca ni se suscribe y deja de cargar', async () => {
