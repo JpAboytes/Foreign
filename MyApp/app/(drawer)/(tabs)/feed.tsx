@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useUser } from '../../../context/UserContext';
@@ -32,7 +32,8 @@ type Stop =
 
 export default function FeedScreen() {
   const router = useRouter();
-  const { user, userProfile } = useUser();
+  const { user, userProfile, loading: loadingUser, refreshProfile } = useUser();
+  const [retryingProfile, setRetryingProfile] = useState(false);
   const { posts, refreshing, loading, error, fetchPosts, reload, refreshPosts } = usePosts(userProfile);
   const { suggestions, requests, refresh: refreshSuggestions, add } = useSuggestions();
   const suggestion = suggestions[0];
@@ -57,6 +58,13 @@ export default function FeedScreen() {
       fetchPosts();
     }, [fetchPosts])
   );
+
+  // Al llegar el perfil se piden solas las postales.
+  const retryProfile = async () => {
+    setRetryingProfile(true);
+    await refreshProfile();
+    setRetryingProfile(false);
+  };
 
   const refreshAll = () => {
     refreshPosts();
@@ -139,6 +147,14 @@ export default function FeedScreen() {
   };
 
   const renderScreen = () => {
+    // Sin perfil no se sabe de quién son las postales: sin este aviso se quedaba cargando para siempre.
+    if (user && !userProfile && !loadingUser && !retryingProfile) {
+      return (
+        <View style={styles.error} testID="feed-profile-error">
+          <ErrorState message="No pudimos cargar tu perfil." onRetry={retryProfile} />
+        </View>
+      );
+    }
     if (loading) return <CardListSkeleton testID="feed-loading" label="Cargando postales" height={420} count={2} />;
     if (error && posts.length === 0) {
       return (
