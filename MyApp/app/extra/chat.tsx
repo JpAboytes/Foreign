@@ -9,6 +9,7 @@ import {
   sendMessage,
   getOrCreateDirectSession,
   markMessagesAsRead,
+  MAX_MESSAGE,
   RealtimeChatMessage,
 } from '../../services/chatService';
 import { excludeBlocked } from '../../services/moderationService';
@@ -19,6 +20,7 @@ import { useBlockedIds } from '../../hooks/useBlockedIds';
 import MaxWidthContainer from '../../components/MaxWidthContainer';
 import ErrorState from '../../components/common/ErrorState';
 import EmptyState from '../../components/common/EmptyState';
+import LoadFailure from '../../components/common/LoadFailure';
 import { useDirectChat } from '../../hooks/useDirectChat';
 import { logError } from '../../services/monitoring';
 import ScreenHeader from '../../components/navigation/ScreenHeader';
@@ -38,7 +40,7 @@ export default function ChatScreen() {
   const [input, setInput] = useState(draft ?? '');
   const [friend, setFriend] = useState<UserProfile | null>(null);
   // Sesión y mensajes en tiempo real (el servicio cierra el canal en el cleanup)
-  const { sessionId, setSessionId, messages, loading, error, reload } = useDirectChat(
+  const { sessionId, setSessionId, messages, loading, error, reload, loadOlder } = useDirectChat(
     currentUser?.id,
     friendId,
     authLoading
@@ -65,7 +67,8 @@ export default function ChatScreen() {
       await sendMessage(id, currentUser.id, text);
     } catch (error) {
       logError('Error enviando mensaje', error);
-      setInput(text);
+      // Si mientras tanto empezó a escribir otro mensaje, se queda junto al que no salió.
+      setInput((current) => (current ? `${text}\n${current}` : text));
       if (error instanceof ObjectionableContentError) {
         Alert.alert('Contenido no permitido', error.message);
         return;
@@ -126,14 +129,24 @@ export default function ChatScreen() {
   const renderMessages = () => {
     if (newestFirst.length > 0) {
       return (
-        <FlatList
-          inverted
-          data={newestFirst}
-          renderItem={renderItem}
-          keyExtractor={(item) => item.id}
-          contentContainerStyle={styles.list}
-          keyboardShouldPersistTaps="handled"
-        />
+        <>
+          {/* También si no cargaron los anteriores: volver a leer los pide. */}
+          {!!error && (
+            <View style={styles.failure}>
+              <LoadFailure text="No pudimos actualizar el chat." onRetry={reload} testID="chat-stale" />
+            </View>
+          )}
+          <FlatList
+            inverted
+            data={newestFirst}
+            renderItem={renderItem}
+            keyExtractor={(item) => item.id}
+            contentContainerStyle={styles.list}
+            onEndReached={loadOlder}
+            keyboardShouldPersistTaps="handled"
+            testID="chat-list"
+          />
+        </>
       );
     }
     if (loading) {
@@ -181,6 +194,7 @@ export default function ChatScreen() {
           onChangeText={setInput}
           onSend={handleSend}
           sendLabel="Enviar"
+          maxLength={MAX_MESSAGE}
           inputTestID="chat-input"
           sendTestID="chat-send"
           style={{ paddingBottom: insets.bottom + spacing.sm }}
@@ -194,5 +208,6 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
   list: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   state: { flex: 1 },
+  failure: { paddingHorizontal: spacing.lg },
   centered: { justifyContent: 'center' },
 });

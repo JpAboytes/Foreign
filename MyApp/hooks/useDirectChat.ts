@@ -1,12 +1,12 @@
 import { useState, useEffect, useCallback } from 'react';
-import { findDirectSession, subscribeToChatMessages, RealtimeChatMessage } from '../services/chatService';
+import { findDirectSession, MESSAGES_PAGE, subscribeToChatMessages, RealtimeChatMessage } from '../services/chatService';
 import { logError } from '../services/monitoring';
 
 /**
  * Mensajes en tiempo real del chat directo con un amigo. `userId` null/undefined = sin sesión
  * (no carga). Si aún no hay conversación, `sessionId` es null y `messages` queda vacío; la
  * pantalla la crea al enviar el primer mensaje y llama a `setSessionId`.
- * `reload` vuelve a buscar la conversación y a suscribirse.
+ * `reload` vuelve a buscar la conversación y a suscribirse; `loadOlder` trae los mensajes anteriores.
  */
 export function useDirectChat(userId?: string | null, friendId?: string, authLoading = false) {
   const [sessionId, setSessionId] = useState<string | null>(null);
@@ -14,6 +14,7 @@ export function useDirectChat(userId?: string | null, friendId?: string, authLoa
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const [limit, setLimit] = useState(MESSAGES_PAGE);
 
   // 1) Buscar la sesión con el amigo (se crea al enviar el primer mensaje)
   useEffect(() => {
@@ -55,9 +56,10 @@ export function useDirectChat(userId?: string | null, friendId?: string, authLoa
       () => {
         setError('No pudimos cargar los mensajes.');
         setLoading(false);
-      }
+      },
+      limit
     );
-  }, [sessionId, attempt]);
+  }, [sessionId, attempt, limit]);
 
   const reload = useCallback(() => {
     setError(null);
@@ -65,5 +67,11 @@ export function useDirectChat(userId?: string | null, friendId?: string, authLoa
     setAttempt((n) => n + 1);
   }, []);
 
-  return { sessionId, setSessionId, messages, loading, error, reload };
+  const count = messages.length;
+  const loadOlder = useCallback(() => {
+    // Menos de los pedidos: ya están todos.
+    if (count >= limit) setLimit(limit + MESSAGES_PAGE);
+  }, [count, limit]);
+
+  return { sessionId, setSessionId, messages, loading, error, reload, loadOlder };
 }
