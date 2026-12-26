@@ -2,7 +2,7 @@ import { Platform } from 'react-native';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import * as Crypto from 'expo-crypto';
 import * as Linking from 'expo-linking';
-import type { AuthError, User } from '@supabase/supabase-js';
+import { isAuthRetryableFetchError, type AuthError, type User } from '@supabase/supabase-js';
 import { supabase } from './supabase/client';
 import GoogleSignIn from '../modules/google-sign-in/src/GoogleSignInModule';
 import { unregisterPushToken } from './pushService';
@@ -53,8 +53,12 @@ const authErrorMessages: Record<string, string> = {
   invalid_credentials: 'Correo o contraseña incorrectos.',
   email_not_confirmed: 'Confirma tu correo antes de iniciar sesión.',
   user_already_exists: 'Ya existe una cuenta con ese correo.',
+  email_exists: 'Ya existe una cuenta con ese correo.',
+  email_address_invalid: 'Revisa que tu correo esté bien escrito.',
+  user_banned: 'Esta cuenta está suspendida.',
   weak_password: 'La contraseña es demasiado débil.',
   over_email_send_rate_limit: 'Demasiados intentos. Espera unos minutos.',
+  over_request_rate_limit: 'Demasiados intentos. Espera unos minutos.',
   otp_expired: 'El enlace expiró o ya se usó. Solicita uno nuevo.',
   same_password: 'La contraseña nueva debe ser distinta a la anterior.',
   session_not_found: 'Tu sesión expiró. Solicita un nuevo enlace.',
@@ -73,15 +77,23 @@ export const getAuthCallbackUrl = (): string => Linking.createURL('auth-callback
 let passwordRecoveryPending = false;
 export const isPasswordRecoveryPending = (): boolean => passwordRecoveryPending;
 
+// Mensaje en español para mostrar. El original viene en inglés y puede traer el correo: no se enseña ni se reporta.
 const toError = (error: AuthError | Error, fallback: string): Error => {
   const code = 'code' in error ? error.code : undefined;
-  return new Error((code && authErrorMessages[code]) || error.message || fallback);
+  const known = code && authErrorMessages[code];
+  if (known) return new Error(known);
+  if (isAuthRetryableFetchError(error) && !error.status) {
+    return new Error('No hay conexión. Revisa tu internet e inténtalo de nuevo.');
+  }
+  const status = 'status' in error ? error.status : undefined;
+  logError('Error de acceso sin mensaje propio', new Error(`${code || error.name || 'desconocido'} (${status ?? 'sin estado'})`));
+  return new Error(fallback);
 };
 
 // Iniciar sesión con correo electrónico y contraseña
 export const loginWithEmail = async (email: string, password: string): Promise<AuthUser> => {
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error) throw toError(error, 'Error al iniciar sesión');
+  if (error) throw toError(error, 'No pudimos iniciar tu sesión. Inténtalo de nuevo.');
   return data.user;
 };
 
@@ -100,14 +112,14 @@ export const registerWithEmail = async (
   assertCleanContent(profileData.university);
   (profileData.interests ?? []).forEach((interest) => assertCleanContent(interest));
   const { data, error } = await supabase.auth.signUp({
-    email,
+    email: email.trim(), // el autocompletado del teclado suele dejar un espacio al final
     password,
     options: {
       data: { ...profileData, terms_version: TERMS_VERSION },
       emailRedirectTo: getAuthCallbackUrl(),
     },
   });
-  if (error) throw toError(error, 'Error al registrar usuario');
+  if (error) throw toError(error, 'No pudimos crear tu cuenta. Revisa tu correo e inténtalo de nuevo.');
   return { user: data.user, needsEmailConfirmation: !data.session };
 };
 
@@ -118,7 +130,7 @@ export const signInWithGoogle = async (idToken: string, nonce?: string): Promise
     token: idToken,
     nonce,
   });
-  if (error) throw toError(error, 'Error al iniciar sesión con Google');
+  if (error) throw toError(error, 'No pudimos entrar con Google. Inténtalo de nuevo.');
   return data.user;
 };
 
@@ -172,7 +184,7 @@ export const signInWithApple = async (): Promise<AuthUser | null> => {
     });
   } catch (error: any) {
     if (error?.code === 'ERR_REQUEST_CANCELED') return null;
-    throw toError(error, 'Error al iniciar sesión con Apple');
+    throw toError(error, 'No pudimos entrar con Apple. Inténtalo de nuevo.');
   }
 
   if (!credential.identityToken) {
@@ -184,7 +196,7 @@ export const signInWithApple = async (): Promise<AuthUser | null> => {
     token: credential.identityToken,
     nonce: rawNonce,
   });
-  if (error) throw toError(error, 'Error al iniciar sesión con Apple');
+  if (error) throw toError(error, 'No pudimos entrar con Apple. Inténtalo de nuevo.');
 
   // Apple solo manda el nombre la primera vez; el token no lo incluye.
   const fullName = [credential.fullName?.givenName, credential.fullName?.familyName]
@@ -205,7 +217,7 @@ export const acceptTerms = async (userId: string): Promise<void> => {
     .from('profiles')
     .update({ terms_accepted_at: new Date().toISOString(), terms_version: TERMS_VERSION })
     .eq('id', userId);
-  if (error) throw toError(error as unknown as Error, 'No se pudo registrar la aceptación de los términos');
+  if (error) throw toError(error as unknown as Error, 'No pudimos guardar que aceptaste los términos. Revisa tu conexión e inténtalo de nuevo.');
 };
 
 // Cerrar sesión
@@ -253,7 +265,7 @@ export const resetPassword = async (email: string): Promise<void> => {
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
     redirectTo: getResetPasswordRedirectUrl(),
   });
-  if (error) throw toError(error, 'Error al restablecer contraseña');
+  if (error) throw toError(error, 'No pudimos enviarte el enlace. Inténtalo de nuevo.');
 };
 
 const decodeParam = (value: string): string => {
@@ -292,11 +304,7 @@ export const createSessionFromUrl = async (url: string): Promise<SessionLinkType
 
   if (params.error || params.error_code || params.error_description) {
     const code = params.error_code;
-    throw new Error(
-      (code && authErrorMessages[code]) ||
-        params.error_description ||
-        'El enlace no es válido o ya expiró.'
-    );
+    throw new Error((code && authErrorMessages[code]) || 'El enlace no es válido o ya expiró.');
   }
 
   const type = params.type || 'unknown';
@@ -310,11 +318,11 @@ export const createSessionFromUrl = async (url: string): Promise<SessionLinkType
         access_token: params.access_token,
         refresh_token: params.refresh_token,
       });
-      if (error) throw toError(error, 'No se pudo validar el enlace');
+      if (error) throw toError(error, 'No pudimos validar el enlace. Solicita uno nuevo.');
     } else if (params.code) {
       // Flujo PKCE (si se activa): el código se canjea por la sesión.
       const { error } = await supabase.auth.exchangeCodeForSession(params.code);
-      if (error) throw toError(error, 'No se pudo validar el enlace');
+      if (error) throw toError(error, 'No pudimos validar el enlace. Solicita uno nuevo.');
     } else {
       throw new Error('El enlace no es válido o ya expiró.');
     }
@@ -332,6 +340,6 @@ export const updatePassword = async (newPassword: string): Promise<void> => {
     throw new Error(`La contraseña debe tener al menos ${MIN_PASSWORD_LENGTH} caracteres.`);
   }
   const { error } = await supabase.auth.updateUser({ password: newPassword });
-  if (error) throw toError(error, 'No se pudo actualizar la contraseña');
+  if (error) throw toError(error, 'No pudimos guardar tu contraseña. Inténtalo de nuevo.');
   passwordRecoveryPending = false;
 };

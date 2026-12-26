@@ -60,8 +60,8 @@ describe('aceptación de términos', () => {
     expect(mockEq).toHaveBeenCalledWith('id', 'u1');
   });
 
-  it('acceptTerms propaga el error', async () => {
+  it('acceptTerms avisa en español si no se guardó', async () => {
     mockEq.mockResolvedValue({ error: new Error('rls') });
-    await expect(acceptTerms('u1')).rejects.toThrow('rls');
+    await expect(acceptTerms('u1')).rejects.toThrow('No pudimos guardar que aceptaste los términos.');
   });
 });

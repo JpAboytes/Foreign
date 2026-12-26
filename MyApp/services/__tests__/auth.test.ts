@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, jest } from '@jest/globals';
+import { AuthRetryableFetchError } from '@supabase/supabase-js';
 
 const mockSignIn = jest.fn<(...a: any[]) => Promise<any>>();
 const mockSignUp = jest.fn<(...a: any[]) => Promise<any>>();
@@ -104,14 +105,22 @@ describe('loginWithEmail', () => {
     await expect(loginWithEmail('a@b.mx', 'pw')).rejects.toThrow(msg);
   });
 
-  it('usa el mensaje original si el código no está mapeado', async () => {
-    mockSignIn.mockResolvedValue({ data: {}, error: { code: 'otro', message: 'boom' } });
-    await expect(loginWithEmail('a@b.mx', 'pw')).rejects.toThrow('boom');
+  it('sin internet lo dice en español', async () => {
+    mockSignIn.mockResolvedValue({ data: {}, error: new AuthRetryableFetchError('Network request failed', 0) });
+    await expect(loginWithEmail('a@b.mx', 'pw')).rejects.toThrow('No hay conexión. Revisa tu internet e inténtalo de nuevo.');
   });
 
-  it('usa el texto por defecto si no hay código ni mensaje', async () => {
-    mockSignIn.mockResolvedValue({ data: {}, error: { message: '' } });
-    await expect(loginWithEmail('a@b.mx', 'pw')).rejects.toThrow('Error al iniciar sesión');
+  it('si falla el servidor no culpa a la conexión', async () => {
+    mockSignIn.mockResolvedValue({ data: {}, error: new AuthRetryableFetchError('Bad Gateway', 502) });
+    await expect(loginWithEmail('a@b.mx', 'pw')).rejects.toThrow('No pudimos iniciar tu sesión. Inténtalo de nuevo.');
+  });
+
+  it('un código desconocido no enseña ni registra el mensaje en inglés, que puede traer el correo', async () => {
+    mockSignIn.mockResolvedValue({ data: {}, error: { code: 'otro', message: 'User a@b.mx not allowed' } });
+    await expect(loginWithEmail('a@b.mx', 'pw')).rejects.toThrow('No pudimos iniciar tu sesión. Inténtalo de nuevo.');
+    const logged = (console.error as jest.Mock).mock.calls.flat().map(String).join(' ');
+    expect(logged).toContain('otro');
+    expect(logged).not.toContain('a@b.mx');
   });
 });
 
@@ -140,6 +149,12 @@ describe('registerWithEmail', () => {
     expect((mockSignUp.mock.calls[0][0] as any).options.data.terms_version).toBe(TERMS_VERSION);
   });
 
+  it('quita el espacio que deja el autocompletado en el correo', async () => {
+    mockSignUp.mockResolvedValue({ data: { user, session: null }, error: null });
+    await registerWithEmail('a@b.mx ', 'pw', {}, true);
+    expect((mockSignUp.mock.calls[0][0] as any).email).toBe('a@b.mx');
+  });
+
   it('mapea user_already_exists y weak_password', async () => {
     mockSignUp.mockResolvedValue({ data: {}, error: { code: 'user_already_exists', message: 'x' } });
     await expect(registerWithEmail('a@b.mx', 'pw', {}, true)).rejects.toThrow('Ya existe una cuenta con ese correo.');
@@ -157,7 +172,7 @@ describe('signInWithGoogle', () => {
 
   it('lanza el error de Supabase', async () => {
     mockSignInWithIdToken.mockResolvedValue({ data: {}, error: { message: 'bad token' } });
-    await expect(signInWithGoogle('tok')).rejects.toThrow('bad token');
+    await expect(signInWithGoogle('tok')).rejects.toThrow('No pudimos entrar con Google. Inténtalo de nuevo.');
   });
 });
 
@@ -241,9 +256,9 @@ describe('signInWithApple', () => {
     expect(mockSignInWithIdToken).not.toHaveBeenCalled();
   });
 
-  it('propaga otros errores de Apple', async () => {
+  it('explica en español otros errores de Apple', async () => {
     mockAppleSignIn.mockRejectedValue(new Error('apple down'));
-    await expect(signInWithApple()).rejects.toThrow('apple down');
+    await expect(signInWithApple()).rejects.toThrow('No pudimos entrar con Apple. Inténtalo de nuevo.');
   });
 
   it('falla si Apple no devuelve identityToken', async () => {
@@ -254,7 +269,7 @@ describe('signInWithApple', () => {
   it('lanza si Supabase rechaza el token', async () => {
     mockAppleSignIn.mockResolvedValue({ identityToken: 'idt' });
     mockSignInWithIdToken.mockResolvedValue({ data: {}, error: { message: 'nonce mismatch' } });
-    await expect(signInWithApple()).rejects.toThrow('nonce mismatch');
+    await expect(signInWithApple()).rejects.toThrow('No pudimos entrar con Apple. Inténtalo de nuevo.');
   });
 });
 
@@ -368,10 +383,10 @@ describe('createSessionFromUrl', () => {
     expect(mockSetSession).not.toHaveBeenCalled();
   });
 
-  it('usa error_description decodificado si no hay código mapeado', async () => {
+  it('no enseña error_description, que viene en inglés', async () => {
     await expect(
-      createSessionFromUrl('foreign://reset-password#error=x&error_description=Algo+sali%C3%B3+mal')
-    ).rejects.toThrow('Algo salió mal');
+      createSessionFromUrl('foreign://reset-password#error=x&error_description=Email+link+is+invalid')
+    ).rejects.toThrow('El enlace no es válido o ya expiró.');
   });
 
   it('lanza si la URL no trae tokens', async () => {
@@ -382,7 +397,7 @@ describe('createSessionFromUrl', () => {
 
   it('lanza si setSession falla', async () => {
     mockSetSession.mockResolvedValue({ error: { message: 'bad jwt' } });
-    await expect(createSessionFromUrl('foreign://x#access_token=a&refresh_token=b')).rejects.toThrow('bad jwt');
+    await expect(createSessionFromUrl('foreign://x#access_token=a&refresh_token=b')).rejects.toThrow('No pudimos validar el enlace. Solicita uno nuevo.');
   });
 });
 
