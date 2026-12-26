@@ -5,18 +5,20 @@ import TestRenderer, { act } from 'react-test-renderer';
 
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
-const mockParams: { friendId: string; friendName: string; draft?: string } = { friendId: 'diego', friendName: 'Diego' };
+const mockParams: { friendId: string; friendName?: string; draft?: string } = { friendId: 'diego', friendName: 'Diego' };
 jest.mock('expo-router', () => ({
   useRouter: () => ({ back: jest.fn() }),
   useLocalSearchParams: () => mockParams,
 }));
 jest.mock('../../hooks/useAuth', () => ({ useAuth: () => [{ user: { id: 'yo' }, isLoading: false }] }));
 jest.mock('../../hooks/useBlockedIds', () => ({ useBlockedIds: () => ({ blockedIds: [], addBlocked: jest.fn() }) }));
+const mockConfirmBlock = jest.fn();
 jest.mock('../../hooks/useModeration', () => ({
-  useModeration: () => ({ openReportMenu: jest.fn(), confirmBlock: jest.fn() }),
+  useModeration: () => ({ openReportMenu: jest.fn(), confirmBlock: mockConfirmBlock }),
 }));
 jest.mock('../../services/moderationService', () => ({ excludeBlocked: (items: unknown[]) => items }));
-jest.mock('../../services/userService', () => ({ getUserProfile: () => Promise.resolve(null) }));
+let mockProfile: { name: string; photo?: string } | null = null;
+jest.mock('../../services/userService', () => ({ getUserProfile: () => Promise.resolve(mockProfile) }));
 jest.mock('../../services/notificationService', () => ({ markChatNotificationsRead: () => Promise.resolve() }));
 jest.mock('../ui/Skeleton', () => ({ __esModule: true, default: () => null, SkeletonGroup: () => null }));
 
@@ -39,6 +41,7 @@ jest.mock('../../hooks/useDirectChat', () => ({
 
 import ChatScreen from '../../app/extra/chat';
 import MessageBubble from '../chat/MessageBubble';
+import Person from '../ui/Person';
 
 let tree: TestRenderer.ReactTestRenderer;
 
@@ -101,5 +104,24 @@ describe('pantalla de chat', () => {
     expect(mockSend).not.toHaveBeenCalled();
     act(() => draftTree.unmount());
     delete mockParams.draft;
+  });
+
+  it('abierto desde un push, sin nombre en la ruta, usa el del perfil', async () => {
+    delete mockParams.friendName;
+    mockProfile = { name: 'Diego Ruiz', photo: 'https://foto' };
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    let pushTree!: TestRenderer.ReactTestRenderer;
+    await act(async () => {
+      pushTree = TestRenderer.create(<ChatScreen />);
+    });
+    const { name, photo } = pushTree.root.findByType(Person).props;
+    expect([name, photo]).toEqual(['Diego Ruiz', 'https://foto']);
+
+    act(() => pushTree.root.findAllByType(MessageBubble)[1]!.props.onLongPress());
+    alert.mock.lastCall![2]!.find(({ text }) => text === 'Bloquear usuario')!.onPress!();
+    expect(mockConfirmBlock).toHaveBeenCalledWith('diego', 'Diego Ruiz', expect.any(Function));
+    act(() => pushTree.unmount());
+    mockParams.friendName = 'Diego';
+    mockProfile = null;
   });
 });
