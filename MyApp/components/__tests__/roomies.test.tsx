@@ -24,6 +24,8 @@ jest.mock('../ui/DateField', () => () => null);
 const mockQueue = jest.fn<() => any>();
 jest.mock('../../hooks/useReportsQueue', () => ({ useReportsQueue: () => mockQueue() }));
 jest.mock('../../services/raiteTripService', () => ({ deleteRaite: jest.fn() }));
+jest.mock('../../services/adminService', () => ({ deleteAdminItem: jest.fn() }));
+jest.mock('../../services/commentService', () => ({ deleteComment: jest.fn() }));
 jest.mock('../../services/planService', () => ({ deletePlan: jest.fn(), deletePlanMessage: jest.fn() }));
 let mockUserId = 'yo';
 jest.mock('../../context/UserContext', () => ({

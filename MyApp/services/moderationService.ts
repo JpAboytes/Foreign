@@ -170,7 +170,7 @@ const fetchSummaries = async (rows: ReportedRow[]) => {
     if (error || !data) return;
     for (const row of data as any[]) {
       const value = row[source.column];
-      if (typeof value === 'string' && value.trim()) summaries.set(targetKey(type, row.id), value.trim());
+      if (typeof value === 'string') summaries.set(targetKey(type, row.id), value.trim() || 'Sin texto');
     }
   });
 
