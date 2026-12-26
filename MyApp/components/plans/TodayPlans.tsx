@@ -19,7 +19,7 @@ type Props = {
   reload: () => Promise<void>;
 };
 
-/** Parada de Inicio: hasta 5 planes de hoy, o una línea para armar uno. */
+/** Bloque de Inicio: hasta 5 planes de hoy, o una línea para armar uno. */
 export default function TodayPlans({ plans, userId, reload }: Props) {
   const router = useRouter();
   const { open, join, joiningId, sheets } = usePlanCards(userId, reload);
