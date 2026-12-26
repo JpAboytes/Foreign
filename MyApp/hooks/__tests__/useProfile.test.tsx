@@ -23,6 +23,11 @@ jest.mock('../../services/profileService', () => ({
   removeFriend: jest.fn(),
   getFriendIds: (...a: any[]) => mockFriendIds(...a),
 }));
+jest.mock('../../services/universityService', () => ({
+  getUniversityBadge: async () => null,
+  getMyVerification: async () => ({ status: 'none' }),
+  getMyUniversityRequest: async () => null,
+}));
 jest.mock('../../services/monitoring', () => ({ logError: jest.fn() }));
 
 import { useProfile } from '../useProfile';

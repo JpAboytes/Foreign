@@ -218,6 +218,11 @@ describe('getRouteForPushData', () => {
       pathname: '/(drawer)/(adminTabs)/reports',
     });
   });
+  it('university_request lleva a las solicitudes del panel', () => {
+    expect(getRouteForPushData({ type: 'university_request', content_id: 's1', from_user_id: 'u9' })).toEqual({
+      pathname: '/(drawer)/(adminTabs)/universities',
+    });
+  });
   it('friend_request va a notificaciones y sin tipo no navega', () => {
     expect(getRouteForPushData({ type: 'friend_request' })).toEqual({ pathname: '/extra/notifications' });
     expect(getRouteForPushData({})).toBeNull();

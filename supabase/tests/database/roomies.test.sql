@@ -17,6 +17,7 @@ create function public.__lid(n int) returns uuid language sql immutable as
 create function public.__sees() returns int language sql as
   $$select count(*)::int from public.housing_listings where owner_id = public.__uid('a')$$;
 
+insert into public.universities (short_name, name) values ('UPR', 'Universidad Prueba');
 insert into public.campuses (id, university, short_name, campus, city, state, latitude, longitude) values
   ('c0000000-0000-4000-8000-000000000030', 'Universidad Prueba', 'UPR', 'Norte', 'Mexicali', 'Baja California', 32.6, -115.4);
 insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, is_anonymous, created_at, updated_at)

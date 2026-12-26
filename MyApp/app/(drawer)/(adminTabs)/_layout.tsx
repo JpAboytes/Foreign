@@ -3,6 +3,17 @@ import { TouchableOpacity, Platform } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useNavigation, DrawerActions } from "expo-router/react-navigation";
 import * as Haptics from "expo-haptics";
+import ScreenHeader from "../../../components/navigation/ScreenHeader";
+import { colors } from "../../../theme";
+
+/** Pantallas del panel que ya usan el diseño de la app. */
+const redesigned = (title: string) => ({
+  title,
+  header: ({ options, navigation }: { options: { title?: string }; navigation: { goBack: () => void } }) => (
+    <ScreenHeader title={options.title ?? ""} onBack={navigation.goBack} />
+  ),
+  contentStyle: { backgroundColor: colors.background },
+});
 
 export default function StackHome() {
   const navigation = useNavigation();
@@ -71,6 +82,10 @@ export default function StackHome() {
           headerTitle: "Reportes",
         }}
       />
+      <Stack.Screen name="universities" options={redesigned("Universidades")} />
+      <Stack.Screen name="activateUniversity" options={redesigned("Activar universidad")} />
+      <Stack.Screen name="joinUniversity" options={redesigned("Unir solicitudes")} />
+      <Stack.Screen name="universityDetail" options={redesigned("Universidad")} />
 
     </Stack>
   );

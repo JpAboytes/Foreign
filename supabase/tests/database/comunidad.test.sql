@@ -10,6 +10,7 @@ create function public.__uid(l text) returns uuid language sql immutable as
 create function public.__as(l text) returns void language sql as
   $$select set_config('request.jwt.claims', json_build_object('sub', public.__uid(l), 'role', 'authenticated')::text, true)$$;
 
+insert into public.universities (short_name, name) values ('UPX', 'Universidad Prueba'), ('NVA', 'Nueva');
 insert into public.campuses (id, university, short_name, campus, city, state, latitude, longitude, is_active) values
   ('c0000000-0000-4000-8000-000000000001', 'Universidad Prueba', 'UPX', 'Norte', 'Mexicali', 'Baja California', 32.6, -115.4, true),
   ('c0000000-0000-4000-8000-000000000002', 'Universidad Prueba', 'UPX', 'Cerrado', 'Mexicali', 'Baja California', 32.6, -115.4, false);
@@ -163,7 +164,7 @@ select ok(not exists (select 1 from public.suggest_people(50) where id = public.
 
 -- Siglas de un campus
 reset role;
-update public.campuses set short_name = 'UPZ' where id = 'c0000000-0000-4000-8000-000000000001';
+update public.universities set short_name = 'UPZ' where short_name = 'UPX';
 select is((select university from public.profiles where id = public.__uid('b')), 'UPZ', 'cambiar las siglas actualiza los perfiles');
 
 select * from finish();

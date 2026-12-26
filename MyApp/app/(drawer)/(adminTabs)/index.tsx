@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useCallback, useState } from 'react';
 import { 
   StyleSheet, 
   Text, 
@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import { Ionicons, MaterialIcons, FontAwesome5, MaterialCommunityIcons } from '@expo/vector-icons';
 import { getAdminCounts, type AdminCategory, type AdminCounts } from '../../../services/adminService';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import MaxWidthContainer from '../../../components/MaxWidthContainer';
 
 import { logError } from '../../../services/monitoring';
@@ -25,14 +25,16 @@ export default function App() {
     posts: null,
     locations: null,
     forums: null,
+    universities: null,
   });
 
-  useEffect(() => {
+  // Al regresar de una pantalla del panel, los totales pudieron cambiar.
+  useFocusEffect(useCallback(() => {
     getAdminCounts()
       .then(setCounts)
       .catch((error) => logError('Error fetching counts', error))
       .finally(() => setLoading(false));
-  }, []);
+  }, []));
 
   const openCategory = (category: AdminCategory) =>
     router.push({ pathname: '/(drawer)/(adminTabs)/manageUsers', params: { category } });
@@ -79,8 +81,18 @@ export default function App() {
       onPress: () => openCategory('forums')
     },
     {
+      id: 'universities',
+      title: 'Universidades',
+      icon: <Ionicons name="school-outline" size={28} color="#b388ff" />,
+      count: counts.universities,
+      countLabel: 'Solicitudes por revisar',
+      action: 'Ir a la gestión de Universidades',
+      onPress: () => router.push('/(drawer)/(adminTabs)/universities')
+    },
+    {
       id: 'reports',
       title: 'Reportes',
+      countLabel: 'Cola de moderación',
       icon: <MaterialIcons name="flag" size={28} color="#b388ff" />,
       action: 'Ir a la cola de moderación',
       onPress: () => router.push('/(drawer)/(adminTabs)/reports')
@@ -111,7 +123,7 @@ export default function App() {
                     {section.count ?? '—'}
                   </Text>
                 )}
-                <Text style={styles.countLabel}>{section.id === 'reports' ? 'Cola de moderación' : `Total de ${section.title}`}</Text>
+                <Text style={styles.countLabel}>{section.countLabel ?? `Total de ${section.title}`}</Text>
               </View>
               <TouchableOpacity
                 testID={`admin-open-${section.id}`}

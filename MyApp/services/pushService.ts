@@ -6,7 +6,12 @@ import { Platform } from 'react-native';
 import { supabase } from './supabase/client';
 
 import { logError, logWarning } from './monitoring';
-import { isPlanNotification, planNotificationPath, isRaiteTripNotification } from '../utils/notificationText';
+import {
+  isPlanNotification,
+  isRaiteTripNotification,
+  planNotificationPath,
+  universityNotificationPath,
+} from '../utils/notificationText';
 // Datos que envía la cola de push (ver trigger enqueue_push_for_notification).
 export interface PushData {
   notification_id?: string;
@@ -171,6 +176,8 @@ export const getRouteForPushData = (data: PushData | null | undefined): PushRout
   if (isPlanNotification(type)) {
     return contentId ? { pathname: planNotificationPath(type), params: { planId: contentId } } : null;
   }
+  const universityPath = universityNotificationPath(type);
+  if (universityPath) return { pathname: universityPath };
   if (type === 'raite_request') {
     return {
       pathname: '/(drawer)/(tabs)/map',
@@ -181,6 +188,7 @@ export const getRouteForPushData = (data: PushData | null | undefined): PushRout
     // Aviso a administradores (Apple 1.2): lleva a la cola de moderación.
     return { pathname: '/(drawer)/(adminTabs)/reports' };
   }
+  if (type === 'university_request') return { pathname: '/(drawer)/(adminTabs)/universities' };
   // Solicitudes de amistad, raites aceptados/cancelados y demás: bandeja de notificaciones.
   return { pathname: '/extra/notifications' };
 };

@@ -15,12 +15,15 @@ interface ProfileEditFormProps {
   profile: UserProfile;
   onSave: (updates: Partial<UserProfile>) => Promise<void>;
   onCancel: () => void;
+  /** Cierra la edición y abre la solicitud de universidad. */
+  onRequestUniversity?: (name: string) => void;
 }
 
 export default function ProfileEditForm({ 
   profile, 
   onSave, 
-  onCancel 
+  onCancel,
+  onRequestUniversity,
 }: ProfileEditFormProps) {
   const [name, setName] = useState(profile.name || '');
   const [campus, setCampus] = useState<CampusValue>({
@@ -34,6 +37,24 @@ export default function ProfileEditForm({
   );
   
   const [saving, setSaving] = useState(false);
+
+  // La solicitud va en otra pantalla y este formulario la taparía: hay que cerrarlo.
+  const requestUniversity = (typed: string) => {
+    const changed =
+      name !== (profile.name || '') ||
+      campus.campusId !== (profile.campusId ?? null) ||
+      originState !== (profile.originState || '') ||
+      origin !== (profile.origin || '') ||
+      selectedInterests.join() !== (profile.interests || []).join();
+    if (!changed) {
+      onRequestUniversity?.(typed);
+      return;
+    }
+    Alert.alert('¿Salir sin guardar?', 'Se perderán los cambios de tu perfil.', [
+      { text: 'Seguir editando', style: 'cancel' },
+      { text: 'Salir', style: 'destructive', onPress: () => onRequestUniversity?.(typed) },
+    ]);
+  };
 
   const handleSave = async () => {
     if (!name.trim()) {
@@ -65,7 +86,12 @@ export default function ProfileEditForm({
         maxLength={PROFILE_NAME_MAX_LENGTH}
         placeholder="Tu nombre"
       />
-      <CampusPicker testID="edit-profile-campus" value={campus} onChange={setCampus} />
+      <CampusPicker
+        testID="edit-profile-campus"
+        value={campus}
+        onChange={setCampus}
+        onRequest={onRequestUniversity && requestUniversity}
+      />
       <OriginStatePicker testID="edit-profile-state" value={originState} onChange={setOriginState} />
       <Field
         label="Ciudad de origen (opcional)"

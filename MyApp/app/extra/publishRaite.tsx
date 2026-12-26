@@ -4,7 +4,7 @@ import { Alert } from '../../utils/alerts';
 import { usePreventRemove, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import MaxWidthContainer from '../../components/MaxWidthContainer';
-import Notice from '../../components/raites/Notice';
+import Notice from '../../components/ui/Notice';
 import SafetySheet from '../../components/raites/SafetySheet';
 import { whenRaitesEnabled } from '../../components/raites/whenRaitesEnabled';
 import AppText from '../../components/ui/AppText';

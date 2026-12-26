@@ -106,6 +106,11 @@ export const excludeBlocked = <T>(items: T[], blockedIds: string[], authorOf: (i
 
 export type ReportStatus = 'open' | 'reviewed' | 'dismissed';
 
+export interface ReportedPhoto {
+  path: string;
+  url: string;
+}
+
 export interface AdminReport {
   id: string;
   reporterId: string;
@@ -117,17 +122,16 @@ export interface AdminReport {
   createdAt: string;
   // Resumen del contenido reportado, si es posible obtenerlo (los mensajes solo los puede leer un admin mientras el reporte siga abierto).
   targetSummary?: string;
-  /** Foto de un plan reportado: enlace temporal. */
-  targetPhoto?: { path: string; url: string };
+  /** Fotos de una publicación, un lugar o un plan. En los planes el enlace es temporal: `path` no cambia. */
+  targetPhotos?: ReportedPhoto[];
   /** Solo en anuncios de vivienda que aún existen: si está oculto. */
   listingHidden?: boolean;
 }
 
 // tabla y columna de texto a mostrar por tipo de objetivo
 const SUMMARY_SOURCES: Partial<
-  Record<ReportTarget, { table: 'posts' | 'comments' | 'forum_questions' | 'forum_answers' | 'profiles' | 'messages' | 'plan_messages'; column: string }>
+  Record<ReportTarget, { table: 'comments' | 'forum_questions' | 'forum_answers' | 'profiles' | 'messages' | 'plan_messages'; column: string }>
 > = {
-  post: { table: 'posts', column: 'caption' },
   comment: { table: 'comments', column: 'text' },
   forum_question: { table: 'forum_questions', column: 'title' },
   forum_answer: { table: 'forum_answers', column: 'content' },
@@ -136,69 +140,100 @@ const SUMMARY_SOURCES: Partial<
   plan_message: { table: 'plan_messages', column: 'text' },
 };
 
-const SUMMARY_MAX = 140;
-
-const truncate = (text: string): string => (text.length > SUMMARY_MAX ? `${text.slice(0, SUMMARY_MAX)}…` : text);
-
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
+type ReportedRow = { target_type: ReportTarget; target_id: string };
+
+// target_id es texto libre: un solo id que no sea UUID haría fallar la consulta de todos.
+const reportedIds = (rows: ReportedRow[], type: ReportTarget): string[] => [
+  ...new Set(
+    rows.filter((r) => r.target_type === type && UUID.test(r.target_id)).map((r) => r.target_id.toLowerCase())
+  ),
+];
+
+const targetKey = (type: ReportTarget, id: string) => `${type}:${id.toLowerCase()}`;
+
+const publicPhotos = (urls: (string | null)[]): ReportedPhoto[] =>
+  [...new Set(urls)].flatMap((url) => (url ? { path: url, url } : []));
+
 // Resúmenes por tipo; si una consulta falla o el contenido ya no existe, simplemente no hay resumen.
-const fetchSummaries = async (rows: { target_type: ReportTarget; target_id: string }[]) => {
+// El texto va completo: con él se decide si se borra.
+const fetchSummaries = async (rows: ReportedRow[]) => {
   const summaries = new Map<string, string>();
-  const planPhotos = new Map<string, { path: string; url: string }>();
-  await Promise.all(
-    (Object.keys(SUMMARY_SOURCES) as ReportTarget[]).map(async (type) => {
-      const source = SUMMARY_SOURCES[type];
-      // target_id es texto libre: en los mensajes de plan, un id que no es UUID dejaría sin resumen a todos.
-      const valid = (id: string) => type !== 'plan_message' || UUID.test(id);
-      const ids = [...new Set(rows.filter((r) => r.target_type === type && valid(r.target_id)).map((r) => r.target_id))];
-      if (!source || ids.length === 0) return;
-      const { data, error } = await supabase.from(source.table).select(`id, ${source.column}`).in('id', ids);
-      if (error || !data) return;
-      for (const row of data as any[]) {
-        const value = row[source.column];
-        if (typeof value === 'string' && value.trim()) summaries.set(`${type}:${row.id}`, truncate(value.trim()));
-      }
-    })
-  );
-  const raiteIds = [...new Set(rows.filter((r) => r.target_type === 'raite').map((r) => r.target_id))];
-  if (raiteIds.length > 0) {
-    // Completo: lo que se reporta suele estar en las notas.
-    const { data } = await supabase.from('raites').select('id, origin, destination, notes').in('id', raiteIds);
+  const photos = new Map<string, ReportedPhoto[]>();
+
+  const texts = (Object.keys(SUMMARY_SOURCES) as ReportTarget[]).map(async (type) => {
+    const source = SUMMARY_SOURCES[type];
+    const ids = reportedIds(rows, type);
+    if (!source || ids.length === 0) return;
+    const { data, error } = await supabase.from(source.table).select(`id, ${source.column}`).in('id', ids);
+    if (error || !data) return;
+    for (const row of data as any[]) {
+      const value = row[source.column];
+      if (typeof value === 'string') summaries.set(targetKey(type, row.id), value.trim() || 'Sin texto');
+    }
+  });
+
+  const posts = async () => {
+    const ids = reportedIds(rows, 'post');
+    if (ids.length === 0) return;
+    const { data } = await supabase.from('posts').select('id, caption, image_url').in('id', ids);
+    for (const post of data ?? []) {
+      summaries.set(targetKey('post', post.id), post.caption.trim() || 'Sin texto');
+      photos.set(targetKey('post', post.id), publicPhotos([post.image_url]));
+    }
+  };
+
+  const places = async () => {
+    const ids = reportedIds(rows, 'map_location');
+    if (ids.length === 0) return;
+    const { data } = await supabase.from('map_locations').select('id, title, description, image_urls').in('id', ids);
+    for (const place of data ?? []) {
+      const description = place.description.trim();
+      summaries.set(targetKey('map_location', place.id), description ? `${place.title}. ${description}` : place.title);
+      photos.set(targetKey('map_location', place.id), publicPhotos(place.image_urls));
+    }
+  };
+
+  const raites = async () => {
+    const ids = reportedIds(rows, 'raite');
+    if (ids.length === 0) return;
+    const { data } = await supabase.from('raites').select('id, origin, destination, notes').in('id', ids);
     for (const raite of data ?? []) {
       const notes = raite.notes.trim();
-      summaries.set(`raite:${raite.id}`, `${raite.origin} a ${raite.destination}${notes ? `. Notas: ${notes}` : ''}`);
+      summaries.set(
+        targetKey('raite', raite.id),
+        `${raite.origin} a ${raite.destination}${notes ? `. Notas: ${notes}` : ''}`
+      );
     }
-  }
-  const planIds = [
-    ...new Set(rows.filter((r) => r.target_type === 'plan' && UUID.test(r.target_id)).map((r) => r.target_id)),
-  ];
-  if (planIds.length > 0) {
-    const { data } = await supabase.from('plans').select('id, title, place, details, photo_path').in('id', planIds);
+  };
+
+  const plans = async () => {
+    const ids = reportedIds(rows, 'plan');
+    if (ids.length === 0) return;
+    const { data } = await supabase.from('plans').select('id, title, place, details, photo_path').in('id', ids);
     for (const plan of data ?? []) {
       const details = plan.details.trim();
-      summaries.set(`plan:${plan.id}`, `${plan.title}, en ${plan.place}${details ? `. Detalles: ${details}` : ''}`);
+      summaries.set(
+        targetKey('plan', plan.id),
+        `${plan.title}, en ${plan.place}${details ? `. Detalles: ${details}` : ''}`
+      );
     }
     const urls = await signPlanPhotos((data ?? []).flatMap((plan) => plan.photo_path ?? []));
     for (const { id, photo_path: path } of data ?? []) {
       const url = path && urls.get(path);
-      if (url) planPhotos.set(id, { path, url });
+      if (url) photos.set(targetKey('plan', id), [{ path, url }]);
     }
-  }
-  return { summaries, planPhotos };
+  };
+
+  await Promise.all([...texts, posts(), places(), raites(), plans()]);
+  return { summaries, photos };
 };
 
 // Anuncios de vivienda reportados: un admin también ve los ocultos. La descripción va completa,
 // porque lo que se reporta suele estar ahí.
-const fetchReportedListings = async (rows: { target_type: ReportTarget; target_id: string }[]) => {
-  // target_id es texto libre: un solo id que no sea UUID haría fallar la consulta de todos.
-  const ids = [
-    ...new Set(
-      rows
-        .filter((r) => r.target_type === 'housing_listing' && UUID.test(r.target_id))
-        .map((r) => r.target_id.toLowerCase())
-    ),
-  ];
+const fetchReportedListings = async (rows: ReportedRow[]) => {
+  const ids = reportedIds(rows, 'housing_listing');
   if (ids.length === 0) return new Map<string, { summary: string; hidden: boolean }>();
   const { data, error } = await supabase
     .from('housing_listings')
@@ -228,7 +263,7 @@ export const listOpenReports = async (limit = 100): Promise<AdminReport[]> => {
   if (rows.length === 0) return [];
 
   const reporterIds = [...new Set(rows.map((r) => r.reporter_id as string))];
-  const [{ summaries, planPhotos }, listings, reporters] = await Promise.all([
+  const [{ summaries, photos }, listings, reporters] = await Promise.all([
     fetchSummaries(rows),
     fetchReportedListings(rows),
     supabase.from('profiles').select('id, name').in('id', reporterIds),
@@ -246,11 +281,17 @@ export const listOpenReports = async (limit = 100): Promise<AdminReport[]> => {
       reason: r.reason,
       status: r.status,
       createdAt: r.created_at,
-      targetSummary: listing?.summary ?? summaries.get(`${r.target_type}:${r.target_id}`),
-      targetPhoto: r.target_type === 'plan' ? planPhotos.get(r.target_id) : undefined,
+      targetSummary: listing?.summary ?? summaries.get(targetKey(r.target_type, r.target_id)),
+      targetPhotos: photos.get(targetKey(r.target_type, r.target_id)),
       listingHidden: listing?.hidden,
     };
   });
+};
+
+// Borra una respuesta del foro reportada (RLS: solo su autor o un admin); sus comentarios se van con ella.
+export const deleteForumAnswer = async (answerId: string): Promise<void> => {
+  const { error } = await supabase.from('forum_answers').delete().eq('id', answerId);
+  if (error) throw error;
 };
 
 // Marca un reporte como revisado o descartado (solo el admin puede, por RLS).

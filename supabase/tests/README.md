@@ -21,6 +21,9 @@ Storage, solo las políticas que esta aplica.
 (`20261208000026_notify_admins_on_report.sql`): cada admin recibe una notificación `report_created` (y su push en
 `push_queue`), los usuarios normales no, el admin que reporta no se avisa a sí mismo y el texto no incluye el motivo.
 
+`supabase/tests/database/borrar_reportado.test.sql` prueba que un admin pueda borrar comentarios, preguntas y respuestas ajenas
+desde «Reportes», y que nadie más pueda.
+
 `supabase/tests/database/amistad_cruzada.test.sql` prueba `20261224000039_una_solicitud_por_pareja.sql`: que dos personas no
 puedan tener dos solicitudes cruzadas, ni otra solicitud si ya son amigas, y que se puedan volver a agregar después.
 
@@ -44,6 +47,11 @@ anterior no pise el último.
 `supabase/tests/database/verificacion_universidad.test.sql` prueba `20261223000029_verificacion_universidad.sql`: qué correos
 se aceptan, el código (vencimiento, intentos y límite de envíos), que un correo sirva para una sola cuenta y que nadie
 lea la verificación ajena ni escriba la propia. No cubre la Edge Function `send-university-code`, que manda el correo.
+
+`supabase/tests/database/universidades.test.sql` prueba `20261225000044_universidades.sql`: solicitar con y sin correo, el tope
+diario, activar, unir y rechazar todas las de un dominio, siglas repetidas, insignia, renombrar, vencimiento a los 12 meses,
+retirar un dominio y borrado de correos. pgTAP corre en una sola sesión, así que no cubre a alguien confirmando su correo
+mientras un admin resuelve.
 
 `supabase/tests/database/raites_programados.test.sql` prueba `20261223000031_raites_programados.sql`: quién ve y publica
 raites, pedir, aceptar, rechazar y cancelar lugares, sus avisos, y qué pasa al bloquear o borrar una cuenta. pgTAP corre en
