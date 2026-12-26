@@ -28,6 +28,20 @@ export const universityNotificationPath = (type: string) => {
   return null;
 };
 
+type PersonRoute =
+  | { pathname: '/extra/friendProfile'; params: { uid: string } }
+  | { pathname: '/extra/chat'; params: { friendId: string } };
+
+/** A dónde lleva un aviso de amistad (el perfil, donde se acepta) o de «Pedir raite» aceptado (el chat); null si es otro. */
+export const personNotificationRoute = (type: string, fromUserId: string | undefined): PersonRoute | null => {
+  if (!fromUserId) return null;
+  if (type === 'friend_request' || type === 'friend_accepted') {
+    return { pathname: '/extra/friendProfile', params: { uid: fromUserId } };
+  }
+  if (type === 'raite_accepted') return { pathname: '/extra/chat', params: { friendId: fromUserId } };
+  return null;
+};
+
 type NotificationText = {
   type: string;
   senders?: { name: string }[];
@@ -47,6 +61,9 @@ const ACTIONS: Record<string, [string, string]> = {
   forum_question_comment: ['ha respondido a tu pregunta', 'han respondido a tu pregunta'],
   forum_answer_like: ['ha dado like a tu respuesta', 'han dado like a tu respuesta'],
   forum_answer_comment: ['ha comentado en una respuesta en tu post', 'han comentado en una respuesta en tu post'],
+  friend_request: ['te ha enviado una solicitud de amistad', 'te han enviado una solicitud de amistad'],
+  friend_accepted: ['ha aceptado tu solicitud de amistad', 'han aceptado tu solicitud de amistad'],
+  raite_accepted: ['ha aceptado tu solicitud de raite', 'han aceptado tu solicitud de raite'],
 };
 
 /** Quién hizo algo (`name`, va resaltado) y qué hizo. Sin `name`, `action` es la frase completa. */

@@ -17,16 +17,39 @@ jest.mock('../supabase/client', () => {
     },
     then: (res: any, rej: any) => Promise.resolve(mockUpdateResult).then(res, rej),
   };
-  const selectChain: any = {
-    eq: () => selectChain,
-    order: () => selectChain,
-    limit: () => selectChain,
-    then: (res: any, rej: any) => Promise.resolve(mockSelectResult).then(res, rej),
+  // Aplica los filtros y el tope como la base: el tope va al final, sin importar el orden de las llamadas.
+  const selectChain = () => {
+    const filters: ((row: any) => boolean)[] = [];
+    let max = Infinity;
+    const chain: any = {
+      eq: (column: string, value: any) => {
+        filters.push((row) => row[column] === value);
+        return chain;
+      },
+      neq: (column: string, value: any) => {
+        filters.push((row) => row[column] !== value);
+        return chain;
+      },
+      order: () => chain,
+      limit: (count: number) => {
+        max = count;
+        return chain;
+      },
+      then: (res: any, rej: any) => {
+        const { data, error } = mockSelectResult;
+        const rows = data
+          ?.filter((row: any) => filters.every((matches) => matches(row)))
+          .sort((a: any, b: any) => b.created_at.localeCompare(a.created_at))
+          .slice(0, max);
+        return Promise.resolve({ data: rows ?? null, error }).then(res, rej);
+      },
+    };
+    return chain;
   };
   return {
     supabase: {
       from: () => ({
-        select: () => selectChain,
+        select: () => selectChain(),
         update: (...a: any[]) => {
           mockUpdate(...a);
           return updateChain;
@@ -51,6 +74,12 @@ jest.mock('../supabase/client', () => {
   };
 });
 
+const mockBlockedIds = jest.fn<(userId: string) => Promise<string[]>>();
+jest.mock('../moderationService', () => ({
+  ...(jest.requireActual('../moderationService') as object),
+  getBlockedIds: (userId: string) => mockBlockedIds(userId),
+}));
+
 import {
   getNotifications,
   subscribeToNotifications,
@@ -63,6 +92,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockEqCalls.length = 0;
   jest.spyOn(console, 'error').mockImplementation(() => {});
+  mockBlockedIds.mockResolvedValue([]);
   mockSelectResult = { data: [], error: null };
   mockUpdateResult = { error: null };
 });
@@ -98,6 +128,41 @@ describe('notificationService', () => {
       read: false,
       timestamp: new Date('2026-10-24T00:00:00Z').getTime(),
     });
+  });
+
+  it('getNotifications quita los avisos de personas bloqueadas, menos los reportes', async () => {
+    const row = (id: string, type: string, from: string) => ({
+      id, type, user_id: 'yo', from_user_id: from, content_id: 'c', content_text: '', related_content_id: null,
+      read: false, created_at: '2026-10-24T00:00:00Z', sender: null,
+    });
+    mockBlockedIds.mockResolvedValue(['bloqueada']);
+    mockSelectResult = {
+      data: [
+        row('1', 'chat_message', 'bloqueada'),
+        row('2', 'report_created', 'bloqueada'),
+        row('3', 'friend_request', 'ana'),
+      ],
+      error: null,
+    };
+    expect((await getNotifications('yo')).map((n) => n.id)).toEqual(['2', '3']);
+    expect(mockBlockedIds).toHaveBeenCalledWith('yo');
+  });
+
+  it('getNotifications: una plática larga no deja fuera a los demás avisos', async () => {
+    const row = (id: string, type: string, minute: number, read = false) => ({
+      id, type, user_id: 'yo', from_user_id: 'ana', content_id: 'c', content_text: '', related_content_id: null,
+      read, created_at: new Date(Date.UTC(2026, 11, 1, 0, minute)).toISOString(), sender: null,
+    });
+    mockSelectResult = {
+      data: [
+        row('amistad', 'friend_request', 0),
+        ...Array.from({ length: 250 }, (_, i) => row(`leido-${i}`, 'chat_message', i + 1, true)),
+        row('sin-leer', 'chat_message', 300),
+        row('postal', 'post_comment', 301),
+      ],
+      error: null,
+    };
+    expect((await getNotifications('yo')).map((n) => n.id)).toEqual(['postal', 'sin-leer', 'amistad']);
   });
 
   it('getNotifications propaga errores', async () => {

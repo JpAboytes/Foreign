@@ -13,6 +13,7 @@ import {
   getReceivedChatSessions,
   findDirectSession,
   subscribeToDirectConversations,
+  subscribeToDirectSession,
 } from '../chatService';
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
@@ -158,6 +159,16 @@ describe('chatService', () => {
     expect(mock.calls).toHaveLength(queries);
   });
 
+  it('getChatMessages trae los 50 más recientes, o los que se pidan', async () => {
+    mock.queue('messages', []);
+    getChatMessages('s1', jest.fn())();
+    await flush();
+    mock.queue('messages', []);
+    getChatMessages('s1', jest.fn(), undefined, 100)();
+    await flush();
+    expect(mock.calls.map((c) => c.ops.find(([op]) => op === 'limit')?.[1][0])).toEqual([50, 100]);
+  });
+
   it('getReceivedChatSessions mapea sesiones con no leídos y estudiante', async () => {
     const cb = jest.fn();
     mock.queue('chat_sessions', [
@@ -200,6 +211,26 @@ describe('chatService', () => {
     mock.queue('chat_sessions', { id: 's2' });
     expect(await findDirectSession('a', 'b')).toBe('s2');
     expect(mock.calls[0].ops).toContainEqual(['order', ['last_message_at', { ascending: false }]]);
+  });
+
+  it('subscribeToDirectSession avisa cuando la otra persona abre la conversación, y cierra el canal una sola vez', async () => {
+    const cb = jest.fn();
+    mock.queue('chat_sessions', null);
+    const unsubscribe = subscribeToDirectSession('a', 'b', cb);
+    await flush();
+    expect(cb).toHaveBeenLastCalledWith(null);
+    expect(mock.channels[0].filter).toMatchObject({ table: 'messages' });
+    // Sin filtro: todavía no hay sesión por la cual filtrar; la RLS solo entrega mis chats.
+    expect(mock.channels[0].filter.filter).toBeUndefined();
+
+    mock.queue('chat_sessions', { id: 's1' });
+    mock.channels[0].handler?.();
+    await flush();
+    expect(cb).toHaveBeenLastCalledWith('s1');
+
+    unsubscribe();
+    unsubscribe();
+    expect(mock.removeChannel).toHaveBeenCalledTimes(1);
   });
 });
 
