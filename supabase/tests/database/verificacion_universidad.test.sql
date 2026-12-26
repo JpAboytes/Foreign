@@ -29,6 +29,7 @@ select public.__uid(l), '00000000-0000-0000-0000-000000000000', 'authenticated',
        'ver-' || l || '@test.invalid', now(), now()
 from unnest(array['a', 'b', 'c', 'd', 'e', 'f', '6']) as l;
 insert into public.user_roles (user_id, role) values (public.__uid('6'), 'admin');
+insert into public.universities (short_name, name) values ('UPX', 'Universidad Prueba'), ('OTRA', 'Otra Prueba');
 insert into public.university_domains (domain, university) values ('upx.test', 'UPX'), ('otra.test', 'OTRA');
 
 select ok((select bool_and(relrowsecurity) from pg_class where oid in (

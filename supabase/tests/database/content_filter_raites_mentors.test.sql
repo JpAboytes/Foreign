@@ -10,6 +10,7 @@ select plan(14);
 -- ---------------------------------------------------------------------------
 -- Preparación (como postgres): handle_new_user crea el perfil al insertar en auth.users
 -- ---------------------------------------------------------------------------
+insert into public.universities (short_name, name) values ('UPX', 'Universidad Prueba');
 insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at, updated_at)
 values
   ('eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',

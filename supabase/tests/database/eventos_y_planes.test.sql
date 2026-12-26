@@ -38,6 +38,7 @@ create function public.__van(p_n text) returns int language sql security definer
 create function public.__mueve(p_n text, p_en interval) returns void language sql security definer as
   $$update public.plans set starts_at = now() + p_en where id = public.__p(p_n)$$;
 
+insert into public.universities (short_name, name) values ('UPX', 'Uni de prueba');
 insert into public.campuses (id, university, short_name, campus, city, state, latitude, longitude) values
   (public.__uid('8'), 'Uni de prueba', 'UPX', 'Uno', 'X', 'X', 0, 0), (public.__uid('9'), 'Uni de prueba', 'UPX', 'Dos', 'X', 'X', 0, 0);
 insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at, updated_at)

@@ -34,8 +34,10 @@ select public.__uid(l), '00000000-0000-0000-0000-000000000000', 'authenticated',
        'raite-' || l || '@test.invalid', jsonb_build_object('name', 'Persona ' || upper(l)), now(), now()
 from unnest(array['a', 'b', 'c', 'd', 'e', 'f', '1', '6']) as l;
 insert into public.user_roles (user_id, role) values (public.__uid('6'), 'admin');
+insert into public.universities (short_name, name) values ('UPX', 'Universidad Prueba'), ('OTRA', 'Otra Prueba');
+insert into public.university_domains (domain, university) values ('upx.test', 'UPX'), ('otra.test', 'OTRA');
 insert into public.university_verifications (user_id, university, email)
-select public.__uid(l), case when l = 'e' then 'OTRA' else 'UPX' end, l || '@upx.test' from unnest(array['a', 'b', 'c', 'd', 'e', '1']) as l;
+select public.__uid(l), case when l = 'e' then 'OTRA' else 'UPX' end, l || case when l = 'e' then '@otra.test' else '@upx.test' end from unnest(array['a', 'b', 'c', 'd', 'e', '1']) as l;
 insert into public.adult_confirmations (user_id) select public.__uid(l) from unnest(array['a', 'b', 'c', 'd', 'e', 'f']) as l;
 
 select ok((select bool_and(relrowsecurity) from pg_class where oid in ('public.raites'::regclass, 'public.raite_seats'::regclass)),
