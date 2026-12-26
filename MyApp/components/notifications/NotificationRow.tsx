@@ -8,6 +8,7 @@ import {
   isPlanSystemNotification,
   isRaiteSystemNotification,
   isRaiteTripNotification,
+  isUniversityNotification,
   notificationText,
 } from '../../utils/notificationText';
 import Avatar from '../common/Avatar';
@@ -19,6 +20,7 @@ const iconFor = (type: string): React.ComponentProps<typeof Ionicons>['name'] =>
   if (type.endsWith('_comment')) return 'chatbox';
   if (type === 'raite_request' || isRaiteTripNotification(type)) return 'car';
   if (isPlanNotification(type)) return 'calendar';
+  if (isUniversityNotification(type)) return 'school';
   if (type === 'report_created') return 'flag';
   return 'notifications';
 };
@@ -28,6 +30,8 @@ const detailFor = (item: any): string | undefined => {
   if (item.type.startsWith('post_')) return 'Tu publicación ha recibido una interacción.';
   if (item.type.startsWith('forum_')) return 'Tu pregunta ha recibido una respuesta.';
   if (item.type === 'raite_request' || item.type === 'report_created') return item.contentText;
+  // El título ya dice que hay que revisarla: aquí solo va cuál es.
+  if (item.type === 'university_request') return item.contentText?.replace(/^Solicitud por revisar: /, '');
   return undefined;
 };
 
@@ -42,7 +46,8 @@ export default function NotificationRow({ item, onPress }: Props) {
   const detail = detailFor(item);
   const unread = item.type === 'message' || !item.read;
   // Cancelaciones, cambios y recordatorios no son de nadie en particular: van con la inicial de Foreign.
-  const system = isRaiteSystemNotification(item.type) || isPlanSystemNotification(item.type);
+  const system =
+    isRaiteSystemNotification(item.type) || isPlanSystemNotification(item.type) || isUniversityNotification(item.type);
   const fromPerson = !system && (isRaiteTripNotification(item.type) || isPlanNotification(item.type));
   const photo = system ? undefined : item.type === 'message' ? item.userPhoto : item.fromUserPhoto;
   const avatarName = name ?? (fromPerson ? item.fromUserName : 'Foreign');

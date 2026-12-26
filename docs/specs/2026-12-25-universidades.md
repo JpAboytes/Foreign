@@ -173,7 +173,7 @@ En revisión no lleva fila: basta la píldora «En revisión · Solo tú lo ves�
 - **Fila con flecha:** ya existe dentro de Raites («Pedir raite»). Se saca a `components/ui` porque ahora la usan también Perfil, Completa tu perfil y el panel.
 - **Insignia:** una píldora sobre la foto que se puede tocar. `Tag` es de solo lectura y no lleva icono.
 
-`Notice` y `CodeField` viven en `components/raites`; conviene moverlos a `components/ui`. `EmptyState` y `ErrorState` ya sirven como están.
+`Notice` y `CodeField` se movieron a `components/ui` en el PR 169. `EmptyState` y `ErrorState` ya sirven como están.
 
 **Accesibilidad**
 - Lo que se toca mide al menos 44, y 48 en Android. Los estados llevan icono y texto, no solo color.

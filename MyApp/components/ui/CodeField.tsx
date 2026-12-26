@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 import { colors, radius, spacing } from '../../theme';
-import AppText from '../ui/AppText';
+import AppText from './AppText';
 
 type Props = {
   value: string;

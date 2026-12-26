@@ -45,6 +45,11 @@ anterior no pise el último.
 se aceptan, el código (vencimiento, intentos y límite de envíos), que un correo sirva para una sola cuenta y que nadie
 lea la verificación ajena ni escriba la propia. No cubre la Edge Function `send-university-code`, que manda el correo.
 
+`supabase/tests/database/universidades.test.sql` prueba `20261225000044_universidades.sql`: solicitar con y sin correo, el tope
+diario, activar, unir y rechazar todas las de un dominio, siglas repetidas, insignia, renombrar, vencimiento a los 12 meses,
+retirar un dominio y borrado de correos. pgTAP corre en una sola sesión, así que no cubre a alguien confirmando su correo
+mientras un admin resuelve.
+
 `supabase/tests/database/raites_programados.test.sql` prueba `20261223000031_raites_programados.sql`: quién ve y publica
 raites, pedir, aceptar, rechazar y cancelar lugares, sus avisos, y qué pasa al bloquear o borrar una cuenta. pgTAP corre en
 una sola sesión, así que no cubre dos aceptaciones al mismo tiempo.
