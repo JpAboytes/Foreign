@@ -4,7 +4,7 @@ import { Alert } from '../../utils/alerts';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useAuth } from '../../hooks/useAuth';
-import { getUserProfile } from '../../services/userService';
+import { getUserProfile, type UserProfile } from '../../services/userService';
 import {
   sendMessage,
   getOrCreateDirectSession,
@@ -33,10 +33,10 @@ export default function ChatScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   // `draft` deja escrito un mensaje sin enviarlo (p. ej. desde un anuncio de roomies).
-  const { friendId, friendName, draft } = useLocalSearchParams<{ friendId: string; friendName: string; draft?: string }>();
+  const { friendId, friendName, draft } = useLocalSearchParams<{ friendId: string; friendName?: string; draft?: string }>();
   const [{ user: currentUser, isLoading: authLoading }] = useAuth();
   const [input, setInput] = useState(draft ?? '');
-  const [photoUri, setPhotoUri] = useState<string>();
+  const [friend, setFriend] = useState<UserProfile | null>(null);
   // Sesión y mensajes en tiempo real (el servicio cierra el canal en el cleanup)
   const { sessionId, setSessionId, messages, loading, error, reload } = useDirectChat(
     currentUser?.id,
@@ -46,13 +46,14 @@ export default function ChatScreen() {
   const { blockedIds, addBlocked } = useBlockedIds(currentUser?.id);
   const { openReportMenu, confirmBlock } = useModeration(currentUser?.id);
 
-  // Foto del amigo
+  // Foto del amigo, y su nombre: al abrir el chat desde un push solo llega el id.
   useEffect(() => {
     if (!friendId) return;
     getUserProfile(friendId)
-      .then((profile) => setPhotoUri(profile?.photo || undefined))
-      .catch((error) => logError('Error obteniendo la foto', error));
+      .then((profile) => setFriend(profile))
+      .catch((error) => logError('Error obteniendo el perfil del chat', error));
   }, [friendId]);
+  const name = friendName || friend?.name;
 
   const handleSend = async () => {
     const text = input.trim();
@@ -84,7 +85,7 @@ export default function ChatScreen() {
   const openMessageMenu = (message: RealtimeChatMessage) =>
     Alert.alert('Mensaje', '¿Qué quieres hacer?', [
       { text: 'Reportar mensaje', onPress: () => openReportMenu('message', message.id, 'Reportar mensaje') },
-      { text: 'Bloquear usuario', style: 'destructive', onPress: () => confirmBlock(message.from, friendName, addBlocked) },
+      { text: 'Bloquear usuario', style: 'destructive', onPress: () => confirmBlock(message.from, name, addBlocked) },
       { text: 'Cancelar', style: 'cancel' },
     ]);
 
@@ -168,8 +169,8 @@ export default function ChatScreen() {
       // Con el teclado abierto no hace falta el margen de la barra de gestos.
       keyboardVerticalOffset={-insets.bottom}
     >
-      <ScreenHeader title={friendName || 'Chat'} onBack={router.back}>
-        <Person name={friendName || 'Chat'} photo={photoUri} />
+      <ScreenHeader title={name || 'Chat'} onBack={router.back}>
+        <Person name={name || 'Chat'} photo={friend?.photo} />
       </ScreenHeader>
       <MaxWidthContainer style={{ maxWidth: 768 }}>
         {renderMessages()}
