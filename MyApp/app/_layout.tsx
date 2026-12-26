@@ -2,7 +2,6 @@
 import { useEffect } from 'react';
 import { Stack, usePathname } from 'expo-router';
 import { useFonts } from 'expo-font';
-import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import { PlusJakartaSans_400Regular } from '@expo-google-fonts/plus-jakarta-sans/400Regular';
 import { PlusJakartaSans_600SemiBold } from '@expo-google-fonts/plus-jakarta-sans/600SemiBold';
@@ -50,8 +49,6 @@ function RootLayout() {
     <NotificationProvider>
       <UserProvider>
         <RaiteProvider>
-          {/* La app siempre es oscura: sin esto, Android en modo claro pone la hora en negro. */}
-          <StatusBar style="light" />
           <ScreenTracker />
           <Stack screenOptions={{ headerShown: false }}>
             <Stack.Screen name="login" options={{ gestureEnabled: false }} />

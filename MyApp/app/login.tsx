@@ -1,23 +1,28 @@
 import React, { useState, useEffect } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import * as Google from 'expo-auth-session/providers/google';
 import LoginForm from '../components/auth/LoginForm';
 import SignupForm from '../components/auth/SignupForm';
 import TermsGate from '../components/auth/TermsGate';
-import { GOOGLE_CONFIG, TERMS_VERSION, isAppleSignInAvailable, resetPassword } from '../services/auth';
+import {
+  GOOGLE_CONFIG,
+  TERMS_VERSION,
+  isAppleSignInAvailable,
+  isNativeGoogleSignInAvailable,
+  resetPassword,
+  usesNativeGoogleSignIn,
+} from '../services/auth';
 import { useAuth } from '../hooks/useAuth';
 import { UserProfile } from '../services/userService';
 
 import { logError } from '../services/monitoring';
 import AppText from '../components/ui/AppText';
 import Photo from '../components/ui/Photo';
+import RouteLine from '../components/ui/RouteLine';
 import Segmented from '../components/ui/Segmented';
 import { colors, spacing } from '../theme';
-
-/** Ancho entre alto de `login.webp`. */
-const SCENE_RATIO = 2200 / 650;
 
 const TABS = [
   { value: 'login', label: 'Iniciar sesión', testID: 'auth-tab-login' },
@@ -31,9 +36,6 @@ export default function LoginScreen() {
   const [activeTab, setActiveTab] = useState<'login' | 'signup'>('login');
   const [authState, authActions] = useAuth();
   const router = useRouter();
-  // El teléfono muestra el centro de la ilustración y la tableta más de los lados, sin cortarla arriba ni abajo.
-  const { width } = useWindowDimensions();
-  const sceneHeight = Math.max(Math.min(width / 1.7, 300), width / SCENE_RATIO);
   
   // Config para Google Auth
   const [appleEnabled, setAppleEnabled] = useState(false);
@@ -42,13 +44,17 @@ export default function LoginScreen() {
     isAppleSignInAvailable().then(setAppleEnabled);
   }, []);
 
+  // En Android se usa el selector nativo; este flujo por navegador es solo para iOS.
   const [request, response, promptAsync] = Google.useIdTokenAuthRequest({
     clientId: GOOGLE_CONFIG.webClientId,
     iosClientId: GOOGLE_CONFIG.iosClientId,
-    androidClientId: GOOGLE_CONFIG.androidClientId,
     scopes: ['profile', 'email'],
   });
   
+  const googleEnabled = usesNativeGoogleSignIn()
+    ? isNativeGoogleSignInAvailable()
+    : !!request && !!GOOGLE_CONFIG.webClientId;
+
   // Manejar respuesta de Google Auth
   useEffect(() => {
     if (response?.type === 'success') {
@@ -71,7 +77,11 @@ export default function LoginScreen() {
   
   // Manejo de inicio de sesión con Google
   const handleGoogleLogin = () => {
-    promptAsync();
+    if (usesNativeGoogleSignIn()) {
+      authActions.loginWithGoogleNative();
+    } else {
+      promptAsync();
+    }
   };
   
   // Manejo de registro
@@ -107,13 +117,18 @@ export default function LoginScreen() {
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.container}>
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-        <Photo source={require('../assets/images/login.webp')} rounded="none" style={{ height: sceneHeight }} />
-        <View style={styles.welcome}>
-          <AppText variant="display" accessibilityRole="header">
-            Foreign
-          </AppText>
-          <AppText>Lejos de casa, cerca de los tuyos</AppText>
-        </View>
+        <Photo source={require('../assets/images/img4.jpg')} shade rounded="none" style={styles.photo}>
+          <View style={styles.welcome}>
+            <AppText variant="display" accessibilityRole="header">
+              Foreign
+            </AppText>
+            <AppText>Lejos de casa, cerca de los tuyos</AppText>
+            {/* Ruta de adorno: no es información de la persona. */}
+            <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+              <RouteLine from="Sonora" to="Mexicali" color={colors.text} />
+            </View>
+          </View>
+        </Photo>
         <View style={styles.form}>
           {needsTerms ? (
             <TermsGate
@@ -133,7 +148,7 @@ export default function LoginScreen() {
                   onGoogleLogin={handleGoogleLogin}
                   onAppleLogin={handleAppleLogin}
                   isLoading={authState.isLoading}
-                  googleEnabled={!!request && !!GOOGLE_CONFIG.webClientId}
+                  googleEnabled={googleEnabled}
                   appleEnabled={appleEnabled}
                   onResetPassword={resetPassword}
                 />
@@ -143,7 +158,7 @@ export default function LoginScreen() {
                   onGoogleSignup={handleGoogleLogin}
                   onAppleSignup={handleAppleLogin}
                   isLoading={authState.isLoading}
-                  googleEnabled={!!request && !!GOOGLE_CONFIG.webClientId}
+                  googleEnabled={googleEnabled}
                   appleEnabled={appleEnabled}
                 />
               )}
@@ -165,13 +180,14 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   scroll: { flexGrow: 1 },
+  photo: { minHeight: 300, justifyContent: 'flex-end' },
   welcome: {
     width: '100%',
     maxWidth: 600,
     alignSelf: 'center',
     gap: spacing.sm,
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.xl,
+    paddingHorizontal: spacing.xl,
+    paddingBottom: spacing.lg,
   },
   form: { width: '100%', maxWidth: 600, alignSelf: 'center', paddingBottom: spacing.xxl },
   tabs: { paddingHorizontal: spacing.lg, paddingTop: spacing.lg },
