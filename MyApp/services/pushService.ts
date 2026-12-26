@@ -9,6 +9,7 @@ import { logError, logWarning } from './monitoring';
 import {
   isPlanNotification,
   isRaiteTripNotification,
+  personNotificationRoute,
   planNotificationPath,
   universityNotificationPath,
 } from '../utils/notificationText';
@@ -176,6 +177,8 @@ export const getRouteForPushData = (data: PushData | null | undefined): PushRout
   if (isPlanNotification(type)) {
     return contentId ? { pathname: planNotificationPath(type), params: { planId: contentId } } : null;
   }
+  const personRoute = personNotificationRoute(type, data?.from_user_id);
+  if (personRoute) return personRoute;
   const universityPath = universityNotificationPath(type);
   if (universityPath) return { pathname: universityPath };
   if (type === 'raite_request') {
@@ -189,7 +192,7 @@ export const getRouteForPushData = (data: PushData | null | undefined): PushRout
     return { pathname: '/(drawer)/(adminTabs)/reports' };
   }
   if (type === 'university_request') return { pathname: '/(drawer)/(adminTabs)/universities' };
-  // Solicitudes de amistad, raites aceptados/cancelados y demás: bandeja de notificaciones.
+  // Lo demás: bandeja de notificaciones.
   return { pathname: '/extra/notifications' };
 };
 

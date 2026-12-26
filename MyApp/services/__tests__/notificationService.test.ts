@@ -51,6 +51,12 @@ jest.mock('../supabase/client', () => {
   };
 });
 
+const mockBlockedIds = jest.fn<(userId: string) => Promise<string[]>>();
+jest.mock('../moderationService', () => ({
+  ...(jest.requireActual('../moderationService') as object),
+  getBlockedIds: (userId: string) => mockBlockedIds(userId),
+}));
+
 import {
   getNotifications,
   subscribeToNotifications,
@@ -63,6 +69,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockEqCalls.length = 0;
   jest.spyOn(console, 'error').mockImplementation(() => {});
+  mockBlockedIds.mockResolvedValue([]);
   mockSelectResult = { data: [], error: null };
   mockUpdateResult = { error: null };
 });
@@ -98,6 +105,24 @@ describe('notificationService', () => {
       read: false,
       timestamp: new Date('2026-10-24T00:00:00Z').getTime(),
     });
+  });
+
+  it('getNotifications quita los avisos de personas bloqueadas, menos los reportes', async () => {
+    const row = (id: string, type: string, from: string) => ({
+      id, type, user_id: 'yo', from_user_id: from, content_id: 'c', content_text: '', related_content_id: null,
+      read: false, created_at: '2026-10-24T00:00:00Z', sender: null,
+    });
+    mockBlockedIds.mockResolvedValue(['bloqueada']);
+    mockSelectResult = {
+      data: [
+        row('1', 'chat_message', 'bloqueada'),
+        row('2', 'report_created', 'bloqueada'),
+        row('3', 'friend_request', 'ana'),
+      ],
+      error: null,
+    };
+    expect((await getNotifications('yo')).map((n) => n.id)).toEqual(['2', '3']);
+    expect(mockBlockedIds).toHaveBeenCalledWith('yo');
   });
 
   it('getNotifications propaga errores', async () => {

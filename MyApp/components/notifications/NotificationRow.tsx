@@ -18,7 +18,8 @@ const iconFor = (type: string): React.ComponentProps<typeof Ionicons>['name'] =>
   if (type === 'message') return 'chatbubble';
   if (type.endsWith('_like')) return 'heart';
   if (type.endsWith('_comment')) return 'chatbox';
-  if (type === 'raite_request' || isRaiteTripNotification(type)) return 'car';
+  if (type.startsWith('friend_')) return 'people';
+  if (type === 'raite_request' || type === 'raite_accepted' || isRaiteTripNotification(type)) return 'car';
   if (isPlanNotification(type)) return 'calendar';
   if (isUniversityNotification(type)) return 'school';
   if (type === 'report_created') return 'flag';
@@ -29,6 +30,8 @@ const detailFor = (item: any): string | undefined => {
   if (item.type === 'message') return 'Abre el chat para ver el mensaje.';
   if (item.type.startsWith('post_')) return 'Tu publicación ha recibido una interacción.';
   if (item.type.startsWith('forum_')) return 'Tu pregunta ha recibido una respuesta.';
+  if (item.type === 'friend_request') return 'Toca para ver su perfil y contestarle.';
+  if (item.type === 'raite_accepted') return 'Toca para ponerse de acuerdo por chat.';
   if (item.type === 'raite_request' || item.type === 'report_created') return item.contentText;
   // El título ya dice que hay que revisarla: aquí solo va cuál es.
   if (item.type === 'university_request') return item.contentText?.replace(/^Solicitud por revisar: /, '');
