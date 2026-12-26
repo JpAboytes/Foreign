@@ -50,7 +50,16 @@ describe('getAdminCounts', () => {
     mockResults.posts = { count: 0, error: null };
     mockResults.map_locations = { count: null, error: null };
     mockResults.forum_questions = { count: 5, error: null };
-    expect(await getAdminCounts()).toEqual({ students: 10, mentors: 2, posts: 0, locations: 0, forums: 5 });
+    const request = { name: 'UCA', campus: 'Ensenada', city: 'Ensenada', state: 'Baja California', created_at: '2026-12-25T00:00:00Z' };
+    mockResults.university_requests = {
+      data: [
+        { ...request, id: 'r1', email_domain: 'uca.mx' },
+        { ...request, id: 'r2', email_domain: 'uca.mx' },
+        { ...request, id: 'r3', email_domain: null },
+      ],
+      error: null,
+    };
+    expect(await getAdminCounts()).toEqual({ students: 10, mentors: 2, posts: 0, locations: 0, forums: 5, universities: 2 });
     expect(mockCalls[0].args).toEqual([['select', '*', { count: 'exact', head: true }]]);
   });
   it('un conteo que falla es null y no afecta a los demás', async () => {

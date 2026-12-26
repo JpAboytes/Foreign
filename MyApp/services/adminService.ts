@@ -1,5 +1,7 @@
 import { supabase } from './supabase/client';
 import { assertCleanContent, mapServerContentError } from '../utils/contentFilter';
+import { groupRequests } from '../utils/universityRequests';
+import { listUniversityRequests } from './adminUniversityService';
 import { removePostImages } from './postImageCleanup';
 
 import { logError } from './monitoring';
@@ -62,6 +64,8 @@ export interface AdminCounts {
   posts: number;
   locations: number;
   forums: number;
+  /** Solicitudes de universidad por revisar; las de un mismo dominio cuentan como una. */
+  universities: number;
 }
 
 // Conteos para el tablero. Cada conteo falla de forma independiente (null).
@@ -74,14 +78,21 @@ export const getAdminCounts = async (): Promise<Record<keyof AdminCounts, number
     }
     return total ?? 0;
   };
-  const [students, mentors, posts, locations, forums] = await Promise.all([
+  const [students, mentors, posts, locations, forums, universities] = await Promise.all([
     count('profiles'),
     count('mentors'),
     count('posts'),
     count('map_locations'),
     count('forum_questions'),
+    listUniversityRequests().then(
+      (requests) => groupRequests(requests).length,
+      (error) => {
+        logError('Error contando solicitudes de universidad', error);
+        return null;
+      },
+    ),
   ]);
-  return { students, mentors, posts, locations, forums };
+  return { students, mentors, posts, locations, forums, universities };
 };
 
 const listUsers = async (): Promise<AdminUser[]> => {

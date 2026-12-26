@@ -80,6 +80,8 @@ export default function NotificationsScreen() {
     } else if (item.type === 'report_created') {
       // Aviso a administradores: cola de moderación
       router.push('/(drawer)/(adminTabs)/reports' as any);
+    } else if (item.type === 'university_request') {
+      router.push('/(drawer)/(adminTabs)/universities');
     } else if (isRaiteTripNotification(item.type)) {
       router.push({ pathname: '/extra/raiteDetail', params: { raiteId: item.contentId } });
     } else if (isPlanNotification(item.type)) {

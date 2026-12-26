@@ -14,7 +14,10 @@ const mockCounts: any = jest.fn();
 const mockAddMentor: any = jest.fn();
 jest.mock('expo-router', () => {
   const router = { push: (...a: any[]) => mockPush(...a), replace: jest.fn() };
-  return { useRouter: () => router };
+  return {
+    useRouter: () => router,
+    useFocusEffect: (effect: () => void) => jest.requireActual<typeof React>('react').useEffect(effect, [effect]),
+  };
 });
 jest.mock('@expo/vector-icons', () => {
   const icon = () => null;
@@ -46,13 +49,13 @@ const byId = (root: TestRenderer.ReactTestInstance, testID: string) => root.find
 beforeEach(() => {
   mockPush.mockReset();
   mockAddMentor.mockReset();
-  mockCounts.mockReset().mockResolvedValue({ students: 3, mentors: 0, posts: null, locations: 1, forums: 2 });
+  mockCounts.mockReset().mockResolvedValue({ students: 3, mentors: 0, posts: null, locations: 1, forums: 2, universities: 3 });
 });
 
 describe('panel de administración', () => {
   it('cada botón abre una pantalla que existe', async () => {
     const root = await render(<AdminPanel />);
-    const sections = ['students', 'mentors', 'posts', 'locations', 'forums', 'reports'];
+    const sections = ['students', 'mentors', 'posts', 'locations', 'forums', 'universities', 'reports'];
     for (const id of sections) act(() => byId(root, `admin-open-${id}`).props.onPress());
 
     const targets = mockPush.mock.calls.map(([t]: any[]) => (typeof t === 'string' ? { pathname: t } : t));
@@ -60,7 +63,7 @@ describe('panel de administración', () => {
     for (const { pathname } of targets) {
       expect(fs.existsSync(path.resolve(__dirname, `../../app${pathname}.tsx`))).toBe(true);
     }
-    expect(targets.map((t: any) => t.params?.category)).toEqual(['users', undefined, 'posts', 'locations', 'forums', undefined]);
+    expect(targets.map((t: any) => t.params?.category)).toEqual(['users', undefined, 'posts', 'locations', 'forums', undefined, undefined]);
   });
 
   it('distingue cero de un total que no se pudo contar', async () => {
