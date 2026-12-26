@@ -8,6 +8,7 @@ import CampusPicker, { CampusValue } from '../../components/profile/CampusPicker
 import OriginStatePicker from '../../components/profile/OriginStatePicker';
 import InterestChips from '../../components/profile/InterestChips';
 import { useUser } from '../../context/UserContext';
+import { useMyUniversityRequest } from '../../hooks/useMyUniversityRequest';
 import { updateUserProfile } from '../../services/profileService';
 import { ObjectionableContentError } from '../../utils/contentFilter';
 import { PROFILE_NAME_MAX_LENGTH } from '../../utils/profileLimits';
@@ -15,6 +16,7 @@ import { logError } from '../../services/monitoring';
 import AppText from '../../components/ui/AppText';
 import Button from '../../components/ui/Button';
 import Field from '../../components/ui/Field';
+import LinkRow from '../../components/ui/LinkRow';
 import TextLink from '../../components/ui/TextLink';
 import { colors, spacing } from '../../theme';
 
@@ -39,6 +41,19 @@ export default function CompleteProfileScreen() {
     // Solo al abrir la pantalla.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // La solicitud de universidad puede guardar el nombre o un campus: al volver no hay que pisarlos con lo de antes.
+  const savedCampus = userProfile?.campusId ?? null;
+  const savedUniversity = userProfile?.university ?? '';
+  useEffect(() => {
+    setCampus({ campusId: savedCampus, university: savedUniversity });
+  }, [savedCampus, savedUniversity]);
+
+  const isGuest = !!user?.is_anonymous;
+  const { request } = useMyUniversityRequest(isGuest ? null : user?.id);
+  const requestUniversity = (name?: string) =>
+    router.push({ pathname: '/extra/requestUniversity', params: name ? { name } : {} });
+
   const needsName = !userProfile?.name;
 
   const leave = useCallback(() => {
@@ -108,7 +123,30 @@ export default function CompleteProfileScreen() {
             />
           )}
 
-          <CampusPicker testID="complete-profile-campus" value={campus} onChange={setCampus} />
+          <CampusPicker
+            testID="complete-profile-campus"
+            value={campus}
+            onChange={setCampus}
+            onRequest={isGuest ? undefined : requestUniversity}
+          />
+          {!isGuest && !campus.campusId && request?.status === 'in_review' && (
+            <LinkRow
+              icon="time-outline"
+              title="Tu universidad está en revisión"
+              text="Ve tu solicitud."
+              onPress={() => router.push('/extra/universityRequest')}
+              testID="complete-profile-in-review"
+            />
+          )}
+          {!isGuest && !campus.campusId && !!campus.university && request?.status !== 'in_review' && (
+            <LinkRow
+              icon="school-outline"
+              title="Agrega tu universidad a Foreign"
+              text="Todavía no está en la lista. Solicítala aquí."
+              onPress={() => requestUniversity()}
+              testID="complete-profile-request"
+            />
+          )}
           <OriginStatePicker testID="complete-profile-state" value={originState} onChange={setOriginState} />
 
           <View style={styles.group}>

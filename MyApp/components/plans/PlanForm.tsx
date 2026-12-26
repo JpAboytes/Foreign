@@ -16,7 +16,7 @@ import { placeTimeZone } from '../../utils/raitePlaces';
 import { isExpectedPlanError, planErrorMessage } from '../../utils/planMessages';
 import { DEPARTURE_TIMES, deviceTimeZone, formatTime, fromZoned } from '../../utils/raiteDates';
 import MaxWidthContainer from '../MaxWidthContainer';
-import Notice from '../raites/Notice';
+import Notice from '../ui/Notice';
 import AppText from '../ui/AppText';
 import Button from '../ui/Button';
 import ChoiceGroup from '../ui/ChoiceGroup';
