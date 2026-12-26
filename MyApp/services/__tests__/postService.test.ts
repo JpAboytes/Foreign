@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, jest } from '@jest/globals';
 
-let mockResult: { data: any; error: any } = { data: null, error: null };
+let mockResult: { data: any; error: any; status?: number } = { data: null, error: null };
 const mockCalls: { m: string; a: any[] }[] = [];
 
 jest.mock('../supabase/client', () => {
@@ -61,6 +61,7 @@ describe('postService', () => {
     mockResult = { data: null, error: null };
     mockCalls.length = 0;
     mockUpload.mockReset();
+    mockRemove.mockReset();
     mockTrack.mockReset();
     errSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
   });
@@ -201,6 +202,36 @@ describe('postService', () => {
       expect(mockTrack).not.toHaveBeenCalled();
     });
 
+    const publish = () => createPost({ image: '', caption: 'c', userId: 'u1' }, 'f');
+
+    it.each([
+      ['RLS', { code: '42501', message: 'rls' }, 403],
+      ['restricción', { code: '23514', message: 'check' }, 400],
+    ])('createPost borra la foto si la base rechaza la fila (%s)', async (_n, error, status) => {
+      mockUpload.mockResolvedValue('http://x/new.jpg');
+      mockResult = { data: null, error, status };
+      await expect(publish()).rejects.toBe(error);
+      expect(mockRemove).toHaveBeenCalledWith('u1', ['http://x/new.jpg']);
+    });
+
+    it('createPost borra la foto y lanza ObjectionableContentError si el filtro del servidor la rechaza', async () => {
+      mockUpload.mockResolvedValue('http://x/new.jpg');
+      mockResult = { data: null, error: { code: 'P0001', hint: 'objectionable_content' }, status: 400 };
+      await expect(publish()).rejects.toBeInstanceOf(ObjectionableContentError);
+      expect(mockRemove).toHaveBeenCalledWith('u1', ['http://x/new.jpg']);
+    });
+
+    it.each([
+      ['fallo de red', { code: '', message: 'TypeError: Network request failed' }, 0],
+      ['gateway sin código', { message: '<html>502</html>' }, 502],
+      ['5xx con código', { code: 'PGRST001', message: 'conexión' }, 503],
+    ])('createPost no borra la foto si la fila pudo guardarse (%s)', async (_n, error, status) => {
+      mockUpload.mockResolvedValue('http://x/new.jpg');
+      mockResult = { data: null, error, status };
+      await expect(publish()).rejects.toBe(error);
+      expect(mockRemove).not.toHaveBeenCalled();
+    });
+
     it('deletePost borra por id, y también la foto', async () => {
       mockResult = { data: { user_id: 'u1', image_url: 'http://x/p.jpg' }, error: null };
       await deletePost('p1');
@@ -210,7 +241,6 @@ describe('postService', () => {
     });
 
     it('deletePost lanza en error y no toca la foto', async () => {
-      mockRemove.mockClear();
       mockResult = { data: null, error: { message: 'rls' } };
       await expect(deletePost('p1')).rejects.toEqual({ message: 'rls' });
       expect(mockRemove).not.toHaveBeenCalled();

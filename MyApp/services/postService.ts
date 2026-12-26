@@ -3,6 +3,7 @@ import { removePostImages } from './postImageCleanup';
 import { uploadImageToSupabase } from './imageService';
 import { track } from './analyticsService';
 import { assertCleanContent, mapServerContentError } from '../utils/contentFilter';
+import { isRejectedByDatabase } from '../utils/dbError';
 
 import { logError } from './monitoring';
 // Interfaces
@@ -144,13 +145,15 @@ export const createPostRecord = async (
   imageUrl: string
 ): Promise<string> => {
   assertCleanContent(caption);
-  const { data, error } = await supabase
+  const { data, error, status } = await supabase
     .from('posts')
     .insert({ user_id: userId, caption, image_url: imageUrl })
     .select('id')
     .single();
   if (error) {
     logError('Error creating post', error);
+    // El bucket es público: sin fila, la foto no debe quedarse.
+    if (isRejectedByDatabase(error, status)) await removePostImages(userId, [imageUrl]);
     throw mapServerContentError(error);
   }
   return data.id;
