@@ -6,7 +6,14 @@ import * as Google from 'expo-auth-session/providers/google';
 import LoginForm from '../components/auth/LoginForm';
 import SignupForm from '../components/auth/SignupForm';
 import TermsGate from '../components/auth/TermsGate';
-import { GOOGLE_CONFIG, TERMS_VERSION, isAppleSignInAvailable, resetPassword } from '../services/auth';
+import {
+  GOOGLE_CONFIG,
+  TERMS_VERSION,
+  isAppleSignInAvailable,
+  isNativeGoogleSignInAvailable,
+  resetPassword,
+  usesNativeGoogleSignIn,
+} from '../services/auth';
 import { useAuth } from '../hooks/useAuth';
 import { UserProfile } from '../services/userService';
 
@@ -37,13 +44,17 @@ export default function LoginScreen() {
     isAppleSignInAvailable().then(setAppleEnabled);
   }, []);
 
+  // En Android se usa el selector nativo; este flujo por navegador es solo para iOS.
   const [request, response, promptAsync] = Google.useIdTokenAuthRequest({
     clientId: GOOGLE_CONFIG.webClientId,
     iosClientId: GOOGLE_CONFIG.iosClientId,
-    androidClientId: GOOGLE_CONFIG.androidClientId,
     scopes: ['profile', 'email'],
   });
   
+  const googleEnabled = usesNativeGoogleSignIn()
+    ? isNativeGoogleSignInAvailable()
+    : !!request && !!GOOGLE_CONFIG.webClientId;
+
   // Manejar respuesta de Google Auth
   useEffect(() => {
     if (response?.type === 'success') {
@@ -66,7 +77,11 @@ export default function LoginScreen() {
   
   // Manejo de inicio de sesión con Google
   const handleGoogleLogin = () => {
-    promptAsync();
+    if (usesNativeGoogleSignIn()) {
+      authActions.loginWithGoogleNative();
+    } else {
+      promptAsync();
+    }
   };
   
   // Manejo de registro
@@ -133,7 +148,7 @@ export default function LoginScreen() {
                   onGoogleLogin={handleGoogleLogin}
                   onAppleLogin={handleAppleLogin}
                   isLoading={authState.isLoading}
-                  googleEnabled={!!request && !!GOOGLE_CONFIG.webClientId}
+                  googleEnabled={googleEnabled}
                   appleEnabled={appleEnabled}
                   onResetPassword={resetPassword}
                 />
@@ -143,7 +158,7 @@ export default function LoginScreen() {
                   onGoogleSignup={handleGoogleLogin}
                   onAppleSignup={handleAppleLogin}
                   isLoading={authState.isLoading}
-                  googleEnabled={!!request && !!GOOGLE_CONFIG.webClientId}
+                  googleEnabled={googleEnabled}
                   appleEnabled={appleEnabled}
                 />
               )}
