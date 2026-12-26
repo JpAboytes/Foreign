@@ -10,6 +10,7 @@ import ErrorState from '../../../components/common/ErrorState';
 import AppText from '../../../components/ui/AppText';
 import Button from '../../../components/ui/Button';
 import CardListSkeleton from '../../../components/ui/CardListSkeleton';
+import Notice from '../../../components/ui/Notice';
 import { useAdminUniversities } from '../../../hooks/useAdminUniversities';
 import { SAVE_FAILED } from '../../../hooks/useApproveUniversity';
 import { removeUniversityDomain, type UniversityDomain } from '../../../services/adminUniversityService';
@@ -71,6 +72,7 @@ export default function UniversityDetailScreen() {
         }
         contentContainerStyle={[styles.content, { paddingBottom: bottom + spacing.xl }]}
       >
+        {!!error && <Notice icon="alert-circle-outline" tone="bad" title={error} text="Lo que ves puede no estar al día." />}
         <AppText variant="title" accessibilityRole="header">
           {university.name}
         </AppText>

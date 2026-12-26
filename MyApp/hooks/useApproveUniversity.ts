@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { useRouter } from 'expo-router';
+import { useNavigation, useRouter } from 'expo-router';
 import { approveUniversityRequest, type ApproveResult } from '../services/adminUniversityService';
 import { logError } from '../services/monitoring';
 import { Alert } from '../utils/alerts';
@@ -13,10 +13,13 @@ type FieldFailure = Exclude<ApproveResult, { status: 'ok' | 'already_resolved' }
 /** Activar o unir. Al terminar regresa a la lista; `onFieldFailure` recibe lo que hay que corregir en el formulario. */
 export function useApproveUniversity(onFieldFailure: (result: FieldFailure) => void) {
   const router = useRouter();
+  const navigation = useNavigation();
   const [saving, setSaving] = useState(false);
   const busy = useRef(false);
 
   const leave = () => {
+    // Si ya regresó mientras se guardaba, otro «atrás» sacaría de la pantalla en la que está.
+    if (!navigation.isFocused()) return;
     if (router.canGoBack()) router.back();
     else router.replace('/(drawer)/(adminTabs)/universities');
   };

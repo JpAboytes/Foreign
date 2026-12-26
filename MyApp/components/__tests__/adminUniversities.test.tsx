@@ -3,6 +3,7 @@ import { describe, it, expect, jest, beforeEach } from '@jest/globals';
 import TestRenderer, { act } from 'react-test-renderer';
 
 const mockRouter = { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: () => true };
+let mockFocused = true;
 let mockParams: Record<string, string> = {};
 const mockService: Record<string, any> = {
   listUniversityRequests: jest.fn(),
@@ -14,6 +15,7 @@ const mockService: Record<string, any> = {
 };
 jest.mock('expo-router', () => ({
   useRouter: () => mockRouter,
+  useNavigation: () => ({ isFocused: () => mockFocused }),
   useLocalSearchParams: () => mockParams,
   useFocusEffect: (effect: () => void) => jest.requireActual<typeof React>('react').useEffect(effect, [effect]),
   Stack: { Screen: () => null },
@@ -38,6 +40,7 @@ jest.mock('../../services/adminUniversityService', () => ({
 }));
 
 import { Alert } from '../../utils/alerts';
+import ResolveRequestScreen from '../admin/ResolveRequestScreen';
 import Universities from '../../app/(drawer)/(adminTabs)/universities';
 import Activate from '../../app/(drawer)/(adminTabs)/activateUniversity';
 import Join from '../../app/(drawer)/(adminTabs)/joinUniversity';
@@ -72,6 +75,7 @@ const confirm = () => act(async () => { lastAlert()[2]!.at(-1)!.onPress!(); });
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockFocused = true;
   mockParams = { requestId: 'a', shortName: 'IPN' };
   mockService.listUniversityRequests.mockResolvedValue([request('a', 'Ensenada'), request('b', 'Ensenada'), request('c', 'Rosarito')]);
   mockService.listAdminUniversities.mockResolvedValue([IPN]);
@@ -151,6 +155,30 @@ describe('activar', () => {
     expect(mockRouter.back).not.toHaveBeenCalled();
   });
 
+  it('si ya regresó mientras se guardaba, no vuelve a regresar', async () => {
+    let finish!: (result: unknown) => void;
+    mockService.approveUniversityRequest.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    const root = await render(<Activate />);
+    await type(root, 'activate-short-name', 'UCOSTA');
+    await type(root, 'activate-location-ensenada', '31.8, -116.6');
+    await type(root, 'activate-location-rosarito', '32.3, -117.0');
+    await press(root, 'activate-submit');
+    await confirm();
+    mockFocused = false;
+    await act(async () => finish({ status: 'ok', university: 'UCOSTA' }));
+    expect(mockRouter.back).not.toHaveBeenCalled();
+  });
+
+  it('corregir una ubicación no vuelve a subir la pantalla', async () => {
+    const root = await render(<Activate />);
+    const key = () => root.findByType(ResolveRequestScreen).props.scrollUpKey;
+    await press(root, 'activate-submit');
+    expect(key()).toBe(1);
+    await type(root, 'activate-location-ensenada', '31');
+    await type(root, 'activate-location-ensenada', '31.8');
+    expect(key()).toBe(1);
+  });
+
   it('una solicitud que ya no está en revisión no se puede activar', async () => {
     mockParams = { requestId: 'otra' };
     const root = await render(<Activate />);
@@ -200,6 +228,15 @@ describe('dominios', () => {
     expect(mockService.removeUniversityDomain).not.toHaveBeenCalled();
     await confirm();
     expect(mockService.removeUniversityDomain).toHaveBeenCalledWith('ipn.mx');
+  });
+
+  it('si se retira pero falla la recarga, avisa que la lista no está al día', async () => {
+    mockService.removeUniversityDomain.mockResolvedValue(undefined);
+    const root = await render(<Detail />);
+    mockService.listAdminUniversities.mockRejectedValue(new Error('sin red'));
+    await press(root, 'remove-domain-ipn.mx');
+    await confirm();
+    expect(has(root, 'No pudimos cargar las universidades.')).toBe(true);
   });
 
   it('un dominio personal se rechaza junto al campo', async () => {

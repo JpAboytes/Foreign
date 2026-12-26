@@ -14,19 +14,19 @@ type Props = {
   /** La solicitud ya no está en revisión. */
   resolved: boolean;
   onBack: () => void;
-  /** Error de un campo de arriba: el botón está al final y no se vería. Uno nuevo vuelve a subir. */
-  topError?: unknown;
+  /** Cambia cuando un envío falla por un campo de arriba: el botón está al final y el error no se vería. */
+  scrollUpKey?: number;
   children: React.ReactNode;
 };
 
 /** Marco de Activar y Unir: carga, error, solicitud ya resuelta y formulario. */
-export default function ResolveRequestScreen({ loading, error, onRetry, resolved, onBack, topError, children }: Props) {
+export default function ResolveRequestScreen({ loading, error, onRetry, resolved, onBack, scrollUpKey = 0, children }: Props) {
   const { bottom } = useSafeAreaInsets();
   const scroll = useRef<ScrollViewInstance>(null);
 
   useEffect(() => {
-    if (topError) scroll.current?.scrollTo({ y: 0 });
-  }, [topError]);
+    if (scrollUpKey) scroll.current?.scrollTo({ y: 0 });
+  }, [scrollUpKey]);
 
   const renderBody = () => {
     if (loading) return <CardListSkeleton label="Cargando la solicitud" height={104} testID="resolve-loading" />;

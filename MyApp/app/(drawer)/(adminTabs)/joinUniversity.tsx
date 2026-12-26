@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
+import CheckFields from '../../../components/admin/CheckFields';
 import CampusLocationField, { LOCATION_ERROR } from '../../../components/admin/CampusLocationField';
 import ResolveRequestScreen from '../../../components/admin/ResolveRequestScreen';
 import SearchSelect from '../../../components/common/SearchSelect';
@@ -261,6 +262,7 @@ export default function JoinUniversityScreen() {
             />
           )}
           <View style={styles.spacer} />
+          {Object.values(errors).some((wrong) => Object.keys(wrong).length > 0) && <CheckFields />}
           <Button
             title={university ? `Unir a ${university.shortName}` : 'Unir'}
             size="large"

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
+import CheckFields from '../../../components/admin/CheckFields';
 import CampusLocationField, { LOCATION_ERROR } from '../../../components/admin/CampusLocationField';
 import ResolveRequestScreen from '../../../components/admin/ResolveRequestScreen';
 import AppText from '../../../components/ui/AppText';
@@ -34,23 +35,29 @@ export default function ActivateUniversityScreen() {
   const [locations, setLocations] = useState<Record<string, string>>({});
   const [removed, setRemoved] = useState<string[]>([]);
   const [errors, setErrors] = useState<Errors>({});
+  const [scrollUpKey, setScrollUpKey] = useState(0);
 
   const name = typedName ?? group?.name ?? '';
   const campuses = group?.campuses.filter(({ key }) => !removed.includes(key)) ?? [];
   const removedCampuses = group?.campuses.filter(({ key }) => removed.includes(key)) ?? [];
 
+  const showErrors = (found: Errors) => {
+    setErrors(found);
+    if (found.name || found.shortName || found.domain) setScrollUpKey((key) => key + 1);
+  };
+
   const { saving, approve, leave } = useApproveUniversity((result) => {
     switch (result.status) {
       case 'short_name_taken':
-        setErrors({
+        showErrors({
           shortName: `${result.university} ya es de ${result.name}. Usa otras, como «${shortName.trim()} ${campuses[0]?.city ?? ''}».`,
         });
         break;
       case 'name_taken':
-        setErrors({ name: `Ya está registrada como ${result.university}. Regresa y usa «Unir».` });
+        showErrors({ name: `Ya está registrada como ${result.university}. Regresa y usa «Unir».` });
         break;
       case 'domain_taken':
-        setErrors({ domain: `Ese dominio ya es de ${result.university}. Regresa y usa «Unir».` });
+        showErrors({ domain: `Ese dominio ya es de ${result.university}. Regresa y usa «Unir».` });
         break;
       default:
         Alert.alert('Revisa los datos', 'El servidor no aceptó el nombre, las siglas o un campus.');
@@ -65,7 +72,7 @@ export default function ActivateUniversityScreen() {
     if (campuses.length === 0) found.campuses = 'Deja al menos un campus.';
     const badLocations = campuses.filter(({ key }) => !parseCoordinates(locations[key] ?? ''));
     if (badLocations.length) found.locations = Object.fromEntries(badLocations.map(({ key }) => [key, LOCATION_ERROR]));
-    setErrors(found);
+    showErrors(found);
     if (Object.keys(found).length) return;
 
     const choices = campuses.map(({ key, campus, city, state, requests }) => ({
@@ -93,7 +100,7 @@ export default function ActivateUniversityScreen() {
       onRetry={reload}
       resolved={!group}
       onBack={leave}
-      topError={errors.name || errors.shortName || errors.domain ? errors : null}
+      scrollUpKey={scrollUpKey}
     >
       <Field
         label="Nombre"
@@ -188,6 +195,7 @@ export default function ActivateUniversityScreen() {
           testID={`activate-restore-${item.key}`}
         />
       ))}
+      {Object.keys(errors.locations ?? {}).length > 0 && <CheckFields />}
       <Button title="Activar universidad" size="large" loading={saving} onPress={submit} testID="activate-submit" />
     </ResolveRequestScreen>
   );

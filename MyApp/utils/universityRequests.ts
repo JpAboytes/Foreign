@@ -125,9 +125,10 @@ export const cleanDomain = (text: string): string | null => {
   const domain = text
     .trim()
     .toLowerCase()
-    .replace(/^https?:\/\/(www\.)?/, '')
+    .replace(/^https?:\/\//, '')
     .replace(/\/.*$/, '')
-    .replace(/^.*@/, '');
+    .replace(/^.*@/, '')
+    .replace(/^www\./, '');
   return /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/.test(domain) ? domain : null;
 };
 

@@ -14,6 +14,7 @@ const REDESIGNED = [
   'components/ui',
   'components/admin/AddDomainSheet.tsx',
   'components/admin/CampusLocationField.tsx',
+  'components/admin/CheckFields.tsx',
   'components/admin/RejectRequestSheet.tsx',
   'components/admin/RequestGroupCard.tsx',
   'components/admin/ResolveRequestScreen.tsx',

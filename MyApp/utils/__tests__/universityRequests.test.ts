@@ -90,6 +90,7 @@ describe('cleanDomain', () => {
   it.each([
     ['@IPN.mx', 'ipn.mx'],
     ['ana@alumno.ipn.mx', 'alumno.ipn.mx'],
+    ['www.ipn.mx', 'ipn.mx'],
     ['https://www.ipn.mx/alumnos', 'ipn.mx'],
   ])('%s', (text, domain) => expect(cleanDomain(text)).toBe(domain));
   it.each(['ipn', 'ipn .mx', '-ipn.mx', 'ipn..mx', ''])('rechaza «%s»', (text) => expect(cleanDomain(text)).toBeNull());
