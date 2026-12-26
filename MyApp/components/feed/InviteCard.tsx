@@ -15,7 +15,7 @@ type Props = {
   testID?: string;
 };
 
-/** Parada que invita a hacer algo: mandar la primera postal o completar la ruta. */
+/** Tarjeta que invita a hacer algo: mandar la primera postal o completar el perfil. */
 export default function InviteCard({ title, message, actionLabel, onPress, highlighted = false, testID }: Props) {
   return (
     <View testID={testID} style={[styles.card, highlighted ? styles.highlighted : styles.plain]}>

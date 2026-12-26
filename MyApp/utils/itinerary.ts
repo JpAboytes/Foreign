@@ -39,6 +39,6 @@ export const groupByDay = (posts: Post[], now: number = Date.now()): DayOfPosts[
   }));
 };
 
-/** Título de la parada que presenta a una persona. */
+/** Título del bloque que presenta a una persona. */
 export const suggestionTitle = ({ sameState, sameCampus }: Suggestion): string =>
   sameState ? 'Alguien de tu tierra' : sameCampus ? 'Alguien de tu campus' : 'Alguien con tus gustos';
