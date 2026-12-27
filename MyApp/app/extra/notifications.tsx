@@ -9,6 +9,7 @@ import {
   universityNotificationPath,
 } from '../../utils/notificationText';
 import * as Haptics from 'expo-haptics';
+import { Alert } from '../../utils/alerts';
 import { useNotifications } from '../../context/NotificationContext';
 import MaxWidthContainer from '../../components/MaxWidthContainer';
 import ErrorState from '../../components/common/ErrorState';
@@ -117,8 +118,12 @@ export default function NotificationsScreen() {
 
   const handleMarkAllAsRead = async () => {
     setLoading(true);
-    await markAllAsRead();
+    const saved = await markAllAsRead();
     setLoading(false);
+    if (!saved) {
+      Alert.alert('Error', 'No pudimos marcar tus notificaciones como leídas. Intenta de nuevo.');
+      return;
+    }
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
   };
 
