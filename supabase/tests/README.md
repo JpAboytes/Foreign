@@ -84,6 +84,9 @@ historial de pg_cron de más de 7 días, que lo reciente y el aviso dentro de la
 publicar con y sin categoría, qué encuentra `search_forum` (acentos, variantes, palabra incompleta, respuestas, bloqueos), el
 orden de los resultados y que las páginas lleguen al final sin repetir.
 
+`supabase/tests/database/raites_cuenta_borrada.test.sql` prueba `20261227000047_raites_sin_cuentas_borradas.sql`: que al borrar
+una cuenta salga de las solicitudes de raite ajenas, y que se borre la solicitud si era la única persona a la que se le pidió.
+
 ## Seed
 
 `supabase/seed.sql` (solo local/CI) crea los usuarios de Maestro `e2e.usuario@foreign.test` y `e2e.amigo@foreign.test`
@@ -106,7 +109,8 @@ desactiva studio, correo, analytics y edge runtime porque las pruebas no los usa
 `supabase/tests/integration/borrado_cuenta.test.mjs` (`node:test`) prueba `delete-account` y `admin-delete-user` contra Auth,
 Storage y Edge Functions reales: crea cuentas, sube fotos a los cuatro buckets, siembra filas, borra y busca el id y el correo
 en todas las columnas de `public` y `private`. La única excepción es `push_queue.data`, que guarda el aviso enviado a otra
-persona hasta 7 días (`20261226000045`). Solo corre contra `localhost`/`127.0.0.1` y no está en CI.
+persona hasta 7 días (`20261226000045`). Los reportes contra la cuenta borrada sí conservan su id: sale como `todo` hasta que
+el dueño decida si se guardan. Solo corre contra `localhost`/`127.0.0.1` y no está en CI.
 
 Requiere Docker, `psql`, Node 22 y `npm ci` en `MyApp/` (de ahí sale `supabase-js`). `config.toml` desactiva las Edge
 Functions: antes de arrancar pon `enabled = true` en `[edge_runtime]` y no subas ese cambio.
