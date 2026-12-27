@@ -16,12 +16,13 @@ export interface AuthState {
 
 export interface AuthActions {
   login: (email: string, password: string) => Promise<void>;
+  /** true si la cuenta quedó creada; si no, ya avisó del error. */
   signup: (
     email: string,
     password: string,
     profileData: Partial<UserService.UserProfile>,
     acceptedTerms: boolean
-  ) => Promise<void>;
+  ) => Promise<boolean>;
   loginWithGoogle: (idToken: string, nonce?: string) => Promise<void>;
   loginWithGoogleNative: () => Promise<void>;
   loginWithApple: () => Promise<void>;
@@ -166,7 +167,7 @@ export function useAuth(): [AuthState, AuthActions] {
                 : 'Podrás agregar tu foto desde tu perfil.'
             }`
           );
-          return;
+          return true;
         }
 
         // Con sesión activa ya se puede subir la foto a la carpeta del usuario.
@@ -188,9 +189,11 @@ export function useAuth(): [AuthState, AuthActions] {
             );
           }
         }
+        return true;
       } catch (error: any) {
         Alert.alert('Error en Registro', error.message);
         setState(prev => ({ ...prev, isLoading: false }));
+        return false;
       }
     },
 
