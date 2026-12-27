@@ -144,9 +144,15 @@ export default function ReportesModeracion() {
     return (
       <View style={styles.card}>
         <Text style={styles.type}>{TARGET_LABELS[item.targetType] ?? item.targetType}</Text>
-        {item.targetSummary
-          ? <Text style={styles.summary}>“{item.targetSummary}”</Text>
-          : <Text style={styles.muted}>{deletable?.gone ?? `ID: ${item.targetId}`}</Text>}
+        {!!item.targetSummary && <Text style={styles.summary}>“{item.targetSummary}”</Text>}
+        {item.targetLoadFailed
+          ? (
+            <Text testID={`report-load-failed-${item.id}`} style={styles.failed}>
+              {item.targetSummary ? 'No pudimos cargar su foto.' : 'No pudimos cargar lo que se reportó.'} Desliza hacia
+              abajo para actualizar antes de decidir.
+            </Text>
+          )
+          : !item.targetSummary && <Text style={styles.muted}>{deletable?.gone ?? `ID: ${item.targetId}`}</Text>}
         {item.targetPhotos?.map(({ path, url }) => (
           <Photo key={path} source={{ uri: url, cacheKey: path }} alt="Foto reportada" style={styles.photo} />
         ))}
@@ -238,6 +244,7 @@ const styles = StyleSheet.create({
   summary: { color: '#fff', fontSize: 16, marginBottom: 6 },
   photo: { height: 200, marginBottom: 6 },
   reason: { color: '#ccc', marginBottom: 4 },
+  failed: { color: '#ffb74d', marginBottom: 6 },
   muted: { color: '#888', fontSize: 12 },
   actions: { flexDirection: 'row', justifyContent: 'flex-end', marginTop: 12 },
   button: { paddingVertical: 8, paddingHorizontal: 16, borderRadius: 6, marginLeft: 8 },

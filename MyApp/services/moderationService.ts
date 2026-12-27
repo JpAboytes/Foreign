@@ -1,6 +1,7 @@
 import { supabase } from './supabase/client';
 import { signPlanPhotos } from './planService';
 import { track } from './analyticsService';
+import { logError } from './monitoring';
 import { formatPrice, LISTING_KIND_LABELS, type ListingKind } from '../utils/housing';
 
 // Tipos de contenido que se pueden reportar (coincide con el check de public.reports).
@@ -78,10 +79,12 @@ export const listBlockedUsers = async (userId: string): Promise<BlockedUser[]> =
   const rows = (data ?? []) as { blocked_id: string; created_at: string }[];
   if (rows.length === 0) return [];
 
-  const { data: profiles } = await supabase
+  const { data: profiles, error: profilesError } = await supabase
     .from('profiles')
     .select('id, name, photo_url')
     .in('id', rows.map((r) => r.blocked_id));
+  // Sin nombres saldrían todos como «Usuario» y no se sabría a quién se desbloquea.
+  if (profilesError) throw profilesError;
   const byId = new Map<string, { name?: string; photo_url?: string | null }>(
     ((profiles ?? []) as any[]).map((p) => [p.id, p])
   );
@@ -124,6 +127,8 @@ export interface AdminReport {
   targetSummary?: string;
   /** Fotos de una publicación, un lugar o un plan. En los planes el enlace es temporal: `path` no cambia. */
   targetPhotos?: ReportedPhoto[];
+  /** Falló la carga de lo reportado o de su foto: no quiere decir que ya no exista. */
+  targetLoadFailed?: boolean;
   /** Solo en anuncios de vivienda que aún existen: si está oculto. */
   listingHidden?: boolean;
 }
@@ -156,18 +161,23 @@ const targetKey = (type: ReportTarget, id: string) => `${type}:${id.toLowerCase(
 const publicPhotos = (urls: (string | null)[]): ReportedPhoto[] =>
   [...new Set(urls)].flatMap((url) => (url ? { path: url, url } : []));
 
-// Resúmenes por tipo; si una consulta falla o el contenido ya no existe, simplemente no hay resumen.
+// Resúmenes por tipo. Si el contenido ya no existe no hay resumen; si su consulta falla, queda en `failed`.
 // El texto va completo: con él se decide si se borra.
 const fetchSummaries = async (rows: ReportedRow[]) => {
   const summaries = new Map<string, string>();
   const photos = new Map<string, ReportedPhoto[]>();
+  const failed = new Set<string>();
+  const fail = (type: ReportTarget, ids: string[], error: unknown) => {
+    logError(`Error al cargar contenido reportado: ${type}`, error);
+    ids.forEach((id) => failed.add(targetKey(type, id)));
+  };
 
   const texts = (Object.keys(SUMMARY_SOURCES) as ReportTarget[]).map(async (type) => {
     const source = SUMMARY_SOURCES[type];
     const ids = reportedIds(rows, type);
     if (!source || ids.length === 0) return;
     const { data, error } = await supabase.from(source.table).select(`id, ${source.column}`).in('id', ids);
-    if (error || !data) return;
+    if (error) return fail(type, ids, error);
     for (const row of data as any[]) {
       const value = row[source.column];
       if (typeof value === 'string') summaries.set(targetKey(type, row.id), value.trim() || 'Sin texto');
@@ -177,8 +187,9 @@ const fetchSummaries = async (rows: ReportedRow[]) => {
   const posts = async () => {
     const ids = reportedIds(rows, 'post');
     if (ids.length === 0) return;
-    const { data } = await supabase.from('posts').select('id, caption, image_url').in('id', ids);
-    for (const post of data ?? []) {
+    const { data, error } = await supabase.from('posts').select('id, caption, image_url').in('id', ids);
+    if (error) return fail('post', ids, error);
+    for (const post of data) {
       summaries.set(targetKey('post', post.id), post.caption.trim() || 'Sin texto');
       photos.set(targetKey('post', post.id), publicPhotos([post.image_url]));
     }
@@ -187,8 +198,9 @@ const fetchSummaries = async (rows: ReportedRow[]) => {
   const places = async () => {
     const ids = reportedIds(rows, 'map_location');
     if (ids.length === 0) return;
-    const { data } = await supabase.from('map_locations').select('id, title, description, image_urls').in('id', ids);
-    for (const place of data ?? []) {
+    const { data, error } = await supabase.from('map_locations').select('id, title, description, image_urls').in('id', ids);
+    if (error) return fail('map_location', ids, error);
+    for (const place of data) {
       const description = place.description.trim();
       summaries.set(targetKey('map_location', place.id), description ? `${place.title}. ${description}` : place.title);
       photos.set(targetKey('map_location', place.id), publicPhotos(place.image_urls));
@@ -198,8 +210,9 @@ const fetchSummaries = async (rows: ReportedRow[]) => {
   const raites = async () => {
     const ids = reportedIds(rows, 'raite');
     if (ids.length === 0) return;
-    const { data } = await supabase.from('raites').select('id, origin, destination, notes').in('id', ids);
-    for (const raite of data ?? []) {
+    const { data, error } = await supabase.from('raites').select('id, origin, destination, notes').in('id', ids);
+    if (error) return fail('raite', ids, error);
+    for (const raite of data) {
       const notes = raite.notes.trim();
       summaries.set(
         targetKey('raite', raite.id),
@@ -211,23 +224,26 @@ const fetchSummaries = async (rows: ReportedRow[]) => {
   const plans = async () => {
     const ids = reportedIds(rows, 'plan');
     if (ids.length === 0) return;
-    const { data } = await supabase.from('plans').select('id, title, place, details, photo_path').in('id', ids);
-    for (const plan of data ?? []) {
+    const { data, error } = await supabase.from('plans').select('id, title, place, details, photo_path').in('id', ids);
+    if (error) return fail('plan', ids, error);
+    for (const plan of data) {
       const details = plan.details.trim();
       summaries.set(
         targetKey('plan', plan.id),
         `${plan.title}, en ${plan.place}${details ? `. Detalles: ${details}` : ''}`
       );
     }
-    const urls = await signPlanPhotos((data ?? []).flatMap((plan) => plan.photo_path ?? []));
-    for (const { id, photo_path: path } of data ?? []) {
-      const url = path && urls.get(path);
+    const urls = await signPlanPhotos(data.flatMap((plan) => plan.photo_path ?? []));
+    for (const { id, photo_path: path } of data) {
+      if (!path) continue;
+      const url = urls.get(path);
       if (url) photos.set(targetKey('plan', id), [{ path, url }]);
+      else failed.add(targetKey('plan', id)); // signPlanPhotos ya lo registró
     }
   };
 
   await Promise.all([...texts, posts(), places(), raites(), plans()]);
-  return { summaries, photos };
+  return { summaries, photos, failed };
 };
 
 // Anuncios de vivienda reportados: un admin también ve los ocultos. La descripción va completa,
@@ -263,7 +279,7 @@ export const listOpenReports = async (limit = 100): Promise<AdminReport[]> => {
   if (rows.length === 0) return [];
 
   const reporterIds = [...new Set(rows.map((r) => r.reporter_id as string))];
-  const [{ summaries, photos }, listings, reporters] = await Promise.all([
+  const [{ summaries, photos, failed }, listings, reporters] = await Promise.all([
     fetchSummaries(rows),
     fetchReportedListings(rows),
     supabase.from('profiles').select('id, name').in('id', reporterIds),
@@ -283,6 +299,7 @@ export const listOpenReports = async (limit = 100): Promise<AdminReport[]> => {
       createdAt: r.created_at,
       targetSummary: listing?.summary ?? summaries.get(targetKey(r.target_type, r.target_id)),
       targetPhotos: photos.get(targetKey(r.target_type, r.target_id)),
+      targetLoadFailed: failed.has(targetKey(r.target_type, r.target_id)) || undefined,
       listingHidden: listing?.hidden,
     };
   });

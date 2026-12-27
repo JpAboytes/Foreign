@@ -29,6 +29,10 @@ jest.mock('../supabase/client', () => ({
   },
 }));
 
+jest.mock('../monitoring', () => ({ logError: jest.fn() }));
+const mockSign = jest.fn<(paths: string[]) => Promise<Map<string, string>>>();
+jest.mock('../planService', () => ({ signPlanPhotos: (paths: string[]) => mockSign(paths) }));
+
 import { deleteForumAnswer, listOpenReports, resolveReport } from '../moderationService';
 
 const ID1 = '11111111-1111-4111-8111-11111111aaaa';
@@ -43,6 +47,7 @@ describe('moderationService (cola de moderación)', () => {
   beforeEach(() => {
     mockCalls.length = 0;
     mockResults = {};
+    mockSign.mockReset().mockResolvedValue(new Map());
   });
 
   it('listOpenReports pide solo reportes abiertos, los más antiguos primero', async () => {
@@ -154,13 +159,34 @@ describe('moderationService (cola de moderación)', () => {
     expect(message.targetSummary).toBe('mensaje feo');
   });
 
-  it('listOpenReports no falla si el resumen no se puede obtener', async () => {
+  it.each([
+    ['post', 'posts'],
+    ['comment', 'comments'],
+    ['message', 'messages'],
+    ['map_location', 'map_locations'],
+    ['raite', 'raites'],
+    ['plan', 'plans'],
+  ])('si falla la carga de %s lo avisa, sin tirar la cola ni confundirlo con lo que ya no existe', async (type, table) => {
+    const other = type === 'post' ? 'comment' : 'post';
     mockResults = {
-      reports: { data: [report('r1', 'comment', ID1)], error: null },
-      comments: { data: null, error: { message: 'boom' } },
+      reports: { data: [report('r1', type, ID1.toUpperCase()), report('r2', other, ID2)], error: null },
+      [table]: { data: null, error: { message: 'boom' } },
     };
-    const [r] = await listOpenReports();
-    expect(r.targetSummary).toBeUndefined();
+    const [failed, gone] = await listOpenReports();
+    expect(failed).toMatchObject({ targetSummary: undefined, targetLoadFailed: true });
+    expect(gone).toMatchObject({ targetSummary: undefined, targetLoadFailed: undefined });
+  });
+
+  it('avisa si no se pudo cargar la foto de un plan', async () => {
+    const plan = { title: 'Fiesta', place: 'Mi casa', details: '' };
+    mockResults = {
+      reports: { data: [report('r1', 'plan', ID1), report('r2', 'plan', ID2)], error: null },
+      plans: { data: [{ ...plan, id: ID1, photo_path: 'u/a.jpg' }, { ...plan, id: ID2, photo_path: 'u/b.jpg' }], error: null },
+    };
+    mockSign.mockResolvedValue(new Map([['u/b.jpg', 'https://b']]));
+    const [without, withPhoto] = await listOpenReports();
+    expect(without).toMatchObject({ targetSummary: 'Fiesta, en Mi casa', targetPhotos: undefined, targetLoadFailed: true });
+    expect(withPhoto).toMatchObject({ targetPhotos: [{ path: 'u/b.jpg', url: 'https://b' }], targetLoadFailed: undefined });
   });
 
   it('listOpenReports propaga el error de la consulta principal', async () => {
