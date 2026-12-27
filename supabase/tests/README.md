@@ -101,6 +101,22 @@ npx supabase@2.122.1 stop --no-backup
 Requiere Docker. La configuración local está en `supabase/config.toml` (solo local/CI, sin secretos;
 desactiva studio, correo, analytics y edge runtime porque las pruebas no los usan).
 
+## Integración: borrado de cuenta
+
+`supabase/tests/integration/borrado_cuenta.test.mjs` (`node:test`) prueba `delete-account` y `admin-delete-user` contra Auth,
+Storage y Edge Functions reales: crea cuentas, sube fotos a los cuatro buckets, siembra filas, borra y busca el id y el correo
+en todas las columnas de `public` y `private`. La única excepción es `push_queue.data`, que guarda el aviso enviado a otra
+persona hasta 7 días (`20261226000045`). Solo corre contra `localhost`/`127.0.0.1` y no está en CI.
+
+Requiere Docker, `psql`, Node 22 y `npm ci` en `MyApp/` (de ahí sale `supabase-js`). `config.toml` desactiva las Edge
+Functions: antes de arrancar pon `enabled = true` en `[edge_runtime]` y no subas ese cambio.
+
+```bash
+npx supabase@2.122.1 start
+set -a; eval "$(npx supabase@2.122.1 status -o env)"; set +a   # API_URL, ANON_KEY, SERVICE_ROLE_KEY, DB_URL
+node --test supabase/tests/integration/borrado_cuenta.test.mjs
+```
+
 ## CI
 
 El job `db-tests` de `.github/workflows/ci.yml` corre en cada PR y en `main`: instala la CLI fijada
