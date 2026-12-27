@@ -19,7 +19,8 @@ type Phase = 'verifying' | 'form' | 'invalid';
 
 export default function ResetPasswordScreen() {
   const router = useRouter();
-  const url = Linking.useURL();
+  // useURL no ve el enlace si la app ya estaba abierta: llega antes de que se monte esta pantalla.
+  const url = Linking.useLinkingURL();
   const handledUrl = useRef<string | null>(null);
   const [phase, setPhase] = useState<Phase>('verifying');
   const [linkError, setLinkError] = useState<string>('');

@@ -8,7 +8,7 @@ const mockUpdatePassword = jest.fn<(...a: any[]) => Promise<void>>();
 let mockUrl: string | null = null;
 
 jest.mock('expo-router', () => ({ useRouter: () => ({ replace: mockReplace }) }));
-jest.mock('expo-linking', () => ({ useURL: () => mockUrl }));
+jest.mock('expo-linking', () => ({ useLinkingURL: () => mockUrl }));
 jest.mock('../../services/monitoring', () => ({ logError: jest.fn() }));
 jest.mock('../../services/auth', () => ({
   MIN_PASSWORD_LENGTH: 6,
