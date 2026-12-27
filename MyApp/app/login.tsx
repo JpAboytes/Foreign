@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
@@ -33,6 +33,8 @@ WebBrowser.maybeCompleteAuthSession();
 
 export default function LoginScreen() {
   const [activeTab, setActiveTab] = useState<'login' | 'signup'>('login');
+  // Cambia al crear la cuenta, para dejar vacío el formulario de registro.
+  const [signupFormKey, setSignupFormKey] = useState(0);
   const [authState, authActions] = useAuth();
   const router = useRouter();
   
@@ -64,6 +66,11 @@ export default function LoginScreen() {
     }
   }, [response]);
   
+  // Con una petición en curso no se cambia de pestaña: quitaría el formulario con lo escrito.
+  const changeTab = (tab: 'login' | 'signup') => {
+    if (!authState.isLoading) setActiveTab(tab);
+  };
+
   // Manejo de inicio de sesión con email
   const handleEmailLogin = async (email: string, password: string) => {
     await authActions.login(email, password);
@@ -92,7 +99,8 @@ export default function LoginScreen() {
   ) => {
     try {
       // La foto se sube después de crear la cuenta, en la carpeta del usuario.
-      await authActions.signup(email, password, profileData, acceptedTerms);
+      const created = await authActions.signup(email, password, profileData, acceptedTerms);
+      if (created) setSignupFormKey((key) => key + 1);
     } catch (error) {
       logError('Error en registro', error);
     }
@@ -104,7 +112,12 @@ export default function LoginScreen() {
     !!authState.userProfile &&
     (!authState.userProfile.termsAcceptedAt || authState.userProfile.termsVersion !== TERMS_VERSION);
 
-  if (authState.isLoading && !needsTerms) {
+  // Solo al abrir, mientras se revisa si ya hay sesión. Al entrar o registrarse el formulario no se quita:
+  // si fallaba, se perdía todo lo escrito.
+  const opened = useRef(false);
+  if (!authState.isLoading) opened.current = true;
+
+  if (!opened.current && !needsTerms) {
     return (
       <View style={styles.loading}>
         <ActivityIndicator size="large" color={colors.primary} />
@@ -134,7 +147,7 @@ export default function LoginScreen() {
           ) : (
             <>
               <View style={styles.tabs}>
-                <Segmented options={TABS} value={activeTab} onChange={setActiveTab} />
+                <Segmented options={TABS} value={activeTab} onChange={changeTab} />
               </View>
 
               {activeTab === 'login' ? (
@@ -149,6 +162,7 @@ export default function LoginScreen() {
                 />
               ) : (
                 <SignupForm
+                  key={signupFormKey}
                   onSignup={handleSignup}
                   onGoogleSignup={handleGoogleLogin}
                   onAppleSignup={handleAppleLogin}
