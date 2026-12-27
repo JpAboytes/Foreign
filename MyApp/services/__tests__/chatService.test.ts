@@ -12,6 +12,7 @@ import {
   getChatMessages,
   getReceivedChatSessions,
   findDirectSession,
+  getOrCreateDirectSession,
   subscribeToDirectConversations,
   subscribeToDirectSession,
 } from '../chatService';
@@ -211,6 +212,20 @@ describe('chatService', () => {
     mock.queue('chat_sessions', { id: 's2' });
     expect(await findDirectSession('a', 'b')).toBe('s2');
     expect(mock.calls[0].ops).toContainEqual(['order', ['last_message_at', { ascending: false }]]);
+  });
+
+  it('getOrCreateDirectSession usa la conversación que acaba de crear otro mensaje', async () => {
+    mock.queue('chat_sessions', null); // aún no existe
+    mock.queue('chat_sessions', null, { code: '23505' }); // el otro mensaje la creó primero
+    mock.queue('chat_sessions', { id: 's1' });
+    expect(await getOrCreateDirectSession('a', 'b')).toBe('s1');
+  });
+
+  it('getOrCreateDirectSession lanza los demás errores sin volver a buscar', async () => {
+    mock.queue('chat_sessions', null);
+    mock.queue('chat_sessions', null, { code: '42501' }); // hay un bloqueo
+    await expect(getOrCreateDirectSession('a', 'b')).rejects.toEqual({ code: '42501' });
+    expect(mock.calls).toHaveLength(2);
   });
 
   it('subscribeToDirectSession avisa cuando la otra persona abre la conversación, y cierra el canal una sola vez', async () => {
