@@ -15,7 +15,8 @@ const URL_WAIT_MS = 2500;
 
 export default function AuthCallbackScreen() {
   const router = useRouter();
-  const url = Linking.useURL();
+  // useURL no ve el enlace si la app ya estaba abierta: llega antes de que se monte esta pantalla.
+  const url = Linking.useLinkingURL();
   const handledUrl = useRef<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
