@@ -7,6 +7,7 @@ import {
   type AdminItem,
 } from '../services/adminService';
 import { ADMIN_CATEGORIES, type AdminCategoryConfig } from '../components/admin/adminCategories';
+import { DeleteNotAllowedError } from '../utils/adminErrors';
 import { filterAdminItems, getSortFieldForCategory, type AdminSortOrder } from '../utils/adminFilters';
 
 import { logError } from '../services/monitoring';
@@ -104,6 +105,10 @@ export function useManageUsers(initialCategoryId?: string) {
             }
             Alert.alert('Listo', deleteTexts.done);
           } catch (error) {
+            if (error instanceof DeleteNotAllowedError) {
+              Alert.alert('No se puede eliminar', error.message);
+              return;
+            }
             logError(`Error deleting ${categoryId}`, error);
             Alert.alert('Error', deleteTexts.failed);
           }

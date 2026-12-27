@@ -1,5 +1,6 @@
 import { supabase } from './supabase/client';
 import { assertCleanContent, mapServerContentError } from '../utils/contentFilter';
+import { DeleteNotAllowedError } from '../utils/adminErrors';
 import { groupRequests } from '../utils/universityRequests';
 import { listUniversityRequests } from './adminUniversityService';
 import { removePostImages } from './postImageCleanup';
@@ -226,7 +227,13 @@ export const sortAdminItems = <T extends AdminItem>(items: T[], field: string, o
 export const deleteAdminItem = async (category: AdminCategory, id: string): Promise<void> => {
   if (category === 'users') {
     const { error } = await supabase.functions.invoke('admin-delete-user', { body: { user_id: id } });
-    if (error) throw new Error('No se pudo eliminar al usuario. Intenta de nuevo.');
+    if (error) {
+      // 422: la cuenta es de un administrador o es la propia. Reintentar no sirve, así que se pasa el motivo.
+      const response = (error as { context?: { status?: number; json?: () => Promise<any> } }).context;
+      const body = response?.status === 422 ? await response.json?.().catch(() => null) : null;
+      if (typeof body?.error === 'string') throw new DeleteNotAllowedError(body.error);
+      throw new Error('No se pudo eliminar al usuario. Intenta de nuevo.');
+    }
     return;
   }
   if (category === 'mentors') {

@@ -17,6 +17,7 @@ jest.mock('../../services/adminService', () => ({
   deleteAdminItem: (...a: any[]) => mockDelete(...a),
 }));
 
+import { DeleteNotAllowedError } from '../../utils/adminErrors';
 import { useManageUsers } from '../useManageUsers';
 
 function deferred<T>() {
@@ -122,6 +123,15 @@ describe('useManageUsers', () => {
     await act(async () => confirm());
     expect(ref.current.items).toHaveLength(2);
     expect(alertSpy).toHaveBeenLastCalledWith('Error', 'No se pudo eliminar la ubicación.');
+  });
+
+  it('si la cuenta no se puede eliminar, dice por qué', async () => {
+    mockDelete.mockRejectedValue(new DeleteNotAllowedError('No se puede eliminar a un administrador'));
+    const ref = await mount('users');
+    act(() => ref.current.handleDeleteItem('u1'));
+    await act(async () => confirm());
+    expect(ref.current.items).toHaveLength(2);
+    expect(alertSpy).toHaveBeenLastCalledWith('No se puede eliminar', 'No se puede eliminar a un administrador');
   });
 
   it('muestra el error de carga y reload se recupera', async () => {

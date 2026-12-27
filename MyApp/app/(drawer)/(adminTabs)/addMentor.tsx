@@ -72,8 +72,8 @@ export default function AddMentor() {
         { 
           text: 'OK', 
           onPress: () => {
-            // Reemplazar navegación para forzar recarga
-            router.replace({ pathname: './manageMentors' });
+            // Las dos listas desde las que se llega aquí se actualizan al volver.
+            router.back();
           }
         }
       ]);
