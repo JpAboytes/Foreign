@@ -10,14 +10,21 @@ const fs = require('fs');
 const path = require('path');
 
 const mockPush: any = jest.fn();
+const mockBack: any = jest.fn();
+const mockReplace: any = jest.fn();
+const mockMentors: any = jest.fn();
+let mockFocus: () => void = () => {};
 const mockCounts: any = jest.fn();
 const mockAddMentor: any = jest.fn();
 const mockCandidates: any = jest.fn();
 jest.mock('expo-router', () => {
-  const router = { push: (...a: any[]) => mockPush(...a), replace: jest.fn() };
+  const router = { push: (...a: any[]) => mockPush(...a), replace: (...a: any[]) => mockReplace(...a), back: () => mockBack() };
   return {
     useRouter: () => router,
-    useFocusEffect: (effect: () => void) => jest.requireActual<typeof React>('react').useEffect(effect, [effect]),
+    useFocusEffect: (effect: () => void) => {
+      mockFocus = effect;
+      jest.requireActual<typeof React>('react').useEffect(effect, [effect]);
+    },
   };
 });
 jest.mock('@expo/vector-icons', () => {
@@ -27,12 +34,14 @@ jest.mock('@expo/vector-icons', () => {
 jest.mock('../../services/monitoring', () => ({ logError: jest.fn() }));
 jest.mock('../../services/adminService', () => ({
   getAdminCounts: () => mockCounts(),
+  listAdminItems: (...a: any[]) => mockMentors(...a),
   listMentorCandidates: () => mockCandidates(),
   addMentor: (...a: any[]) => mockAddMentor(...a),
 }));
 
 import AdminPanel from '../../app/(drawer)/(adminTabs)/index';
 import AddMentor from '../../app/(drawer)/(adminTabs)/addMentor';
+import ManageMentors from '../../app/(drawer)/(adminTabs)/manageMentors';
 import AdminItemCard from '../admin/AdminItemCard';
 import ErrorState from '../common/ErrorState';
 
@@ -47,6 +56,8 @@ const byId = (root: TestRenderer.ReactTestInstance, testID: string) => root.find
 
 beforeEach(() => {
   mockPush.mockReset();
+  mockBack.mockReset();
+  mockReplace.mockReset();
   mockAddMentor.mockReset();
   mockCandidates.mockReset().mockResolvedValue([
     { id: 'u1', name: 'Ana', email: 'ana@x.mx' },
@@ -128,5 +139,27 @@ describe('agregar mentor', () => {
     await act(async () => finish());
     expect(byId(root, 'add-mentor-save').props.disabled).toBe(false);
     expect(alertSpy).toHaveBeenCalledWith('Éxito', 'Ana ahora es mentor', expect.anything());
+
+    // Regresa a la lista de donde vino; abrir otra dejaba debajo la anterior, sin el mentor nuevo.
+    const [, , buttons] = alertSpy.mock.calls.at(-1)! as any[];
+    act(() => buttons[0].onPress());
+    expect(mockBack).toHaveBeenCalledTimes(1);
+    expect(mockReplace).not.toHaveBeenCalled();
+  });
+});
+
+describe('gestión de mentores', () => {
+  it('al volver de agregar muestra al mentor nuevo', async () => {
+    mockMentors.mockReset().mockResolvedValue([{ id: 'u1', name: 'Ana', areas: ['Salud'] }]);
+    const root = await render(<ManageMentors />);
+    expect(mockMentors).toHaveBeenCalledTimes(1);
+    expect(root.findAll((n) => n.props.children === 'José')).toHaveLength(0);
+
+    mockMentors.mockResolvedValue([
+      { id: 'u1', name: 'Ana', areas: ['Salud'] },
+      { id: 'u2', name: 'José', areas: ['Deportes'] },
+    ]);
+    await act(async () => mockFocus());
+    expect(root.findAll((n) => n.props.children === 'José').length).toBeGreaterThan(0);
   });
 });

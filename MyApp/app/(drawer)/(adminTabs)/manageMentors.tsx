@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useCallback, useRef } from 'react';
 import {
   SafeAreaView, View, Text, FlatList, TouchableOpacity,
   StyleSheet, ActivityIndicator
@@ -8,13 +8,25 @@ import type { AdminMentor } from '../../../services/adminService';
 import { useAdminMentors } from '../../../hooks/useAdminMentors';
 import ErrorState from '../../../components/common/ErrorState';
 import EmptyState from '../../../components/common/EmptyState';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 
 type User = AdminMentor;
 
 export default function GestionMentores() {
-  const { mentors, loading, error, reload } = useAdminMentors();
+  const { mentors, loading, error, reload, refreshSilently } = useAdminMentors();
   const router = useRouter();
+
+  // Al volver de agregar, la lista incluye al mentor nuevo.
+  const firstFocus = useRef(true);
+  useFocusEffect(
+    useCallback(() => {
+      if (firstFocus.current) {
+        firstFocus.current = false;
+        return;
+      }
+      refreshSilently();
+    }, [refreshSilently])
+  );
 
   const onAdd = () => {
     router.push({ pathname: './addMentor' });

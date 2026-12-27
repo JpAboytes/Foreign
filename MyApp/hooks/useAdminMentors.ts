@@ -21,9 +21,19 @@ export function useAdminMentors() {
     }
   }, []);
 
+  /** Vuelve a pedir la lista sin quitarla de la pantalla; si falla, se queda la anterior. */
+  const refreshSilently = useCallback(async () => {
+    try {
+      setMentors((await listAdminItems('mentors')) as AdminMentor[]);
+      setError(null);
+    } catch (e) {
+      logError('Error al actualizar mentores', e);
+    }
+  }, []);
+
   useEffect(() => {
     reload();
   }, [reload]);
 
-  return { mentors, loading, error, reload };
+  return { mentors, loading, error, reload, refreshSilently };
 }
