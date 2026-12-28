@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import MaxWidthContainer from '../../components/MaxWidthContainer';
 import EmptyState from '../../components/common/EmptyState';
 import ErrorState from '../../components/common/ErrorState';
+import LoadFailure from '../../components/common/LoadFailure';
 import ReplyRow from '../../components/feed/ReplyRow';
 import ScreenHeader from '../../components/navigation/ScreenHeader';
 import AppText from '../../components/ui/AppText';
@@ -18,6 +19,7 @@ import { useUser } from '../../context/UserContext';
 import { useComments } from '../../hooks/useComments';
 import { useModeration } from '../../hooks/useModeration';
 import { usePost } from '../../hooks/usePost';
+import type { Comment } from '../../services/commentService';
 import type { ReportTarget } from '../../services/moderationService';
 import { logError } from '../../services/monitoring';
 import { deletePost } from '../../services/postService';
@@ -84,35 +86,45 @@ export default function PostScreen() {
       },
     ]);
 
+  const renderReply = (comment: Comment) => (
+    <ReplyRow
+      key={comment.id}
+      reply={comment}
+      onOpenAuthor={() => openProfile(comment.user.id)}
+      onOpenMenu={
+        comment.id && comment.user.id !== user?.id
+          ? () =>
+              openMenu(
+                `Respuesta de ${comment.user.name}`,
+                { type: 'comment', id: comment.id!, report: 'Reportar respuesta' },
+                comment.user,
+                // Si también es de quien mandó la postal, ya no hay qué ver aquí.
+                () => (comment.user.id === post?.userId ? goBack() : replies.hideAuthor(comment.user.id))
+              )
+          : undefined
+      }
+    />
+  );
+
   const renderReplies = () => {
-    if (replies.loading) return <CardListSkeleton label="Cargando respuestas" height={56} count={2} rounded="photo" />;
-    if (replies.error) return <ErrorState message={replies.error} onRetry={replies.reload} />;
-    if (replies.comments.length === 0) {
+    // Si falla al actualizar, las que ya se veían se quedan.
+    if (replies.comments.length > 0) {
       return (
-        <AppText color={colors.textMuted} style={styles.centered}>
-          {own ? 'Todavía nadie te contesta.' : 'Sé quien conteste primero.'}
-        </AppText>
+        <>
+          {!!replies.error && (
+            <LoadFailure text="No pudimos actualizar las respuestas." onRetry={replies.reload} testID="post-replies-stale" />
+          )}
+          {replies.comments.map(renderReply)}
+        </>
       );
     }
-    return replies.comments.map((comment) => (
-      <ReplyRow
-        key={comment.id}
-        reply={comment}
-        onOpenAuthor={() => openProfile(comment.user.id)}
-        onOpenMenu={
-          comment.id && comment.user.id !== user?.id
-            ? () =>
-                openMenu(
-                  `Respuesta de ${comment.user.name}`,
-                  { type: 'comment', id: comment.id!, report: 'Reportar respuesta' },
-                  comment.user,
-                  // Si también es de quien mandó la postal, ya no hay qué ver aquí.
-                  () => (comment.user.id === post?.userId ? goBack() : replies.hideAuthor(comment.user.id))
-                )
-            : undefined
-        }
-      />
-    ));
+    if (replies.loading) return <CardListSkeleton label="Cargando respuestas" height={56} count={2} rounded="photo" />;
+    if (replies.error) return <ErrorState message={replies.error} onRetry={replies.reload} />;
+    return (
+      <AppText color={colors.textMuted} style={styles.centered}>
+        {own ? 'Todavía nadie te contesta.' : 'Sé quien conteste primero.'}
+      </AppText>
+    );
   };
 
   const renderBody = () => {

@@ -14,19 +14,36 @@ export function useComments(postId: string | undefined, uid: string | undefined,
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const sending = useRef(false);
+  // Solo cuenta la última lectura: una respuesta lenta no pisa a la nueva.
+  const lastLoad = useRef(0);
+  const reading = useRef(false);
 
   const loadComments = useCallback(async () => {
     if (!postId || !uid) return;
+    const request = ++lastLoad.current;
+    reading.current = true;
     try {
-      setComments(await getPostComments(postId, await getBlockedIds(uid)));
+      const loaded = await getPostComments(postId, await getBlockedIds(uid));
+      if (request !== lastLoad.current) return;
+      setComments(loaded);
       setError(null);
     } catch (e) {
       logError('Error al cargar las respuestas', e);
+      if (request !== lastLoad.current) return;
       setError('No pudimos cargar las respuestas.');
-    } finally {
-      setLoading(false);
     }
+    reading.current = false;
+    setLoading(false);
   }, [postId, uid]);
+
+  // Lo que se estaba leyendo es de antes del cambio y lo desharía: se vuelve a pedir.
+  const change = useCallback(
+    (update: (prev: Comment[]) => Comment[]) => {
+      setComments(update);
+      if (reading.current) void loadComments();
+    },
+    [loadComments]
+  );
 
   // También al volver: pudo bloquear a alguien en su perfil.
   useFocusEffect(
@@ -50,9 +67,10 @@ export function useComments(postId: string | undefined, uid: string | undefined,
     setNewComment('');
     try {
       const id = await addComment(postId, { text, user });
-      setComments((prev) => [...prev, { id, text, created_at: new Date().toISOString(), user }]);
+      change((prev) => [...prev, { id, text, created_at: new Date().toISOString(), user }]);
     } catch (e) {
-      setNewComment(text);
+      // Si mientras tanto empezó a escribir otra cosa, se queda junto a lo que no salió.
+      setNewComment((current) => (current ? `${text}\n${current}` : text));
       if (e instanceof ObjectionableContentError) {
         Alert.alert('Contenido no permitido', e.message);
         return;
@@ -65,8 +83,8 @@ export function useComments(postId: string | undefined, uid: string | undefined,
   };
 
   const hideAuthor = useCallback((authorId: string) => {
-    setComments((prev) => prev.filter((comment) => comment.user.id !== authorId));
-  }, []);
+    change((prev) => prev.filter((comment) => comment.user.id !== authorId));
+  }, [change]);
 
   return { comments, newComment, loading, error, setNewComment, reload, handleAddComment, hideAuthor };
 }
