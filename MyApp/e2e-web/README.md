@@ -12,8 +12,6 @@ paso no sale, si hay un error de JavaScript o si el servidor contesta un error q
 
 Requiere Docker, `psql`, `npm ci` en `MyApp/` y Playwright con Chromium. Playwright no es dependencia del proyecto: instálalo
 aparte (`npm i -g playwright && npx playwright install chromium`) y, si Node no lo encuentra, usa `NODE_PATH="$(npm root -g)"`.
-`supabase/config.toml` desactiva las Edge Functions: pon `enabled = true` en `[edge_runtime]` antes de arrancar y no subas ese
-cambio.
 
 ```bash
 npx supabase@2.122.1 start                                     # desde la raíz del repo
@@ -24,5 +22,5 @@ EXPO_PUBLIC_SUPABASE_URL="$API_URL" EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY="$ANON_
 node e2e-web/recorrido.cjs
 ```
 
-Tarda alrededor de un minuto. Crea sus propias cuentas (`*@recorrido.test`) y las borra al terminar; las fotos que suben quedan en
+En CI lo corre el job `integration-tests` en cada PR. Tarda alrededor de un minuto. Crea sus propias cuentas (`*@recorrido.test`) y las borra al terminar; las fotos que suben quedan en
 el Storage local. Las capturas de cada paso quedan en `e2e-web/capturas/`. Se niega a correr si la URL no es de esta computadora.
