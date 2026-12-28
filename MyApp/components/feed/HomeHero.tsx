@@ -149,7 +149,7 @@ export function EmptyHero({ scrollY, onPress }: { scrollY: SharedValue<number>; 
       <Photo source={require('../../assets/images/raite-day.webp')} rounded="none" style={StyleSheet.absoluteFill} />
       <View style={[styles.text, styles.invite]} onLayout={onTextLayout}>
         <AppText variant="title" accessibilityRole="header">Manda la primera postal</AppText>
-        <AppText>Todavía no hay ninguna. Una foto de donde andas y una línea bastan.</AppText>
+        <AppText>Todavía no hay postales. Una foto de donde andas y una línea bastan.</AppText>
         <Button title="Mandar postal" variant="light" onPress={onPress} />
       </View>
     </HeroFrame>
