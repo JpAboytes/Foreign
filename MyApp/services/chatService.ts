@@ -291,7 +291,12 @@ export const getOrCreateDirectSession = async (userId: string, friendId: string)
     .insert({ student_id: userId, mentor_id: friendId })
     .select('id')
     .single();
-  if (error) throw error;
+  if (error) {
+    // 23505: la creó otro mensaje mandado casi al mismo tiempo; se usa esa.
+    const created = error.code === '23505' ? await findDirectSession(userId, friendId) : null;
+    if (created) return created;
+    throw error;
+  }
   return data.id;
 };
 
