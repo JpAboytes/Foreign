@@ -83,7 +83,8 @@ interface NotificationContextType {
   /** Reintenta la carga mostrando el estado de carga */
   reload: () => Promise<void>;
   fetchNotifications: () => Promise<void>;
-  markAllAsRead: () => Promise<void>;
+  /** false si no se pudo guardar; los avisos siguen sin leer */
+  markAllAsRead: () => Promise<boolean>;
   markAsRead: (notificationId: string) => Promise<void>;
 }
 
@@ -95,7 +96,7 @@ const NotificationContext = createContext<NotificationContextType>({
   error: null,
   reload: async () => {},
   fetchNotifications: async () => {},
-  markAllAsRead: async () => {},
+  markAllAsRead: async () => false,
   markAsRead: async () => {},
 });
 
@@ -133,6 +134,9 @@ export const NotificationProvider: React.FC<{children: React.ReactNode}> = ({ ch
   const [error, setError] = useState<string | null>(null);
   const userIdRef = useRef<string | null>(null);
   userIdRef.current = userId;
+  // Cada aviso que cambia pide la lista otra vez, así que puede haber varias cargas en vuelo y llegar en otro orden.
+  const requested = useRef(0); // última carga lanzada
+  const applied = useRef(0); // carga más nueva cuyo resultado ya se mostró
 
   const systemNotifications = allNotifications.filter(n => n.type !== 'chat_message');
   const notifications = groupNotifications(systemNotifications);
@@ -143,18 +147,21 @@ export const NotificationProvider: React.FC<{children: React.ReactNode}> = ({ ch
   const fetchNotifications = useCallback(async () => {
     const currentId = userIdRef.current;
     if (!currentId) return;
+    const request = ++requested.current;
     try {
       const list = await getNotifications(currentId);
-      if (userIdRef.current === currentId) {
-        setAllNotifications(list);
-        setError(null);
-      }
+      // Una respuesta vieja no pisa a la nueva: regresaría como nuevos los avisos ya leídos.
+      if (userIdRef.current !== currentId || request < applied.current) return;
+      applied.current = request;
+      setAllNotifications(list);
+      setError(null);
     } catch (error) {
       logError('Error al obtener notificaciones', error);
-      if (userIdRef.current === currentId) setError('No pudimos cargar tus notificaciones.');
-    } finally {
-      if (userIdRef.current === currentId) setLoading(false);
+      // Solo cuenta el error de la última carga.
+      if (userIdRef.current !== currentId || request !== requested.current) return;
+      setError('No pudimos cargar tus notificaciones.');
     }
+    setLoading(false);
   }, []);
 
   // Reintento manual: muestra el estado de carga hasta que termine
@@ -167,13 +174,15 @@ export const NotificationProvider: React.FC<{children: React.ReactNode}> = ({ ch
 
   // Marcar todas las notificaciones (y mensajes) como leídas
   const markAllAsRead = async () => {
-    if (!userId) return;
+    if (!userId) return false;
     try {
       await markAllNotificationsRead(userId);
       // Actualizar estado local sin esperar a Realtime
       setAllNotifications(prev => prev.map(n => ({ ...n, read: true })));
+      return true;
     } catch (error) {
       logError('Error al marcar notificaciones como leídas', error);
+      return false;
     }
   };
 

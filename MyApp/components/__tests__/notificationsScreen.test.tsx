@@ -20,6 +20,7 @@ jest.mock('expo-router', () => ({
 jest.mock('../ui/Skeleton', () => ({ __esModule: true, default: () => null, SkeletonGroup: () => null }));
 
 const mockMarkAsRead = jest.fn<(id: string) => Promise<void>>();
+const mockMarkAll = jest.fn<() => Promise<boolean>>();
 const mockFetch = jest.fn<() => Promise<void>>();
 const mockItem = (id: string, type: string) => ({
   id, type, fromUserId: 'ana', fromUserName: 'Ana', contentId: 'ana', contentText: '', read: false, timestamp: 1,
@@ -33,10 +34,13 @@ jest.mock('../../context/NotificationContext', () => ({
     error: null,
     fetchNotifications: mockFetch,
     markAsRead: mockMarkAsRead,
+    markAllAsRead: mockMarkAll,
   }),
 }));
 
 import NotificationsScreen from '../../app/extra/notifications';
+import * as Haptics from 'expo-haptics';
+import { Alert } from '../../utils/alerts';
 import NotificationRow from '../notifications/NotificationRow';
 
 describe('Notificaciones', () => {
@@ -66,5 +70,19 @@ describe('Notificaciones', () => {
     mockFetch.mockClear();
     act(() => mockFocus());
     expect(mockFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('si no se pudo marcar todo como leído lo dice, en vez de vibrar como si hubiera salido bien', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    const press = () =>
+      act(async () => tree.root.findAllByProps({ title: 'Marcar todo como leído' })[0].props.onPress());
+    mockMarkAll.mockResolvedValueOnce(false);
+    await press();
+    expect(alert).toHaveBeenCalledTimes(1);
+    expect(Haptics.notificationAsync).not.toHaveBeenCalled();
+    mockMarkAll.mockResolvedValueOnce(true);
+    await press();
+    expect(alert).toHaveBeenCalledTimes(1);
+    expect(Haptics.notificationAsync).toHaveBeenCalledTimes(1);
   });
 });
