@@ -9,13 +9,23 @@ import { useUser } from '../../../context/UserContext';
 import PillTabBar from '../../../components/navigation/PillTabBar';
 import TabHeader from '../../../components/navigation/TabHeader';
 import IconButton from '../../../components/ui/IconButton';
+import { HomeChromeProvider, useHomeChrome } from '../../../context/HomeChromeContext';
 import { useCampus } from '../../../hooks/useCampus';
 import { longDate } from '../../../utils/itinerary';
 import { useNotifications } from '../../../context/NotificationContext';
 
 export default function TabLayout() {
+  return (
+    <HomeChromeProvider>
+      <TabsWithChrome />
+    </HomeChromeProvider>
+  );
+}
+
+function TabsWithChrome() {
   const [isAnonymous, setIsAnonymous] = useState<boolean | null>(null);
   const navigation = useNavigation();
+  const { target, scrolled } = useHomeChrome();
   const router = useRouter();
   const { userProfile } = useUser();
   const city = useCampus(userProfile?.campusId)?.city;
@@ -53,6 +63,7 @@ export default function TabLayout() {
       tabBar={(props) => (
         <PillTabBar
           {...props}
+          glass={props.state.routes[props.state.index].name === 'feed' ? { target } : undefined}
           action={
             props.state.routes[props.state.index].name === 'feed' && (
               <IconButton
@@ -71,7 +82,8 @@ export default function TabLayout() {
         header: ({ options }) => (
           <TabHeader
             title={route.name === 'feed' ? (city ? `Tu día en ${city}` : 'Tu día') : options.title ?? route.name}
-            subtitle={route.name === 'feed' ? longDate() : undefined}
+            subtitle={route.name === 'feed' && !scrolled ? longDate() : undefined}
+            floating={route.name === 'feed' ? { target } : undefined}
             profile={userProfile}
             hasUnread={hasUnreadNotifications}
             onOpenMessages={() => router.push('/extra/messages')}
@@ -85,6 +97,9 @@ export default function TabLayout() {
         name="feed" 
         options={{
           title: 'Inicio',
+          // Las fotos pasan por detrás del encabezado y de la barra.
+          headerTransparent: true,
+          tabBarStyle: { position: 'absolute' },
           tabBarButtonTestID: 'tab-feed',
           tabBarIcon: ({ color, size, focused }) => (
             <Ionicons name={focused ? 'home' : 'home-outline'} color={color as string} size={size} />

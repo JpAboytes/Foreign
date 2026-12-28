@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Keyboard, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Tabs } from 'expo-router';
+import Glass from '../ui/Glass';
 import { colors, radius, shadows, spacing } from '../../theme';
 
 type TabBarProps = Parameters<NonNullable<React.ComponentProps<typeof Tabs>['tabBar']>>[0];
@@ -32,9 +33,11 @@ function useKeyboardVisible(): boolean {
  * Barra de abajo en píldora. Ocupa su propio espacio, así que no tapa el final de las pantallas.
  * Las que quieran contenido detrás ponen `tabBarStyle: { position: 'absolute' }` y dejan abajo el espacio de `usePillTabBarHeight`.
  */
-export default function PillTabBar({ state, descriptors, emitter, navigateToTab, action }: TabBarProps & {
+export default function PillTabBar({ state, descriptors, emitter, navigateToTab, action, glass }: TabBarProps & {
   /** Botón redondo a la derecha de la píldora: la acción principal de la pestaña. */
   action?: React.ReactNode;
+  /** Vidrio en lugar del fondo liso, para las pestañas con fotos detrás. */
+  glass?: { target: React.ComponentProps<typeof Glass>['target'] };
 }) {
   const { bottom } = useSafeAreaInsets();
   const keyboardVisible = useKeyboardVisible();
@@ -53,7 +56,8 @@ export default function PillTabBar({ state, descriptors, emitter, navigateToTab,
         floating?.position === 'absolute' ? styles.floating : styles.docked,
       ]}
     >
-      <View style={styles.pill} accessibilityRole="tablist">
+      <View style={[styles.pill, !glass && styles.solid]} accessibilityRole="tablist">
+        {glass && <Glass target={glass.target} />}
         {state.routes.map((route, index) => {
           const { options } = descriptors[route.key];
           // expo-router marca así las pestañas con `href: null` (las que un invitado no ve).
@@ -79,7 +83,7 @@ export default function PillTabBar({ state, descriptors, emitter, navigateToTab,
               onLongPress={() => emitter.emit({ type: 'tabLongPress', target: route.key })}
               style={({ pressed }) => [styles.tab, focused && styles.tabActive, pressed && styles.pressed]}
             >
-              {options.tabBarIcon?.({ focused, color: focused ? colors.onLight : colors.textMuted, size: 24 })}
+              {options.tabBarIcon?.({ focused, color: focused ? colors.onLight : glass ? colors.text : colors.textMuted, size: 24 })}
               {options.tabBarBadge != null && <View style={styles.badge} />}
             </Pressable>
           );
@@ -111,9 +115,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     padding: 6,
     borderRadius: radius.full,
-    backgroundColor: colors.surface,
     boxShadow: shadows.floating,
   },
+  solid: { backgroundColor: colors.surface },
   tab: { flex: 1, height: '100%', alignItems: 'center', justifyContent: 'center', borderRadius: radius.full },
   tabActive: { backgroundColor: colors.primary },
   pressed: { opacity: 0.75 },
