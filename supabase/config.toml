@@ -54,5 +54,6 @@ enabled = false
 [analytics]
 enabled = false
 
+# Lo usan las pruebas de integración y el recorrido web. `supabase db start` (pgTAP) no lo levanta.
 [edge_runtime]
-enabled = false
+enabled = true

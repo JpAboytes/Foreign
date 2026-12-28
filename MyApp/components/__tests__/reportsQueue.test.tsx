@@ -23,11 +23,12 @@ import Photo from '../ui/Photo';
 let tree: TestRenderer.ReactTestRenderer;
 let alert: any;
 const resolve = jest.fn<(...args: unknown[]) => Promise<void>>();
+const refreshSilently = jest.fn();
 const find = (testID: string) => tree.root.findAll((node) => node.props.testID === testID)[0];
 const show = (report: object) => {
   mockReports.mockReturnValue({
     reports: [{ id: 'r1', targetId: 't1', reason: 'Otro', createdAt: '2026-12-25T00:00:00Z', targetSummary: 'algo', ...report }],
-    loading: false, refreshing: false, error: null, reload: jest.fn(), refresh: jest.fn(), resolve,
+    loading: false, refreshing: false, error: null, reload: jest.fn(), refresh: jest.fn(), refreshSilently, resolve,
   });
   act(() => { tree = TestRenderer.create(<Reports />); });
 };
@@ -36,6 +37,7 @@ beforeEach(() => {
   alert = jest.spyOn(Alert, 'alert').mockReset().mockImplementation(() => {});
   mockRemove.mockReset().mockResolvedValue(undefined);
   resolve.mockReset().mockResolvedValue(undefined);
+  refreshSilently.mockReset();
 });
 afterEach(() => {
   act(() => tree.unmount());
@@ -56,6 +58,8 @@ describe('cola de reportes', () => {
     await act(async () => alert.mock.calls[0][2][1].onPress());
     expect(mockRemove).toHaveBeenCalledWith(where, 't1');
     expect(resolve).toHaveBeenCalledWith('r1', 'admin', 'reviewed');
+    // Otros reportes del mismo contenido se actualizan.
+    expect(refreshSilently).toHaveBeenCalledTimes(1);
   });
 
   it('si no se pudo borrar, el reporte sigue abierto', async () => {
@@ -64,6 +68,7 @@ describe('cola de reportes', () => {
     await act(async () => find('report-delete-comment-r1')!.props.onPress());
     await act(async () => alert.mock.calls[0][2][1].onPress());
     expect(resolve).not.toHaveBeenCalled();
+    expect(refreshSilently).not.toHaveBeenCalled();
     expect(alert).toHaveBeenLastCalledWith('Error', 'No se pudo borrar este comentario. Inténtalo de nuevo.');
   });
 

@@ -10,6 +10,16 @@ jest.mock('../../services/moderationService', () => ({
 }));
 jest.mock('../../services/monitoring', () => ({ logError: jest.fn() }));
 
+// El último efecto de foco, para simular que se vuelve a la pantalla.
+let mockFocus: () => void = () => {};
+jest.mock('expo-router', () => ({
+  useFocusEffect: (effect: () => void) => {
+    mockFocus = effect;
+    require('react').useEffect(effect, [effect]);
+  },
+}));
+
+import { Alert } from '../../utils/alerts';
 import { useReportsQueue } from '../useReportsQueue';
 
 function mount() {
@@ -79,5 +89,50 @@ describe('useReportsQueue', () => {
       await expect(ref.current!.resolve('r1', 'admin', 'dismissed')).rejects.toThrow('boom');
     });
     expect(ref.current!.reports).toHaveLength(2);
+  });
+
+  it('al volver a la pantalla trae los reportes nuevos sin quitar la lista', async () => {
+    mockList.mockResolvedValue(reports);
+    const { ref, done } = mount();
+    await done;
+    mockList.mockResolvedValue([...reports, { id: 'r3' }]);
+    act(() => mockFocus());
+    expect(ref.current!.loading).toBe(false);
+    expect(ref.current!.reports).toHaveLength(2);
+    await act(async () => {});
+    expect(ref.current!.reports.map((r: any) => r.id)).toEqual(['r1', 'r2', 'r3']);
+  });
+
+  it('si no se pudo actualizar conserva la lista, y solo avisa si se pidió', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    mockList.mockResolvedValue(reports);
+    const { ref, done } = mount();
+    await done;
+    mockList.mockRejectedValue(new Error('sin red'));
+    await act(async () => mockFocus());
+    expect(alert).not.toHaveBeenCalled();
+    await act(async () => {
+      await ref.current!.refresh();
+    });
+    expect(alert).toHaveBeenCalledTimes(1);
+    expect(ref.current!.refreshing).toBe(false);
+    expect(ref.current!.error).toBeNull();
+    expect(ref.current!.reports).toHaveLength(2);
+    alert.mockRestore();
+  });
+
+  it('una lectura que empezó antes de cerrar un reporte no lo regresa a la cola', async () => {
+    mockList.mockResolvedValue(reports);
+    mockResolve.mockResolvedValue(undefined);
+    const { ref, done } = mount();
+    await done;
+    let answer: (list: unknown) => void = () => {};
+    mockList.mockReturnValue(new Promise((r) => (answer = r)));
+    act(() => mockFocus());
+    await act(async () => {
+      await ref.current!.resolve('r1', 'admin', 'reviewed');
+    });
+    await act(async () => answer(reports));
+    expect(ref.current!.reports.map((r: any) => r.id)).toEqual(['r2']);
   });
 });

@@ -14,7 +14,9 @@ begin
      and cardinality(array_remove(recipients, old.id)) = 0;
   update public.raite_requests
      set recipients = array_remove(recipients, old.id)
-   where recipients @> array[old.id];
+   where recipients @> array[old.id]
+     -- Si quien pidió también se está borrando, su solicitud se va en cascada; tocarla rompería la llave foránea.
+     and exists (select 1 from public.profiles p where p.id = requester_id);
   return null;
 end;
 $$;

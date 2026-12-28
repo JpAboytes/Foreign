@@ -294,6 +294,7 @@ export default function MapScreen() {
         onCloseDestination={raite.closeRaiteConfirm}
         onCancelFriends={() => raite.setFriendSelectionModalVisible(false)}
         onSend={raite.sendRaiteRequest}
+        sending={raite.busy}
       />
 
       <RaiteAlertModal
@@ -302,6 +303,7 @@ export default function MapScreen() {
         onReject={raite.rejectRaiteAlert}
         onAccept={raite.handleAcceptRaite}
         onViewRoute={() => raite.setRaiteAlertModalVisible(false)}
+        accepting={raite.busy}
       />
     </View>
   );

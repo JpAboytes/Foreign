@@ -5,7 +5,7 @@ import AppText from '../ui/AppText';
 import Button from '../ui/Button';
 import DialogCard from '../ui/DialogCard';
 
-type Action = { label: string; onPress: () => void; disabled?: boolean };
+type Action = { label: string; onPress: () => void; disabled?: boolean; loading?: boolean };
 
 type Props = {
   visible: boolean;
@@ -36,7 +36,7 @@ export default function MapDialog({ visible, title, message, cancel, confirm, on
         <View style={styles.buttons}>
           <Button title={cancel.label} variant="secondary" disabled={cancel.disabled} onPress={cancel.onPress} style={styles.button} />
           {confirm && (
-            <Button title={confirm.label} disabled={confirm.disabled} onPress={confirm.onPress} style={styles.button} />
+            <Button title={confirm.label} disabled={confirm.disabled} loading={confirm.loading} onPress={confirm.onPress} style={styles.button} />
           )}
         </View>
       </DialogCard>
