@@ -66,6 +66,14 @@ describe('Notificaciones', () => {
     expect(mockPush).toHaveBeenCalledWith(route);
   });
 
+  it('abre el aviso sin esperar a que se guarde como leído', () => {
+    mockMarkAsRead.mockReturnValue(new Promise(() => {}));
+    const row = tree.root.findAllByType(NotificationRow).find(({ props }) => props.item.id === 'n1')!;
+    act(() => row.props.onPress());
+    expect(mockMarkAsRead).toHaveBeenCalledWith('n1');
+    expect(mockPush).toHaveBeenCalledTimes(1);
+  });
+
   it('al regresar a la pantalla vuelve a leer los avisos', () => {
     mockFetch.mockClear();
     act(() => mockFocus());
