@@ -192,6 +192,7 @@ export default function QuestionDetailScreen() {
           inputTestID="question-answer-input"
           value={reply.text}
           onChangeText={reply.setText}
+          maxLength={2000}
           onSend={reply.submit}
           sendLabel="Enviar respuesta"
           style={{ paddingBottom: bottom + spacing.sm }}

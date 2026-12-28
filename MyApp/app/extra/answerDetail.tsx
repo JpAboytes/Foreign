@@ -173,6 +173,7 @@ export default function AnswerDetailScreen() {
           placeholder="Escribe un comentario"
           value={reply.text}
           onChangeText={reply.setText}
+          maxLength={1000}
           onSend={reply.submit}
           sendLabel="Enviar comentario"
           style={{ paddingBottom: bottom + spacing.sm }}
