@@ -18,6 +18,9 @@ export type FriendRaiteRequest = {
   to: LatLng;
 };
 
+const alertRequestGone = () =>
+  Alert.alert('Solicitud no disponible', 'La cancelaron o ya la aceptaron.');
+
 /** Flujo completo de "Pedir Raite" (enviar, cancelar, recibir y aceptar solicitudes). */
 export function useRaiteFlow(
   currentUserId: string | null,
@@ -35,6 +38,9 @@ export function useRaiteFlow(
   const [raiteConfirmModalVisible, setRaisteConfirmModalVisible] = useState(false);
   const [friendSelectionModalVisible, setFriendSelectionModalVisible] = useState(false);
   const [selectedFriends, setSelectedFriends] = useState<string[]>([]);
+  // Enviando o aceptando: un segundo toque mandaría dos veces los avisos.
+  const [busy, setBusy] = useState(false);
+  const running = useRef(false);
   const [raiteTimeoutId, setRaiteTimeoutId] = useState<number | null>(null);
 
   // Procesar parámetros cuando se llega desde una notificación
@@ -52,9 +58,14 @@ export function useRaiteFlow(
               to: request.to,
             });
             setRaiteAlertModalVisible(true);
+          } else {
+            alertRequestGone();
           }
         })
-        .catch((error) => logError('Error obteniendo solicitud de raite', error));
+        .catch((error) => {
+          logError('Error obteniendo solicitud de raite', error);
+          Alert.alert('Error', 'No pudimos abrir la solicitud de raite. Revisa tu conexión e inténtalo de nuevo.');
+        });
     }
     // `params` es un objeto nuevo en cada render; `openedAt` cambia con cada aviso que se toca, aunque sea del mismo amigo.
   }, [params?.showRaiteRequest, params?.fromUserId, params?.openedAt]);
@@ -129,21 +140,34 @@ export function useRaiteFlow(
     );
   };
 
-  const sendRaiteRequest = async () => {
+  const runOnce = async (operation: () => Promise<void>) => {
+    if (running.current) return;
+    running.current = true;
+    setBusy(true);
+    try {
+      await operation();
+    } finally {
+      running.current = false;
+      setBusy(false);
+    }
+  };
+
+  const sendRaiteRequest = () => runOnce(async () => {
     try {
       await sendRaiteRequestRealtime();
-      Alert.alert('Solicitud enviada');
-    } catch (error) {
-      logError('Error enviando raite', error);
-      Alert.alert('Error', 'No se pudo enviar la solicitud de raite.');
+    } catch {
+      // El destino y los amigos elegidos se quedan para volver a intentar.
+      Alert.alert('No se pudo enviar', 'Revisa tu conexión e inténtalo de nuevo.');
+      return;
     }
 
+    Alert.alert('Solicitud enviada');
     setFriendSelectionModalVisible(false);
     setSelectedRaitePlace(null);
     setSelectedFriends([]);
     clearRaiteTimeout();
     setIsRaiteActive(false);
-  };
+  });
 
   const clearRaiteTimeout = () => {
     if (raiteTimeoutId) clearTimeout(raiteTimeoutId);
@@ -187,7 +211,7 @@ export function useRaiteFlow(
     if (!isRaiteActive) toggleRaiteMode();
   }, [askedAt, userLocation]);
 
-  const handleAcceptRaite = async () => {
+  const handleAcceptRaite = () => runOnce(async () => {
     if (!selectedFriendRaite || !currentUserId) return;
 
     try {
@@ -200,10 +224,16 @@ export function useRaiteFlow(
       // Navegar al chat
       router.push(`/extra/chat?friendId=${selectedFriendRaite.friendId}&friendName=${encodeURIComponent(selectedFriendRaite.friendName)}`);
     } catch (error) {
+      // P0002: la cancelaron o ya la aceptaron.
+      if ((error as { code?: string })?.code === 'P0002') {
+        rejectRaiteAlert();
+        alertRequestGone();
+        return;
+      }
       logError('Error al aceptar raite', error);
       Alert.alert('Error', 'No se pudo aceptar la solicitud.');
     }
-  };
+  });
 
   const rejectRaiteAlert = () => {
     setRaiteAlertModalVisible(false);
@@ -221,6 +251,7 @@ export function useRaiteFlow(
     setRaiteAlertModalVisible,
     selectedFriendRaite,
     isRaiteActive,
+    busy,
     askedAt,
     waitingForLocation,
     selectedRaitePlace,

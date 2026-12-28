@@ -46,3 +46,54 @@ jobs:
         run: supabase db start
       - name: Pruebas pgTAP
         run: supabase test db
+
+  integration-tests:
+    # Borrado de cuenta y recorrido web de los flujos críticos contra Auth, Storage, Realtime y Edge Functions reales, en local.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: MyApp/package-lock.json
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.122.1 # la misma que en db-tests
+      - name: Dependencias
+        run: npm ci
+        working-directory: MyApp
+      - name: Playwright
+        # No es dependencia de la app: se instala aparte.
+        run: |
+          npm install --prefix "$RUNNER_TEMP/playwright" --no-save playwright@1.63.0
+          "$RUNNER_TEMP/playwright/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Iniciar Supabase local
+        run: |
+          supabase start -x studio,imgproxy,vector,logflare,mailpit,supavisor,postgres-meta > /dev/null
+          supabase status -o env | tr -d '"' | grep -E '^(API_URL|ANON_KEY|SERVICE_ROLE_KEY|DB_URL)=' >> "$GITHUB_ENV"
+      - name: Borrado de cuenta
+        run: node --test supabase/tests/integration/borrado_cuenta.test.mjs
+      - name: Exportar la app a web
+        if: ${{ !cancelled() && env.API_URL != '' }}
+        working-directory: MyApp
+        env:
+          WEB_OUTPUT: single
+        run: |
+          EXPO_PUBLIC_SUPABASE_URL="$API_URL" EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY="$ANON_KEY" \
+            npx expo export -p web --output-dir e2e-web/dist
+      - name: Recorrido web
+        if: ${{ !cancelled() && env.API_URL != '' }}
+        working-directory: MyApp
+        run: NODE_PATH="$RUNNER_TEMP/playwright/node_modules" node e2e-web/recorrido.cjs
+      - name: Registro de las Edge Functions
+        if: failure()
+        run: docker logs --tail 100 supabase_edge_runtime_foreign
+      - name: Capturas del recorrido
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: capturas-recorrido
+          path: MyApp/e2e-web/capturas/
+          if-no-files-found: ignore

@@ -98,7 +98,7 @@ const DELETABLE: Partial<
 
 export default function ReportesModeracion() {
   const { user } = useUser();
-  const { reports, loading, refreshing, error, reload, refresh, resolve } = useReportsQueue();
+  const { reports, loading, refreshing, error, reload, refresh, refreshSilently, resolve } = useReportsQueue();
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const onResolve = async (report: AdminReport, status: 'reviewed' | 'dismissed') => {
@@ -127,6 +127,8 @@ export default function ReportesModeracion() {
           try {
             await target.remove(report.targetId);
             await onResolve(report, 'reviewed');
+            // Puede haber más reportes de lo mismo: que ya no lo ofrezcan para borrar.
+            void refreshSilently();
           } catch (e) {
             logError(`Error al borrar contenido reportado: ${report.targetType}`, e);
             Alert.alert('Error', `No se pudo borrar ${target.article} ${target.what}. Inténtalo de nuevo.`);

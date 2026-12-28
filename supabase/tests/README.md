@@ -102,7 +102,7 @@ npx supabase@2.122.1 stop --no-backup
 ```
 
 Requiere Docker. La configuración local está en `supabase/config.toml` (solo local/CI, sin secretos;
-desactiva studio, correo, analytics y edge runtime porque las pruebas no los usan).
+desactiva studio, correo y analytics porque las pruebas no los usan).
 
 ## Integración: borrado de cuenta
 
@@ -110,10 +110,9 @@ desactiva studio, correo, analytics y edge runtime porque las pruebas no los usa
 Storage y Edge Functions reales: crea cuentas, sube fotos a los cuatro buckets, siembra filas, borra y busca el id y el correo
 en todas las columnas de `public` y `private`. La única excepción es `push_queue.data`, que guarda el aviso enviado a otra
 persona hasta 7 días (`20261226000045`). Los reportes contra la cuenta borrada sí conservan su id: sale como `todo` hasta que
-el dueño decida si se guardan. Solo corre contra `localhost`/`127.0.0.1` y no está en CI.
+el dueño decida si se guardan. Solo corre contra `localhost`/`127.0.0.1`. En CI corre en `integration-tests`.
 
-Requiere Docker, `psql`, Node 22 y `npm ci` en `MyApp/` (de ahí sale `supabase-js`). `config.toml` desactiva las Edge
-Functions: antes de arrancar pon `enabled = true` en `[edge_runtime]` y no subas ese cambio.
+Requiere Docker, `psql`, Node 22 y `npm ci` en `MyApp/` (de ahí sale `supabase-js`).
 
 ```bash
 npx supabase@2.122.1 start
@@ -126,8 +125,11 @@ node --test supabase/tests/integration/borrado_cuenta.test.mjs
 El job `db-tests` de `.github/workflows/ci.yml` corre en cada PR y en `main`: instala la CLI fijada
 (`supabase/setup-cli@v1`, versión 2.122.1), ejecuta `supabase db start` y `supabase test db`. Si una
 migración no aplica en una base nueva o una aserción falla, el job falla. Al subir la versión de la CLI,
-cámbiala en el workflow y en este archivo. Las migraciones deben aplicar en una base vacía: no asumas objetos
+cámbiala en los dos jobs del workflow y en este archivo. Las migraciones deben aplicar en una base vacía: no asumas objetos
 que solo existan en el remoto (p. ej. `20261117000021` revoca solo si las funciones `taller_*` existen).
+
+El job `integration-tests` levanta Supabase completo en el runner y corre el borrado de cuenta y el recorrido web
+(`MyApp/e2e-web/`). Si falla, deja el registro de las Edge Functions en la salida y las capturas como artefacto.
 
 ## Contra el proyecto remoto (tech lead)
 

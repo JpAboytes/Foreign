@@ -143,7 +143,6 @@ describe('subscribeToRaitesForMe', () => {
     const off = subscribeToRaitesForMe('u1', cb);
     await flush();
     expect(cb).toHaveBeenCalledTimes(1);
-    expect(mockChannel).toHaveBeenCalledWith(expect.stringMatching(/^raites-for-u1-\d+$/));
     expect(mockChannelOn.mock.calls[0].slice(0, 2)).toEqual([
       'postgres_changes', { event: '*', schema: 'public', table: 'raite_requests' },
     ]);
@@ -152,6 +151,18 @@ describe('subscribeToRaitesForMe', () => {
     expect(cb).toHaveBeenCalledTimes(2);
     off();
     expect(mockRemoveChannel).toHaveBeenCalled();
+  });
+
+  it('al reconectar vuelve a pedir la lista: Realtime no reenvía lo que llegó sin conexión', async () => {
+    mockResults.raite_requests = { data: [], error: null };
+    const cb = jest.fn();
+    const off = subscribeToRaitesForMe('u1', cb);
+    await flush();
+    mockResults.raite_requests = { data: [row], error: null };
+    (mockSubscribe.mock.calls[0][0] as any)('SUBSCRIBED');
+    await flush();
+    expect(cb).toHaveBeenLastCalledWith([expect.objectContaining({ requesterId: 'r1' })]);
+    off();
   });
 
   it('dos mapas montados a la vez usan canales distintos', () => {
