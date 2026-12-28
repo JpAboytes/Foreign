@@ -142,6 +142,12 @@ describe('getUserProfile', () => {
     mockResults.profiles = { data: null, error: err };
     await expect(getUserProfile('u1')).rejects.toBe(err);
   });
+  it.each(['user_roles', 'mentors'])('lanza si falla %s, en vez de decir que no tiene ese rol', async (table) => {
+    const err = new Error('sin red');
+    mockResults.profiles = { data: row, error: null };
+    mockResults[table] = { data: null, error: err };
+    await expect(getUserProfile('u1')).rejects.toBe(err);
+  });
 });
 
 describe('almacenamiento local', () => {

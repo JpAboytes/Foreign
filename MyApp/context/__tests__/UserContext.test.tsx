@@ -70,6 +70,17 @@ describe('UserContext: cambio de sesión', () => {
     expect(ref.current!.loading).toBe(false);
   });
 
+  it('si falla la recarga de la misma cuenta, conserva el perfil con su rol', async () => {
+    mockUploadPending.mockResolvedValue(null);
+    mockProfile.mockResolvedValueOnce({ uid: 'admin', name: 'Admin', isAdmin: true });
+    const ref = await mount();
+    await act(async () => authCb({ id: 'admin' }));
+    mockProfile.mockRejectedValueOnce(new Error('sin red'));
+    await act(async () => authCb({ id: 'admin' }));
+    expect(ref.current!.loading).toBe(false);
+    expect(ref.current!.userProfile?.isAdmin).toBe(true);
+  });
+
   it('si falla el perfil de la cuenta nueva no deja el de la anterior', async () => {
     mockUploadPending.mockResolvedValue(null);
     const ref = await mount();

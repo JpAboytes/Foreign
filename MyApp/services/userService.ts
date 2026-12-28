@@ -90,9 +90,11 @@ export const getUserProfile = async (userId: string): Promise<UserProfile | null
     supabase.from('mentors').select('user_id').eq('user_id', userId).maybeSingle(),
   ]);
 
-  if (profileResult.error) {
-    logError('Error obteniendo perfil de usuario', profileResult.error);
-    throw profileResult.error;
+  // También si falla el rol o el de mentor: tomarlo como «no» le quitaba el panel o «Recibidos» a quien sí lo tiene.
+  const error = profileResult.error ?? roleResult.error ?? mentorResult.error;
+  if (error) {
+    logError('Error obteniendo perfil de usuario', error);
+    throw error;
   }
   if (!profileResult.data) return null;
 
