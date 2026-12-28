@@ -1,5 +1,5 @@
 import React from 'react';
-import { describe, it, expect, jest, beforeEach } from '@jest/globals';
+import { describe, it, expect, jest, beforeEach, afterEach } from '@jest/globals';
 import TestRenderer, { act } from 'react-test-renderer';
 
 let mockAuthChange: (user: any) => void;
@@ -11,6 +11,25 @@ jest.mock('expo-router', () => ({
   useRouter: () => ({ push: jest.fn() }),
 }));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
+// El mock que trae Reanimated no arranca sin su parte nativa.
+jest.mock('react-native-worklets', () => ({ scheduleOnRN: (fn: any, ...args: any[]) => fn(...args) }));
+jest.mock('react-native-reanimated', () => {
+  const { FlatList, View } = jest.requireActual<any>('react-native');
+  return {
+    __esModule: true,
+    default: { FlatList, View },
+    useSharedValue: (value: any) => require('react').useRef({ value }).current,
+    useAnimatedStyle: (style: any) => style(),
+    useAnimatedScrollHandler: () => undefined,
+    useAnimatedReaction: () => undefined,
+    useReducedMotion: () => false,
+  };
+});
+jest.mock('expo-router/react-navigation', () => ({ useHeaderHeight: () => 76 }));
+jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+}));
+jest.mock('../feed/HomeHero', () => ({ __esModule: true, default: () => null, EmptyHero: () => null, HERO_OVERLAP: 32 }));
 jest.mock('../feed/PostcardStack', () => ({ __esModule: true, default: () => null }));
 jest.mock('../feed/InviteCard', () => ({ __esModule: true, default: () => null }));
 jest.mock('../plans/TodayPlans', () => ({ __esModule: true, default: () => null }));
@@ -47,6 +66,8 @@ const profile = { uid: 'yo', name: 'Sofía', university: 'CETYS', campusId: 'c1'
 let tree: TestRenderer.ReactTestRenderer;
 const shows = (testID: string) => tree.root.findAllByProps({ testID }).length > 0;
 const retry = () => tree.root.findByType(ErrorState).props.onRetry();
+
+afterEach(() => { act(() => { tree.unmount(); }); });
 
 beforeEach(async () => {
   mockProfile.mockReset();

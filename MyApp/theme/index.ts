@@ -36,8 +36,14 @@ export const photoShade = {
   textFrom: 50,
 } as const;
 
+/** Lo mismo, pero pegado al texto: el degradado empieza `fade` puntos arriba de él y deja libre el resto de la foto. */
+export const textShade = { fade: 96, from: 0.62, to: 0.94 } as const;
+
 export const gradients = {
   photoShade: `linear-gradient(to bottom, ${photoShade.stops.map(([at, alpha]) => `rgba(18,18,18,${alpha}) ${at}%`).join(', ')})`,
+  textShade: `linear-gradient(to bottom, rgba(18,18,18,0), rgba(18,18,18,${textShade.from}) ${textShade.fade}px, rgba(18,18,18,${textShade.to}))`,
+  /** Arriba de las fotos que llegan hasta la barra de estado. */
+  statusShade: 'linear-gradient(to bottom, rgba(18,18,18,0.5), rgba(18,18,18,0))',
 } as const;
 
 export const shadows = {

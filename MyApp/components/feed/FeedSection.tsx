@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
-import { spacing } from '../../theme';
+import { colors, spacing } from '../../theme';
 import AppText from '../ui/AppText';
 
 type Props = {
@@ -8,7 +8,7 @@ type Props = {
   children: React.ReactNode;
 };
 
-/** Bloque del inicio: título y contenido a todo el ancho. */
+/** Bloque del inicio: título y contenido a todo el ancho. Va con fondo porque sube encima de la portada. */
 export default function FeedSection({ title, children }: Props) {
   return (
     <View style={styles.section}>
@@ -21,5 +21,10 @@ export default function FeedSection({ title, children }: Props) {
 }
 
 const styles = StyleSheet.create({
-  section: { gap: spacing.lg, paddingBottom: spacing.xxl },
+  section: {
+    gap: spacing.lg,
+    paddingHorizontal: spacing.xl,
+    paddingBottom: spacing.xxl,
+    backgroundColor: colors.background,
+  },
 });
