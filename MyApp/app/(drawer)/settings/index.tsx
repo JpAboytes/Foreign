@@ -22,7 +22,7 @@ import Button from '../../../components/ui/Button';
 import Card from '../../../components/ui/Card';
 import CardListSkeleton from '../../../components/ui/CardListSkeleton';
 import Field from '../../../components/ui/Field';
-import { getCurrentUser } from '../../../services/auth';
+import { AppleConfirmationCanceledError, getCurrentUser } from '../../../services/auth';
 import { logError } from '../../../services/monitoring';
 import {
   getNotificationsEnabled,
@@ -83,6 +83,8 @@ export default function SettingsScreen() {
   const [password, setPassword] = useState('');
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [deleteError, setDeleteError] = useState('');
+  // Ya canceló la confirmación de Apple y se le explicó: el siguiente toque borra sin ella.
+  const [skipApple, setSkipApple] = useState(false);
 
   // Cargar preferencias del usuario
   const loadUserPreferences = useCallback(async () => {
@@ -158,6 +160,7 @@ export default function SettingsScreen() {
     setDeleteModalVisible(false);
     setPassword('');
     setDeleteError('');
+    setSkipApple(false);
   };
 
   // Función para eliminar la cuenta
@@ -168,10 +171,23 @@ export default function SettingsScreen() {
     setDeleteError('');
 
     try {
-      await deleteMyAccount(hasPassword ? password : undefined);
+      const { appleAccessRemains } = await deleteMyAccount(hasPassword ? password : undefined, { skipApple });
       setDeleteModalVisible(false);
       router.replace('/login');
+      if (appleAccessRemains) {
+        Alert.alert(
+          'Tu cuenta se eliminó',
+          'Falta quitar a Foreign de tu cuenta de Apple. En tu iPhone abre Ajustes, toca tu nombre, luego «Iniciar sesión con Apple», elige Foreign y toca Eliminar.'
+        );
+      }
     } catch (error) {
+      if (error instanceof AppleConfirmationCanceledError) {
+        setSkipApple(true);
+        setDeleteError(
+          'No confirmaste con Apple y tu cuenta sigue aquí. Si tocas Eliminar otra vez, la borraremos sin esa confirmación y tendrás que quitar a Foreign de tu cuenta de Apple en los Ajustes de tu iPhone.'
+        );
+        return;
+      }
       logError('Error al eliminar la cuenta', error);
       setDeleteError(
         error instanceof Error && error.message === 'Contraseña incorrecta.'

@@ -20,9 +20,13 @@ jest.mock('../supabase/client', () => ({
   },
 }));
 
+const mockAppleCode = jest.fn<() => Promise<string | null>>();
+jest.mock('../auth', () => ({ getAppleRevocationCode: () => mockAppleCode() }));
+
 import { deleteMyAccount } from '../settingsService';
 
 const emailUser = { email: 'a@b.mx', identities: [{ provider: 'email' }] };
+const appleUser = { email: 'a@b.mx', identities: [{ provider: 'apple' }] };
 const googleUser = { email: 'a@b.mx', identities: [{ provider: 'google' }] };
 
 describe('deleteMyAccount', () => {
@@ -70,10 +74,35 @@ describe('deleteMyAccount', () => {
     expect(mockInvoke).not.toHaveBeenCalled();
   });
 
-  it('con Google/Apple no pide contraseña', async () => {
+  it('con Apple manda el código y avisa si el servidor revocó el acceso', async () => {
+    mockGetUser.mockResolvedValue({ data: { user: appleUser } });
+    mockAppleCode.mockResolvedValue('codigo');
+    mockInvoke.mockResolvedValue({ data: { ok: true, apple: 'revoked' }, error: null });
+    await expect(deleteMyAccount()).resolves.toEqual({ appleAccessRemains: false });
+    expect(mockInvoke.mock.calls[0][1]).toEqual({ method: 'POST', body: { apple_authorization_code: 'codigo' } });
+  });
+
+  it('si no hay código o el servidor no revocó, borra la cuenta y avisa que falta quitar el acceso', async () => {
+    mockGetUser.mockResolvedValue({ data: { user: appleUser } });
+    mockAppleCode.mockResolvedValue(null);
+    await expect(deleteMyAccount()).resolves.toEqual({ appleAccessRemains: true });
+    expect(mockInvoke).toHaveBeenCalledTimes(1);
+  });
+
+  it('si cancela la confirmación de Apple no borra nada, salvo que pida seguir sin ella', async () => {
+    mockGetUser.mockResolvedValue({ data: { user: appleUser } });
+    mockAppleCode.mockRejectedValue(new Error('cancelado'));
+    await expect(deleteMyAccount()).rejects.toThrow('cancelado');
+    expect(mockInvoke).not.toHaveBeenCalled();
+    await expect(deleteMyAccount(undefined, { skipApple: true })).resolves.toEqual({ appleAccessRemains: true });
+    expect(mockAppleCode).toHaveBeenCalledTimes(1);
+  });
+
+  it('con Google no pide contraseña ni confirmación de Apple', async () => {
     mockGetUser.mockResolvedValue({ data: { user: googleUser } });
     await deleteMyAccount();
     expect(mockSignInWithPassword).not.toHaveBeenCalled();
+    expect(mockAppleCode).not.toHaveBeenCalled();
     expect(mockInvoke).toHaveBeenCalledTimes(1);
   });
 

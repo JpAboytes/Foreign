@@ -31,6 +31,8 @@ jobs:
         run: npx --yes expo-doctor@1.21.6
       - name: Tests
         run: npx jest --watchAll=false
+      - name: Tests de Edge Functions
+        run: node --test ../supabase/tests/functions/*.test.mjs
 
   db-tests:
     # Pruebas pgTAP de RLS (supabase/tests/database/*.test.sql) sobre una base nueva con todas las migraciones.
