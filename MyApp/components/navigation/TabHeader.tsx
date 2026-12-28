@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, radius, spacing, touchTarget } from '../../theme';
@@ -24,6 +24,8 @@ export default function TabHeader({
   title, subtitle, profile, hasUnread, onOpenMessages, onOpenNotifications, onOpenMenu, floating,
 }: Props) {
   const { top } = useSafeAreaInsets();
+  // La píldora conserva el alto que tuvo con fecha: al bajar no brinca.
+  const [pillHeight, setPillHeight] = useState(MIN_PILL_HEIGHT);
   const content = (
     <>
       <View style={styles.title}>
@@ -59,7 +61,10 @@ export default function TabHeader({
   if (floating) {
     return (
       <View pointerEvents="box-none" style={[styles.floatingArea, { paddingTop: top + spacing.sm }]}>
-        <View style={styles.pill}>
+        <View
+          style={[styles.pill, { minHeight: pillHeight }]}
+          onLayout={({ nativeEvent }) => setPillHeight((tallest) => Math.max(tallest, nativeEvent.layout.height))}
+        >
           <Glass target={floating.target} rounded="card" />
           {content}
         </View>
@@ -68,6 +73,8 @@ export default function TabHeader({
   }
   return <View style={[styles.header, { paddingTop: top + spacing.sm }]}>{content}</View>;
 }
+
+const MIN_PILL_HEIGHT = 60;
 
 const styles = StyleSheet.create({
   header: {
@@ -82,8 +89,6 @@ const styles = StyleSheet.create({
   pill: {
     flexDirection: 'row',
     alignItems: 'center',
-    // El mismo alto con o sin fecha: al bajar no brinca.
-    minHeight: 60,
     paddingVertical: spacing.sm,
     paddingLeft: spacing.xl - spacing.xs,
     paddingRight: spacing.sm,

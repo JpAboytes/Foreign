@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import Animated, {
+  useAnimatedReaction,
   useAnimatedScrollHandler,
   useAnimatedStyle,
   useReducedMotion,
@@ -49,8 +50,14 @@ export default function HomeHero({ scrollY, title, posts, currentUserId, onOpen 
 
   const onScroll = useAnimatedScrollHandler((event) => {
     x.value = event.contentOffset.x / width;
-    scheduleOnRN(setPage, Math.max(0, Math.round(x.value)));
   });
+  // Solo al cambiar de postal: avisar en cada cuadro regresaba el punto al empezar a deslizar.
+  useAnimatedReaction(
+    () => Math.max(0, Math.round(x.value)),
+    (now, before) => {
+      if (before !== null && now !== before) scheduleOnRN(setPage, now);
+    }
+  );
 
   const goTo = useCallback((index: number, animated: boolean) => {
     list.current?.scrollToOffset({ offset: index * width, animated });
@@ -119,7 +126,8 @@ export default function HomeHero({ scrollY, title, posts, currentUserId, onOpen 
           accessibilityLabel={current < count - 1 ? 'Siguiente postal' : 'Volver a la primera postal'}
           accessibilityValue={{ text: `${current + 1} de ${count}` }}
           testID="home-hero-next"
-          onPress={() => goTo((current + 1) % count, !reduceMotion)}
+          // A la primera se regresa de golpe, sin pasar por todas.
+          onPress={() => goTo((current + 1) % count, !reduceMotion && current < count - 1)}
           style={({ pressed }) => [styles.pages, pressed && styles.pressed]}
         >
           {count > MAX_DOTS ? (

@@ -5,7 +5,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import Animated, { useAnimatedReaction, useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
-import { useHomeChrome } from '../../../context/HomeChromeContext';
+import { useHomeChromeActions } from '../../../context/HomeChromeContext';
 import { useUser } from '../../../context/UserContext';
 import MaxWidthContainer from '../../../components/MaxWidthContainer';
 import ErrorState from '../../../components/common/ErrorState';
@@ -39,7 +39,7 @@ type Section =
 
 export default function FeedScreen() {
   const router = useRouter();
-  const { setTarget, setScrolled } = useHomeChrome();
+  const { setTarget, setScrolled } = useHomeChromeActions();
   const headerHeight = useHeaderHeight();
   const tabBarHeight = usePillTabBarHeight();
   const blurTarget = useRef<ComponentRef<typeof View>>(null);
