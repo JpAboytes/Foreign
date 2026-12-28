@@ -77,4 +77,14 @@ describe('cola de reportes', () => {
     expect(tree.root.findAllByProps({ children: 'No pudimos mostrarlo. Puede que ya no exista.' }).length).toBeGreaterThan(0);
     expect(find('report-delete-comment-r1')).toBeUndefined();
   });
+
+  it.each([
+    [undefined, 'No pudimos cargar lo que se reportó.'],
+    ['Fiesta, en Mi casa', 'No pudimos cargar su foto.'],
+  ])('si falló la carga no dice que ya no existe (texto: %s)', (targetSummary, message) => {
+    show({ targetType: 'plan', targetSummary, targetLoadFailed: true });
+    expect([find('report-load-failed-r1')!.props.children].flat().join('')).toContain(message);
+    expect(tree.root.findAllByProps({ children: 'Plan no disponible' })).toHaveLength(0);
+    expect(!!find('report-delete-plan-r1')).toBe(!!targetSummary);
+  });
 });

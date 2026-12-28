@@ -135,6 +135,10 @@ describe('moderationService', () => {
   it('listBlockedUsers propaga errores', async () => {
     mockTableResults.blocks = { data: null, error: { message: 'boom' } };
     await expect(listBlockedUsers('u1')).rejects.toEqual({ message: 'boom' });
+
+    mockTableResults.blocks = { data: [{ blocked_id: 'a', created_at: '2026-11-02' }], error: null };
+    mockTableResults.profiles = { data: null, error: { message: 'sin nombres' } };
+    await expect(listBlockedUsers('u1')).rejects.toEqual({ message: 'sin nombres' });
   });
 
   it('excludeBlocked filtra por autor y no toca la lista si no hay bloqueados', () => {
