@@ -22,12 +22,13 @@ type Props = {
   onCloseDestination: () => void;
   onCancelFriends: () => void;
   onSend: () => void;
+  sending: boolean;
 };
 
 /** Pedir raite: confirmar el destino y elegir amigos. Es un solo diálogo porque iOS no abre uno mientras cierra otro. */
 export default function RaiteRequestDialog({
   step, friends, friendsStatus, onRetryFriends, selectedFriends, onToggle,
-  onConfirmDestination, onCancelDestination, onCloseDestination, onCancelFriends, onSend,
+  onConfirmDestination, onCancelDestination, onCloseDestination, onCancelFriends, onSend, sending,
 }: Props) {
   if (step !== 'friends') {
     return (
@@ -53,8 +54,9 @@ export default function RaiteRequestDialog({
             return (
               <Pressable
                 key={friend.id}
+                disabled={sending}
                 accessibilityRole="checkbox"
-                accessibilityState={{ checked }}
+                accessibilityState={{ checked, disabled: sending }}
                 accessibilityLabel={friend.name}
                 style={({ pressed }) => [styles.friend, pressed && styles.pressed]}
                 onPress={() => onToggle(friend.id)}
@@ -92,8 +94,10 @@ export default function RaiteRequestDialog({
     <MapDialog
       visible
       title="¿A quién le pides raite?"
-      cancel={{ label: canChoose ? 'Cancelar' : 'Cerrar', onPress: onCancelFriends }}
-      confirm={canChoose ? { label: 'Pedir raite', disabled: selectedFriends.length === 0, onPress: onSend } : undefined}
+      cancel={{ label: canChoose ? 'Cancelar' : 'Cerrar', onPress: onCancelFriends, disabled: sending }}
+      // Con el envío en curso, atrás tampoco lo cierra.
+      onRequestClose={() => !sending && onCancelFriends()}
+      confirm={canChoose ? { label: 'Pedir raite', disabled: selectedFriends.length === 0, loading: sending, onPress: onSend } : undefined}
     >
       {renderFriends()}
     </MapDialog>

@@ -1,12 +1,12 @@
 import { supabase } from './supabase/client';
 import { logError } from './monitoring';
 
-type MessagesTable = 'messages' | 'plan_messages';
+type LiveTable = 'messages' | 'plan_messages' | 'raite_requests';
 
-// Suscribe a los cambios de una tabla de mensajes (RLS limita los eventos a mis chats) y devuelve
+// Suscribe a los cambios de una tabla (RLS limita los eventos a lo que me toca ver) y devuelve
 // la función que cierra el canal.
 // Realtime no reenvía lo ocurrido sin conexión: `onChange` también corre en cada (re)unión.
-const subscribe = (name: string, onChange: () => void, table: MessagesTable, filter?: string): (() => void) => {
+const subscribe = (name: string, onChange: () => void, table: LiveTable, filter?: string): (() => void) => {
   const channel = supabase
     .channel(`${name}:${Date.now()}:${Math.random().toString(36).slice(2, 8)}`)
     .on(
@@ -30,7 +30,7 @@ export const liveQuery = <T>(
   callback: (value: T) => void,
   filter?: string,
   onError?: (error: unknown) => void,
-  table: MessagesTable = 'messages'
+  table: LiveTable = 'messages'
 ): (() => void) => {
   let active = true;
   let requested = 0; // última petición lanzada

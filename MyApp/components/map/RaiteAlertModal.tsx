@@ -8,20 +8,21 @@ type Props = {
   onReject: () => void;
   onAccept: () => void;
   onViewRoute: () => void;
+  accepting: boolean;
 };
 
-export default function RaiteAlertModal({ visible, friendName, onReject, onAccept, onViewRoute }: Props) {
+export default function RaiteAlertModal({ visible, friendName, onReject, onAccept, onViewRoute, accepting }: Props) {
   return (
     <MapDialog
       visible={visible}
       title="Te piden raite"
       message={friendName !== null ? `${friendName} necesita un raite.` : undefined}
-      cancel={{ label: 'Rechazar', onPress: onReject }}
-      confirm={{ label: 'Aceptar', onPress: onAccept }}
+      cancel={{ label: 'Rechazar', onPress: onReject, disabled: accepting }}
+      confirm={{ label: 'Aceptar', onPress: onAccept, loading: accepting }}
       // Atrás no contesta la solicitud: la deja a la vista en el mapa.
-      onRequestClose={onViewRoute}
+      onRequestClose={() => !accepting && onViewRoute()}
     >
-      <TextLink title="Ver la ruta" onPress={onViewRoute} />
+      <TextLink title="Ver la ruta" disabled={accepting} onPress={onViewRoute} />
     </MapDialog>
   );
 }

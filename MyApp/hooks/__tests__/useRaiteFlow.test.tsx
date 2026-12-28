@@ -1,13 +1,16 @@
 import React from 'react';
 import { act, create } from 'react-test-renderer';
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
+import { Alert } from '../../utils/alerts';
 import { useRaiteFlow } from '../useRaiteFlow';
 
+const mockAccept = jest.fn<(id: string) => Promise<void>>();
 const mockGetRaiteRequest = jest.fn<(id: string) => Promise<unknown>>();
 let mockParams: Record<string, string> = {};
 
 jest.mock('../../services/raiteService', () => ({
   getRaiteRequest: (id: string) => mockGetRaiteRequest(id),
+  acceptRaiteRequest: (id: string) => mockAccept(id),
   subscribeToRaitesForMe: () => () => {},
 }));
 jest.mock('../../services/monitoring', () => ({ logError: jest.fn() }));
@@ -37,6 +40,8 @@ const show = async (params: Record<string, string>, location: typeof HERE | null
 
 beforeEach(() => {
   jest.useFakeTimers();
+  mockAccept.mockReset();
+  jest.spyOn(Alert, 'alert').mockReset().mockImplementation(() => {});
   mockGetRaiteRequest.mockReset();
   mockGetRaiteRequest.mockResolvedValue({ requesterId: 'ana', requesterName: 'Ana', to: HERE, status: 'pending' });
 });
@@ -58,6 +63,27 @@ describe('useRaiteFlow', () => {
     await show({ ...params, openedAt: '2' });
     expect(flow.raiteAlertModalVisible).toBe(true);
     expect(mockGetRaiteRequest).toHaveBeenCalledTimes(2);
+  });
+
+  it('tocar el aviso de una solicitud que ya no está, o sin red, lo dice en vez de no hacer nada', async () => {
+    mockGetRaiteRequest.mockResolvedValue(null);
+    await show({ showRaiteRequest: 'ana', fromUserId: 'ana', openedAt: '1' });
+    expect(Alert.alert).toHaveBeenLastCalledWith('Solicitud no disponible', expect.any(String));
+    mockGetRaiteRequest.mockRejectedValue(new Error('sin red'));
+    await show({ showRaiteRequest: 'ana', fromUserId: 'ana', openedAt: '2' });
+    expect(Alert.alert).toHaveBeenLastCalledWith('Error', expect.any(String));
+    expect(flow.raiteAlertModalVisible).toBe(false);
+  });
+
+  it('al aceptar una solicitud que ya no está cierra la alerta; con otro error la deja para reintentar', async () => {
+    await show({ showRaiteRequest: 'ana', fromUserId: 'ana', openedAt: '1' });
+    mockAccept.mockRejectedValue(new Error('sin red'));
+    await act(async () => flow.handleAcceptRaite());
+    expect(flow.raiteAlertModalVisible).toBe(true);
+    mockAccept.mockRejectedValue({ code: 'P0002' });
+    await act(async () => flow.handleAcceptRaite());
+    expect(Alert.alert).toHaveBeenLastCalledWith('Solicitud no disponible', expect.any(String));
+    expect(flow).toMatchObject({ raiteAlertModalVisible: false, selectedFriendRaite: null, busy: false });
   });
 
   it('«Pedir raite» desde Raites espera la ubicación y empieza una sola vez por toque', async () => {
