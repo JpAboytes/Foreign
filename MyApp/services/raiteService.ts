@@ -1,6 +1,6 @@
 import { supabase } from './supabase/client';
 
-import { logError } from './monitoring';
+import { liveQuery } from './liveQuery';
 export type RaitePoint = { latitude: number; longitude: number };
 
 export interface RaiteRequest {
@@ -89,29 +89,10 @@ export const getPendingRaitesForMe = async (userId: string): Promise<RaiteReques
   return (data as unknown as RaiteRow[]).map(toRaite);
 };
 
-let subscriptions = 0;
-
 // Escuchar en tiempo real las solicitudes que me mandan. Llama al callback con la lista
 // completa cada vez que cambia algo (Realtime respeta RLS: solo llegan las que me involucran).
 export const subscribeToRaitesForMe = (
   userId: string,
   callback: (requests: RaiteRequest[]) => void
-): (() => void) => {
-  const refresh = () => {
-    getPendingRaitesForMe(userId)
-      .then(callback)
-      .catch((error) => logError('Error obteniendo solicitudes de raite', error));
-  };
-
-  refresh();
-  // Puede haber dos mapas montados a la vez y supabase-js no deja suscribirse dos veces al mismo canal.
-  subscriptions += 1;
-  const channel = supabase
-    .channel(`raites-for-${userId}-${subscriptions}`)
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'raite_requests' }, refresh)
-    .subscribe();
-
-  return () => {
-    supabase.removeChannel(channel);
-  };
-};
+): (() => void) =>
+  liveQuery('solicitudes de raite', () => getPendingRaitesForMe(userId), callback, undefined, undefined, 'raite_requests');
