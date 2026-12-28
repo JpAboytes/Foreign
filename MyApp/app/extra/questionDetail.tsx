@@ -1,11 +1,11 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback } from 'react';
 import { FlatList, KeyboardAvoidingView, Platform, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
-import { Alert } from '../../utils/alerts';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams, useFocusEffect } from 'expo-router';
 import { useUser } from '../../context/UserContext';
 import ModerationActions from '../../components/moderation/ModerationActions';
 import { ForumAnswer, createAnswer } from '../../services/forumService';
+import { useForumReply } from '../../hooks/useForumReply';
 import { useQuestionDetail } from '../../hooks/useQuestionDetail';
 import EmptyState from '../../components/common/EmptyState';
 import ErrorState from '../../components/common/ErrorState';
@@ -19,16 +19,13 @@ import CardListSkeleton from '../../components/ui/CardListSkeleton';
 import MessageBar from '../../components/ui/MessageBar';
 import Tag from '../../components/ui/Tag';
 import { formatTimeAgo } from '../../utils/formatters';
-import { ObjectionableContentError } from '../../utils/contentFilter';
-import { logError } from '../../services/monitoring';
 import { colors, spacing } from '../../theme';
 
 export default function QuestionDetailScreen() {
   const router = useRouter();
   const { bottom } = useSafeAreaInsets();
   // `reply` llega al tocar «Responder»: abre con el teclado listo.
-  const { questionId, reply } = useLocalSearchParams();
-  const [newAnswer, setNewAnswer] = useState('');
+  const { questionId, reply: startReply } = useLocalSearchParams();
   const { user } = useUser();
   const {
     question,
@@ -52,21 +49,11 @@ export default function QuestionDetailScreen() {
   );
 
   // La notificación al autor de la pregunta la crea un trigger en la base de datos.
-  const sendAnswer = async () => {
-    if (!newAnswer.trim() || !user || !questionId) return;
-
-    try {
-      await createAnswer(questionId as string, newAnswer, user.id);
-      setNewAnswer('');
-      await loadAnswers();
-    } catch (error) {
-      if (error instanceof ObjectionableContentError) {
-        Alert.alert('Contenido no permitido', error.message);
-        return;
-      }
-      logError('Error al enviar respuesta', error);
-    }
-  };
+  const reply = useForumReply(async (text) => {
+    // Sin sesión también se avisa y se conserva el texto.
+    if (!user || !questionId) throw new Error('Falta la sesión para contestar');
+    await createAnswer(questionId as string, text, user.id);
+  }, loadAnswers);
 
   const goToAnswerDetail = (answer: ForumAnswer) => {
     router.push({
@@ -201,11 +188,11 @@ export default function QuestionDetailScreen() {
         <MessageBar
           label="Tu respuesta"
           placeholder="Escribe una respuesta"
-          autoFocus={reply === '1'}
+          autoFocus={startReply === '1'}
           inputTestID="question-answer-input"
-          value={newAnswer}
-          onChangeText={setNewAnswer}
-          onSend={sendAnswer}
+          value={reply.text}
+          onChangeText={reply.setText}
+          onSend={reply.submit}
           sendLabel="Enviar respuesta"
           style={{ paddingBottom: bottom + spacing.sm }}
         />
