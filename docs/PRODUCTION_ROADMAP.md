@@ -139,6 +139,7 @@ Las funciones nuevas siguen el flujo de `docs/FABRICA.md` (spec y merge aprobado
   - API restrictions → solo Maps SDK for Android.
   - Después, comprobar que el mapa sigue cargando en el APK y en la versión de Play.
 - [~] Perfiles de `eas.json` con entorno y canal por perfil (development/preview/production; variables con `eas env:create --environment <env>`) — hecho 2026-11-04. Pendiente: proyecto Supabase de staging (el plan puede generar gasto; decisión del dueño) y crear las variables en EAS
+  - `prueba-tienda` (2026-12-28): APK instalable con la misma configuración que `production` (entorno, canal, Raites y Planes apagados), para la última prueba en un celular antes de subir el `.aab`. No sube el número de versión. El perfil `prueba` sigue siendo el de Raites y Planes encendidos
 - [ ] Credenciales gestionadas por EAS; App Store Connect API key; service account de Play
 - [ ] TestFlight + Play Internal Testing → cerrado → producción
 - [~] Fichas de las tiendas: textos, screenshots, clasificación por edad, Data Safety, cuenta demo

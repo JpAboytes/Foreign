@@ -39,6 +39,12 @@
         "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "374379772064-e3o9cbpq3nj6ehk8446kab5bliuhqsmu.apps.googleusercontent.com"
       },
       "autoIncrement": true
+    },
+    "prueba-tienda": {
+      "extends": "production",
+      "distribution": "internal",
+      "autoIncrement": false,
+      "android": { "buildType": "apk" }
     }
   },
   "submit": {
