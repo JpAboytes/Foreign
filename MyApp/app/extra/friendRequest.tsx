@@ -16,7 +16,7 @@ import CardListSkeleton from '../../components/ui/CardListSkeleton';
 import { colors, spacing } from '../../theme';
 
 export default function FriendRequestScreen() {
-  const { currentUserId, users, friends, pendingRequests, sentRequests, loading, error, fetchUsers, reload } =
+  const { currentUserId, users, friends, pendingRequests, sentRequests, loading, error, fetchUsers, reload, setRelation } =
     useFriendSearch();
   const [refreshing, setRefreshing] = useState(false);
   const [loadingStates, setLoadingStates] = useState<Record<string, boolean>>({});
@@ -38,15 +38,11 @@ export default function FriendRequestScreen() {
   // Refrescar
   const onRefresh = async () => {
     setRefreshing(true);
-    try {
-      await fetchUsers();
-    } catch (error) {
-      logError('Error al refrescar feed', error);
-    } finally {
-      setTimeout(() => {
-        setRefreshing(false);
-      }, 1000);
-    }
+    const updated = await fetchUsers();
+    setTimeout(() => {
+      setRefreshing(false);
+    }, 1000);
+    if (!updated) Alert.alert('Error', 'No pudimos actualizar la lista. Intenta de nuevo.');
   };
 
   // Enviar solicitud de amistad
@@ -57,6 +53,7 @@ export default function FriendRequestScreen() {
     
     try {
       await sendRequest(currentUserId, targetUserId);
+      setRelation(targetUserId, 'sent');
       
       Alert.alert('Solicitud enviada', 'Tu solicitud ha sido enviada con éxito.');
       
@@ -83,6 +80,7 @@ export default function FriendRequestScreen() {
     
     try {
       await acceptRequest(currentUserId, requestingUserId);
+      setRelation(requestingUserId, 'friend');
       
       Alert.alert('Solicitud aceptada', '¡Ahora son amigos!');
       await fetchUsers();
@@ -102,6 +100,7 @@ export default function FriendRequestScreen() {
     
     try {
       await rejectRequest(currentUserId, requestingUserId);
+      setRelation(requestingUserId, 'none');
       
       Alert.alert('Solicitud rechazada');
       await fetchUsers();
