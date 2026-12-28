@@ -98,7 +98,8 @@ export default {
     },
     web: {
       bundler: "metro",
-      output: "static",
+      // "single" solo para el recorrido de e2e-web: el mapa nativo no se puede prerenderizar.
+      output: process.env.WEB_OUTPUT === "single" ? "single" : "static",
       favicon: "./assets/images/favicon.png",
     },
     plugins: [
