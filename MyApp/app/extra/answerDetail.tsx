@@ -1,6 +1,5 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { FlatList, KeyboardAvoidingView, Platform, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
-import { Alert } from '../../utils/alerts';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from 'expo-router';
@@ -8,6 +7,7 @@ import { useUser } from '../../context/UserContext';
 import ModerationActions from '../../components/moderation/ModerationActions';
 import { ForumComment, addAnswerComment, toggleAnswerLike } from '../../services/forumService';
 import { useAnswerDetail } from '../../hooks/useAnswerDetail';
+import { useForumReply } from '../../hooks/useForumReply';
 import EmptyState from '../../components/common/EmptyState';
 import ErrorState from '../../components/common/ErrorState';
 import AuthorRow from '../../components/forum/AuthorRow';
@@ -19,7 +19,6 @@ import Card from '../../components/ui/Card';
 import CardListSkeleton from '../../components/ui/CardListSkeleton';
 import MessageBar from '../../components/ui/MessageBar';
 import { formatTimeAgo } from '../../utils/formatters';
-import { ObjectionableContentError } from '../../utils/contentFilter';
 import { logError } from '../../services/monitoring';
 import { colors, radius, spacing, touchTarget } from '../../theme';
 
@@ -27,7 +26,6 @@ export default function AnswerDetailScreen() {
   const router = useRouter();
   const { bottom } = useSafeAreaInsets();
   const { answerId } = useLocalSearchParams();
-  const [newComment, setNewComment] = useState('');
   const { user } = useUser();
   const {
     answer,
@@ -47,21 +45,11 @@ export default function AnswerDetailScreen() {
   } = useAnswerDetail(answerId as string | undefined, user?.id);
 
   // La notificación al autor de la respuesta la crea un trigger en la base de datos.
-  const addComment = async () => {
-    if (!newComment.trim() || !user || !answer) return;
-
-    try {
-      await addAnswerComment(answer.id, newComment, user.id);
-      setNewComment('');
-      await loadComments();
-    } catch (error) {
-      if (error instanceof ObjectionableContentError) {
-        Alert.alert('Contenido no permitido', error.message);
-        return;
-      }
-      logError('Error al añadir comentario', error);
-    }
-  };
+  const reply = useForumReply(async (text) => {
+    // Sin sesión también se avisa y se conserva el texto.
+    if (!user || !answer) throw new Error('Falta la sesión para contestar');
+    await addAnswerComment(answer.id, text, user.id);
+  }, loadComments);
 
   const toggleLike = async () => {
     if (!user || !answer) return;
@@ -183,9 +171,10 @@ export default function AnswerDetailScreen() {
         <MessageBar
           label="Tu comentario"
           placeholder="Escribe un comentario"
-          value={newComment}
-          onChangeText={setNewComment}
-          onSend={addComment}
+          value={reply.text}
+          onChangeText={reply.setText}
+          maxLength={1000}
+          onSend={reply.submit}
           sendLabel="Enviar comentario"
           style={{ paddingBottom: bottom + spacing.sm }}
         />
