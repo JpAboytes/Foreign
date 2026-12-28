@@ -128,6 +128,62 @@ describe('Postal abierta', () => {
     expect(field().props.value).toBe('hola');
   });
 
+  const refocus = () => act(async () => { mockFocusAll.forEach((onFocus) => onFocus()); });
+  const comment = (id: string, userId: string): any => ({
+    id, text: `respuesta ${id}`, created_at: '2026-12-23T19:00:00Z', user: { id: userId, name: 'Beto' },
+  });
+  const later = () => {
+    let resolve!: (value: any) => void;
+    const promise = new Promise((r) => { resolve = r; });
+    return { promise, resolve };
+  };
+
+  it('si al volver no se pueden actualizar, las respuestas se quedan y se puede reintentar', async () => {
+    mockComments.mockResolvedValue([comment('c1', 'beto')]);
+    await mount();
+    mockComments.mockRejectedValueOnce(new Error('sin red'));
+    await refocus();
+    expect(text()).toContain('respuesta c1');
+    expect(text()).toContain('No pudimos actualizar las respuestas.');
+    mockComments.mockResolvedValue([comment('c1', 'beto'), comment('c2', 'beto')]);
+    await act(async () => {
+      tree.root.findAllByProps({ accessibilityLabel: 'No pudimos actualizar las respuestas. Reintentar' })[0].props.onPress();
+    });
+    expect(text()).toContain('respuesta c2');
+    expect(text()).not.toContain('No pudimos actualizar');
+  });
+
+  it('si no carga ninguna respuesta, muestra el error', async () => {
+    mockComments.mockRejectedValue(new Error('sin red'));
+    await mount();
+    expect(text()).toContain('No pudimos cargar las respuestas.');
+  });
+
+  it('una lectura que empezó antes de mandar no borra la respuesta nueva', async () => {
+    mockComments.mockResolvedValue([comment('c1', 'beto')]);
+    await mount();
+    const old = later();
+    mockComments.mockReturnValueOnce(old.promise);
+    await refocus();
+    mockComments.mockResolvedValue([comment('c1', 'beto'), comment('c9', 'yo')]);
+    await act(async () => { field().props.onChangeText('respuesta c9'); });
+    await press('Enviar respuesta');
+    await act(async () => { old.resolve([comment('c1', 'beto')]); });
+    expect(text()).toContain('respuesta c9');
+  });
+
+  it('si falla el envío, no pierde lo que se escribió mientras tanto', async () => {
+    jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    let fail!: (e: Error) => void;
+    mockAdd.mockReturnValueOnce(new Promise((_, reject) => { fail = reject; }));
+    await mount();
+    await act(async () => { field().props.onChangeText('primera'); });
+    await press('Enviar respuesta');
+    await act(async () => { field().props.onChangeText('segunda'); });
+    await act(async () => { fail(new Error('sin red')); });
+    expect(field().props.value).toBe('primera\nsegunda');
+  });
+
   it.each([
     ['borrada', () => mockGetPost.mockResolvedValue(null)],
     ['de alguien bloqueado', () => mockBlocked.mockResolvedValue(['ana'])],
