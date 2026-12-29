@@ -25,12 +25,21 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
 
   // Cuenta del último evento de sesión: el perfil que llega después de salir o cambiar de cuenta se descarta.
   const sessionUserId = useRef<string | null>(null);
+  const requested = useRef(0); // última carga del perfil
+  // Carga más nueva que ya se mostró: una anterior que llega tarde regresaría el campus o la foto de antes.
+  const applied = useRef<{ request: number; profile: UserProfile | null }>({ request: 0, profile: null });
 
   // Función para recuperar datos del perfil
   const fetchUserProfile = useCallback(async (authUser: AuthUser): Promise<UserProfile | null> => {
+    const request = ++requested.current;
     try {
       const profile = await getUserProfile(authUser.id);
       if (sessionUserId.current !== authUser.id) return null;
+      if (request < applied.current.request) {
+        const current = applied.current.profile;
+        return current?.uid === authUser.id ? current : null;
+      }
+      applied.current = { request, profile };
       setUserProfile(profile ? { ...profile, email: authUser.email ?? null } : null);
       return profile;
     } catch (error) {
