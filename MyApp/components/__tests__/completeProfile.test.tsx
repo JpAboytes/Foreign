@@ -93,6 +93,20 @@ describe('Completa tu perfil', () => {
     });
   });
 
+  it('si el estado y los gustos guardados llegan después de abrir, no los borra', async () => {
+    await mount({ name: 'Ana' });
+    mockUser.current = {
+      ...mockUser.current,
+      userProfile: { uid: 'u1', name: 'Ana', interests: ['arte'], originState: 'Sonora', campusId: 'c1', university: 'CETYS' },
+    };
+    await act(async () => { tree.update(<CompleteProfileScreen />); });
+    await press('complete-profile-interest-música');
+    await press('complete-profile-save');
+    expect(mockUpdate).toHaveBeenCalledWith('u1', {
+      campusId: 'c1', university: 'CETYS', originState: 'Sonora', interests: ['arte', 'música'],
+    });
+  });
+
   it('pide el nombre solo si falta', async () => {
     await mount({ name: '' });
     await press('complete-profile-save');
