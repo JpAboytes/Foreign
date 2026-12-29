@@ -9,13 +9,14 @@ const mockStatus: any = jest.fn();
 const mockPlaces: any = jest.fn();
 const mockFriendIds: any = jest.fn();
 const mockSendRequest: any = jest.fn();
+const mockUpdate: any = jest.fn();
 jest.mock('../../services/mapService', () => ({ getLocationsByUser: (...a: any[]) => mockPlaces(...a) }));
 jest.mock('expo-router', () => ({ useFocusEffect: (cb: any) => require('react').useEffect(cb, [cb]) }));
 jest.mock('../../services/profileService', () => ({
   getUserProfileById: (...a: any[]) => mockProfile(...a),
   getUserPosts: (...a: any[]) => mockPosts(...a),
   checkFriendshipStatus: (...a: any[]) => mockStatus(...a),
-  updateUserProfile: jest.fn(),
+  updateUserProfile: (...a: any[]) => mockUpdate(...a),
   updateProfilePhoto: jest.fn(),
   sendFriendRequest: (...a: any[]) => mockSendRequest(...a),
   acceptFriendRequest: jest.fn(),
@@ -49,6 +50,8 @@ describe('useProfile: carga, error y reintento', () => {
   let alertSpy: any;
   beforeEach(() => {
     mockProfile.mockReset();
+    mockUpdate.mockReset().mockResolvedValue(undefined);
+    mockSendRequest.mockReset().mockResolvedValue(undefined);
     mockPosts.mockReset().mockResolvedValue([]);
     mockPlaces.mockReset().mockResolvedValue([]);
     mockFriendIds.mockReset().mockResolvedValue(['a', 'b']);
@@ -117,6 +120,48 @@ describe('useProfile: carga, error y reintento', () => {
     await act(async () => ref.current!.sendRequest());
     expect(ref.current!.friendStatus.isRequested).toBe(true);
     expect(alertSpy).toHaveBeenCalledWith('Solicitud pendiente', 'Ya hay una solicitud entre ustedes.');
+  });
+
+  describe('con una carga lenta en camino', () => {
+    const NONE = { isFriend: false, isPending: false, isRequested: false };
+    const slow = (mock: any) => {
+      let finish!: (value: unknown) => void;
+      mock.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
+      return (value: unknown) => act(async () => finish(value));
+    };
+
+    it('la solicitud recién enviada no regresa a «Agregar»', async () => {
+      mockProfile.mockResolvedValue({ name: 'Ana' });
+      const { ref, done } = mount();
+      await done;
+      const finishOld = slow(mockStatus);
+      act(() => ref.current!.refreshProfile());
+      mockStatus.mockResolvedValue({ ...NONE, isPending: true });
+      await act(async () => ref.current!.sendRequest());
+      expect(ref.current!.refreshing).toBe(false);
+      await finishOld(NONE);
+      expect(ref.current!.friendStatus.isPending).toBe(true);
+    });
+
+    it('lo recién editado no regresa a lo de antes', async () => {
+      mockProfile.mockResolvedValue({ name: 'Ana' });
+      const { ref, done } = mount('u1');
+      await done;
+      const finishOld = slow(mockProfile);
+      act(() => ref.current!.refreshProfile());
+      mockProfile.mockResolvedValue({ name: 'Ana Paula' });
+      await act(async () => ref.current!.updateProfile({ name: 'Ana Paula' }));
+      await finishOld({ name: 'Ana' });
+      expect(ref.current!.profile).toEqual({ name: 'Ana Paula' });
+    });
+
+    it('sin cargas en camino no vuelve a pedir el perfil', async () => {
+      mockProfile.mockResolvedValue({ name: 'Ana' });
+      const { ref, done } = mount();
+      await done;
+      await act(async () => ref.current!.sendRequest());
+      expect(mockProfile).toHaveBeenCalledTimes(1);
+    });
   });
 
   it('cuenta amigos solo en el perfil propio', async () => {

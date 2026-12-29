@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import { Alert } from '../utils/alerts';
 import { useFocusEffect } from 'expo-router';
 import { UserProfile } from '../services/userService';
@@ -63,11 +63,17 @@ export function useProfile(userId: string, currentUserId: string | null) {
   const [error, setError] = useState<string | null>(null);
   
   const isOwnProfile = userId === currentUserId;
+
+  // Solo cuenta la última carga: una lenta traería los datos de antes de lo que la persona acaba de hacer.
+  const lastLoad = useRef(0);
+  const loadsInFlight = useRef(0);
   
   // Cargar perfil
   const loadProfile = useCallback(async (alertOnError = false) => {
     if (!userId) return;
     const own = userId === currentUserId;
+    const request = ++lastLoad.current;
+    loadsInFlight.current++;
     try {
       const [userProfile, userPosts, userPlaces, status, friendIds, userUniversity] = await Promise.all([
         getUserProfileById(userId),
@@ -82,6 +88,7 @@ export function useProfile(userId: string, currentUserId: string | null) {
           return null;
         }),
       ]);
+      if (request !== lastLoad.current) return;
       setProfile(userProfile);
       setPosts(userPosts);
       if (userPlaces) setPlaces(userPlaces);
@@ -91,13 +98,22 @@ export function useProfile(userId: string, currentUserId: string | null) {
       setError(null);
     } catch (e) {
       logError('Error cargando perfil', e);
+      if (request !== lastLoad.current) return;
       setError('No pudimos cargar el perfil.');
       if (alertOnError) Alert.alert('Error', 'No pudimos actualizar el perfil. Intenta de nuevo.');
     } finally {
-      setLoading(false);
-      setRefreshing(false);
+      loadsInFlight.current--;
+      if (request === lastLoad.current) {
+        setLoading(false);
+        setRefreshing(false);
+      }
     }
   }, [userId, currentUserId]);
+
+  // Después de guardar un cambio: lo que venga en camino se pidió antes, así que se descarta y se pide otra vez.
+  const replaceStaleLoad = () => {
+    if (loadsInFlight.current > 0) loadProfile();
+  };
   
   // También al volver: pudo mandar o borrar una postal.
   useFocusEffect(
@@ -127,6 +143,7 @@ export function useProfile(userId: string, currentUserId: string | null) {
       await updateUserProfile(currentUserId, updates);
       setProfile(prev => prev ? { ...prev, ...updates } : prev);
       setEditing(false);
+      replaceStaleLoad();
     } catch (error) {
       if (error instanceof ObjectionableContentError) {
         Alert.alert('Contenido no permitido', error.message);
@@ -144,6 +161,7 @@ export function useProfile(userId: string, currentUserId: string | null) {
     try {
       const photoURL = await updateProfilePhoto(currentUserId, imageUri);
       setProfile(prev => prev ? { ...prev, photo: photoURL } : prev);
+      replaceStaleLoad();
       onPhotoUpdated?.();
       Alert.alert('Éxito', 'Foto de perfil actualizada');
     } catch (error) {
@@ -159,12 +177,16 @@ export function useProfile(userId: string, currentUserId: string | null) {
     try {
       await sendFriendRequest(currentUserId, userId);
       setFriendStatus(prev => ({ ...prev, isPending: true }));
+      replaceStaleLoad();
       Alert.alert('Solicitud enviada', 'Se ha enviado una solicitud de amistad');
     } catch (error) {
       if ((error as { code?: string })?.code === '23505') {
         // La otra persona pudo mandarla con este perfil abierto: los botones cambian a los que tocan.
         const status = await checkFriendshipStatus(currentUserId, userId).catch(() => null);
-        if (status) setFriendStatus(status);
+        if (status) {
+          setFriendStatus(status);
+          replaceStaleLoad();
+        }
         Alert.alert(
           status?.isFriend ? 'Ya son amigos' : 'Solicitud pendiente',
           status?.isFriend ? 'Ya estaban conectados.' : 'Ya hay una solicitud entre ustedes.'
@@ -187,6 +209,7 @@ export function useProfile(userId: string, currentUserId: string | null) {
         isPending: false,
         isRequested: false
       });
+      replaceStaleLoad();
       Alert.alert('Solicitud aceptada', 'Ahora son amigos');
     } catch (error) {
       logError('Error aceptando solicitud', error);
@@ -201,6 +224,7 @@ export function useProfile(userId: string, currentUserId: string | null) {
     try {
       await rejectFriendRequest(currentUserId, userId);
       setFriendStatus(prev => ({ ...prev, isRequested: false }));
+      replaceStaleLoad();
       Alert.alert('Solicitud rechazada');
     } catch (error) {
       logError('Error rechazando solicitud', error);
@@ -219,6 +243,7 @@ export function useProfile(userId: string, currentUserId: string | null) {
         isPending: false,
         isRequested: false
       });
+      replaceStaleLoad();
       Alert.alert('Amigo eliminado', 'Ya no son amigos');
     } catch (error) {
       logError('Error eliminando amigo', error);
