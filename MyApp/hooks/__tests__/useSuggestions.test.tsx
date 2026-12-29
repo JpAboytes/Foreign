@@ -68,6 +68,17 @@ describe('useSuggestions', () => {
     expect(ref.current.requests).toEqual({});
   });
 
+  it('una lista pedida antes de enviar la solicitud no regresa «Agregar»', async () => {
+    await mount();
+    let answer: any;
+    mockGet.mockReturnValueOnce(new Promise((resolve) => { answer = resolve; }));
+    let slow: any;
+    await act(async () => { slow = ref.current.refresh(); });
+    await act(async () => { await ref.current.add('p1'); });
+    await act(async () => { answer([{ id: 'p1' }]); await slow; });
+    expect(ref.current.requests).toEqual({ p1: 'sent' });
+  });
+
   it('si falla el envío avisa y permite reintentar', async () => {
     mockSend.mockRejectedValueOnce(new Error('red'));
     await mount();
