@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import * as Crypto from 'expo-crypto';
 import { Alert } from '../utils/alerts';
 import * as ImagePicker from 'expo-image-picker';
 import { createLocation, PlaceVisibility } from '../services/mapService';
@@ -36,13 +37,17 @@ export function useAddPlace(currentUserId: string | null, onSaved: () => void) {
   const [draft, setDraft] = useState<PlaceDraft>(EMPTY_DRAFT);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  // Id del lugar que se está guardando. Reintentar sin cambios lo reusa: si se cortó la red, pudo haber llegado.
+  const placeId = useRef<string | null>(null);
 
   const updateDraft = (changes: Partial<PlaceDraft>) => {
+    placeId.current = null;
     setDraft((prev) => ({ ...prev, ...changes }));
     setError('');
   };
 
   const reset = () => {
+    placeId.current = null;
     setIsAddingPlace(false);
     setCoords(null);
     setDraft(EMPTY_DRAFT);
@@ -63,8 +68,10 @@ export function useAddPlace(currentUserId: string | null, onSaved: () => void) {
 
     setSaving(true);
     setError('');
+    placeId.current ??= Crypto.randomUUID();
     try {
       await createLocation(currentUserId, {
+        id: placeId.current,
         title: draft.name,
         description: draft.description,
         coords,
