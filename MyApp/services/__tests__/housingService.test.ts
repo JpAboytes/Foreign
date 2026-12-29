@@ -144,7 +144,7 @@ describe('reintentar con el id creado en el teléfono', () => {
   const photos = [{ uri: 'file://1' }];
   const send = () => createListing('u1', { ...input, photos }, 'l7');
 
-  it('manda el id; sin él no lo manda ni comprueba nada tras un error', async () => {
+  it('manda el id; sin él, un 23505 sigue siendo error', async () => {
     mockResults.push({ data: { id: 'l7' } });
     await expect(send()).resolves.toBe('l7');
     expect(calls('insert')[0][0]).toMatchObject({ id: 'l7' });
@@ -152,35 +152,24 @@ describe('reintentar con el id creado en el teléfono', () => {
     mockResults.push({ error: { code: '23505', message: 'x' } });
     await expect(createListing('u1', input)).rejects.toMatchObject({ code: '23505' });
     expect(calls('insert')[0][0]).not.toHaveProperty('id');
-    expect(calls('maybeSingle')).toEqual([]);
   });
 
-  it.each([
-    ['23505', { code: '23505', message: 'x' }],
-    ['el tope de activas', { code: 'P0001', hint: 'listing_limit', message: 'x' }],
-  ])('con %s y el anuncio ya guardado lo da por publicado y descarta solo las fotos nuevas', async (_name, error) => {
-    mockResults.push({ error }, { data: { id: 'l7', photo_paths: ['u1/anterior.jpg'] } });
+  it('si ya estaba guardado lo da por publicado y descarta las fotos de este intento', async () => {
+    mockResults.push({ error: { code: '23505', message: 'x' } });
     await expect(send()).resolves.toBe('l7');
-    expect(calls('eq')).toEqual([['id', 'l7'], ['owner_id', 'u1']]);
     expect(calls('removePhotos')).toEqual([[['u1/id1.jpg']]]);
     expect(mockTrack.mock.calls).toEqual([['housing_listing_created']]);
   });
 
-  it('si se perdió la respuesta de este mismo intento, no borra las fotos del anuncio', async () => {
-    mockResults.push({ error: { code: '', message: 'red' } }, { data: { id: 'l7', photo_paths: ['u1/id1.jpg'] } });
-    await expect(send()).resolves.toBe('l7');
-    expect(calls('removePhotos')).toEqual([]);
-  });
-
-  it('el tope real sigue siendo error y descarta las fotos', async () => {
-    mockResults.push({ error: { code: 'P0001', hint: 'listing_limit', message: 'x' } }, { data: null });
+  it('el tope de activas sigue siendo error y descarta las fotos', async () => {
+    mockResults.push({ error: { code: 'P0001', hint: 'listing_limit', message: 'x' } });
     await expect(send()).rejects.toMatchObject({ rule: 'listing_limit' });
     expect(calls('removePhotos')).toEqual([[['u1/id1.jpg']]]);
     expect(mockTrack).not.toHaveBeenCalled();
   });
 
-  it('si tampoco se puede comprobar, conserva el error original y no borra fotos', async () => {
-    mockResults.push({ error: { code: '', message: 'sin red' } }, { error: { code: '', message: 'otra' } });
+  it('sin respuesta es error y conserva las fotos: el anuncio pudo guardarse con ellas', async () => {
+    mockResults.push({ error: { code: '', message: 'sin red' } });
     await expect(send()).rejects.toMatchObject({ message: 'sin red' });
     expect(calls('removePhotos')).toEqual([]);
   });

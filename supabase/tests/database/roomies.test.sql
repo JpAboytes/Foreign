@@ -296,9 +296,9 @@ select throws_ok($$update public.housing_listings set id = public.__lid(5) where
   'el id no se cambia');
 insert into public.housing_listings (kind, campus_id, zone, price_mxn, available_from)
   select 'room', 'c0000000-0000-4000-8000-000000000030', 'Otra', 3000, '2027-01-10' from generate_series(1, 2);
-select throws_like($$insert into public.housing_listings (id, kind, campus_id, zone, price_mxn, available_from)
+select throws_ok($$insert into public.housing_listings (id, kind, campus_id, zone, price_mxn, available_from)
   values (public.__lid(4), 'room', 'c0000000-0000-4000-8000-000000000030', 'Con id', 3000, '2027-01-10')$$,
-  '%3 publicaciones activas%', 'con 3 activas, repetir el id da el tope y no 23505');
+  '23505', null, 'también con 3 activas: el tope no cuenta el mismo anuncio');
 
 -- ---------------------------------------------------------------------------
 -- Borrar la cuenta

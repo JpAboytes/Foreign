@@ -2,6 +2,7 @@ import { supabase } from './supabase/client';
 import { track } from './analyticsService';
 import { privatePhotos, wasRejected, type DraftPhoto } from './privatePhotoService';
 import { assertCleanContent, mapServerContentError } from '../utils/contentFilter';
+import { isAlreadySaved } from '../utils/dbError';
 import type {
   Habit,
   ListingKind,
@@ -233,17 +234,6 @@ const assertCleanListing = (input: ListingInput): void => {
   assertCleanContent(input.description);
 };
 
-// El anuncio propio con ese id, si un intento anterior sí llegó. null si no existe o no se pudo comprobar.
-const findOwnListing = async (userId: string, id: string) => {
-  const { data } = await supabase
-    .from('housing_listings')
-    .select('id, photo_paths')
-    .eq('id', id)
-    .eq('owner_id', userId)
-    .maybeSingle();
-  return data;
-};
-
 // Con `id` se puede reintentar sin duplicarlo: si se cortó la red, el anuncio pudo llegar aunque la respuesta no.
 export const createListing = async (userId: string, input: ListingInput, id?: string): Promise<string> => {
   assertCleanListing(input);
@@ -253,18 +243,18 @@ export const createListing = async (userId: string, input: ListingInput, id?: st
     .insert({ ...(id ? { id } : {}), ...toRow(input, paths) })
     .select('id')
     .single();
+  if (id && isAlreadySaved(error)) {
+    // El anuncio se quedó con las fotos del intento que sí llegó; las de este sobran.
+    await photos.discard(uploaded);
+    void track('housing_listing_created');
+    return id;
+  }
   if (error) {
-    // No basta con 23505: el tope de activas se revisa antes, y el anuncio guardado puede ser el tercero.
-    const saved = id ? await findOwnListing(userId, id) : null;
-    if (!saved) {
-      if (wasRejected(error)) await photos.discard(uploaded);
-      throw mapHousingError(error);
-    }
-    // Las de este intento sobran, salvo que sea el mismo que guardó el anuncio y solo se perdió la respuesta.
-    await photos.discard(uploaded.filter((path) => !saved.photo_paths.includes(path)));
+    if (wasRejected(error)) await photos.discard(uploaded);
+    throw mapHousingError(error);
   }
   void track('housing_listing_created');
-  return error ? (id as string) : data.id;
+  return data.id;
 };
 
 export const updateListing = async (
