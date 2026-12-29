@@ -7,6 +7,8 @@ jest.mock('expo-router', () => ({
   useLocalSearchParams: () => ({ questionId: 'q1', answerId: 'a1' }),
   useFocusEffect: () => {},
 }));
+let mockIds = 0;
+jest.mock('expo-crypto', () => ({ randomUUID: () => `id${++mockIds}` }));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 jest.mock('../../context/UserContext', () => ({ useUser: () => ({ user: { id: 'yo' } }) }));
@@ -42,6 +44,7 @@ jest.setTimeout(20000);
 let mounted: TestRenderer.ReactTestRenderer | undefined;
 beforeEach(() => {
   jest.clearAllMocks();
+  mockIds = 0;
   mockSend.mockReset().mockResolvedValue('nuevo');
   jest.spyOn(console, 'error').mockImplementation(() => {});
 });
@@ -67,7 +70,7 @@ describe.each([
     type(' Hola ');
     await act(async () => { const { onSend } = bar(); onSend(); onSend(); });
     await act(async () => { bar().onSend(); });
-    expect(mockSend.mock.calls).toEqual([[target, 'Hola', 'yo']]);
+    expect(mockSend.mock.calls).toEqual([[target, 'Hola', 'yo', 'id1']]);
     expect(mockReload).not.toHaveBeenCalled();
     await act(async () => finish('nuevo'));
     expect(bar().value).toBe('');
@@ -87,6 +90,25 @@ describe.each([
     await act(async () => { bar().onSend(); });
     expect(mockSend).toHaveBeenCalledTimes(2);
     expect(bar().value).toBe('');
+  });
+
+  it('reintentar igual reusa el id; si cambia el texto o ya se envió, usa otro', async () => {
+    mockSend.mockRejectedValueOnce(new Error('sin red')).mockRejectedValueOnce(new Error('sin red'));
+    const { bar, type } = await open();
+    const send = () => act(async () => { bar().onSend(); });
+    type('Hola');
+    await send();
+    await send();
+    expect(bar().value).toBe('Hola');
+    await send();
+    type('Hola');
+    await send();
+    mockSend.mockRejectedValueOnce(new Error('sin red'));
+    type('Adiós');
+    await send();
+    type('Adiós a todos');
+    await send();
+    expect(mockSend.mock.calls.map((call: any[]) => call[3])).toEqual(['id1', 'id1', 'id1', 'id2', 'id3', 'id4']);
   });
 
   it('con lenguaje ofensivo dice por qué y conserva el texto', async () => {

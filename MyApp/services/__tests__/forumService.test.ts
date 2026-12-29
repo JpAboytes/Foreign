@@ -304,6 +304,35 @@ describe('forumService', () => {
     });
   });
 
+  describe.each([
+    ['createQuestion', (id?: string) => createQuestion('hola', 'salud', 'u1', id), { title: 'hola', category: 'salud', user_id: 'u1' }],
+    ['createAnswer', (id?: string) => createAnswer('q1', 'hola', 'u1', id), { question_id: 'q1', content: 'hola', user_id: 'u1' }],
+    ['addAnswerComment', (id?: string) => addAnswerComment('a1', 'hola', 'u1', id), { answer_id: 'a1', content: 'hola', user_id: 'u1' }],
+  ])('reintentos de %s', (name, create, row) => {
+    const events = name === 'createQuestion' ? [['forum_question_created']] : [];
+
+    it('manda el id que recibe', async () => {
+      mockResult = { data: { id: 'mio' }, error: null };
+      await expect(create('mio')).resolves.toBe('mio');
+      expect(callsOf('insert')).toEqual([[{ id: 'mio', ...row }]]);
+      expect(mockTrack.mock.calls).toEqual(events);
+    });
+
+    it('con id, un 23505 es que ya se había guardado', async () => {
+      mockResult = { data: null, error: { code: '23505' } };
+      await expect(create('mio')).resolves.toBe('mio');
+      expect(mockTrack.mock.calls).toEqual(events);
+    });
+
+    it('sin id, o con otro error, sigue siendo error', async () => {
+      mockResult = { data: null, error: { code: '23505' } };
+      await expect(create()).rejects.toEqual({ code: '23505' });
+      mockResult = { data: null, error: { code: '42501' } };
+      await expect(create('mio')).rejects.toEqual({ code: '42501' });
+      expect(mockTrack).not.toHaveBeenCalled();
+    });
+  });
+
   describe('filtro de contenido', () => {
     beforeEach(() => {
       mockResult = { data: { id: 'new' }, error: null };

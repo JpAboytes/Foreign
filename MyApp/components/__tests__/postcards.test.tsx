@@ -22,6 +22,8 @@ jest.mock('expo-router', () => ({
   useRouter: () => ({ push: mockPush, back: mockBack, canGoBack: () => true }),
   useLocalSearchParams: () => ({ id: 'p1', reply: '1' }),
 }));
+let mockIds = 0;
+jest.mock('expo-crypto', () => ({ randomUUID: () => `id${++mockIds}` }));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 jest.mock('expo-haptics', () => ({ impactAsync: jest.fn(), ImpactFeedbackStyle: { Light: 'light' } }));
 jest.mock('react-native-safe-area-context', () => ({
@@ -65,6 +67,7 @@ const field = () => tree.root.findAllByProps({ testID: 'post-reply-input' })[0];
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockIds = 0;
   mockFocusAll.clear();
   mockFocused.current = true;
   mockGetPost.mockReset().mockResolvedValue(post('p1'));
@@ -114,7 +117,7 @@ describe('Postal abierta', () => {
     expect(text()).toContain('Sé quien conteste primero');
     await act(async () => { field().props.onChangeText(' ¡Qué bonito! '); });
     await press('Enviar respuesta');
-    expect(mockAdd).toHaveBeenCalledWith('p1', expect.objectContaining({ text: '¡Qué bonito!' }));
+    expect(mockAdd).toHaveBeenCalledWith('p1', expect.objectContaining({ text: '¡Qué bonito!' }), 'id1');
     expect(text()).toContain('¡Qué bonito!');
     expect(field().props.value).toBe('');
   });
@@ -126,6 +129,25 @@ describe('Postal abierta', () => {
     await act(async () => { field().props.onChangeText('hola'); });
     await press('Enviar respuesta');
     expect(field().props.value).toBe('hola');
+  });
+
+  it('reintentar igual reusa el id; si cambia el texto o ya se envió, usa otro', async () => {
+    jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    mockAdd.mockRejectedValueOnce(new Error('sin red')).mockRejectedValueOnce(new Error('sin red'));
+    await mount();
+    const write = (value: string) => act(async () => { field().props.onChangeText(value); });
+    await write('hola');
+    await press('Enviar respuesta');
+    await press('Enviar respuesta');
+    await press('Enviar respuesta');
+    await write('hola');
+    await press('Enviar respuesta');
+    mockAdd.mockRejectedValueOnce(new Error('sin red'));
+    await write('adiós');
+    await press('Enviar respuesta');
+    await write('adiós a todos');
+    await press('Enviar respuesta');
+    expect(mockAdd.mock.calls.map((call: any[]) => call[2])).toEqual(['id1', 'id1', 'id1', 'id2', 'id3', 'id4']);
   });
 
   const refocus = () => act(async () => { mockFocusAll.forEach((onFocus) => onFocus()); });
@@ -170,6 +192,20 @@ describe('Postal abierta', () => {
     await press('Enviar respuesta');
     await act(async () => { old.resolve([comment('c1', 'beto')]); });
     expect(text()).toContain('respuesta c9');
+  });
+
+  it('si al reintentar la respuesta ya llegó con una recarga, no se repite', async () => {
+    jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    mockAdd.mockRejectedValueOnce(new Error('sin red')).mockResolvedValue('id1');
+    await mount();
+    await act(async () => { field().props.onChangeText('llegó'); });
+    await press('Enviar respuesta');
+    mockComments.mockResolvedValue([comment('id1', 'yo')]);
+    await refocus();
+    await press('Enviar respuesta');
+    expect(mockAdd.mock.calls.map((call: any[]) => call[2])).toEqual(['id1', 'id1']);
+    expect(text().split('respuesta id1')).toHaveLength(2);
+    expect(text()).not.toContain('llegó');
   });
 
   it('si falla el envío, no pierde lo que se escribió mientras tanto', async () => {
