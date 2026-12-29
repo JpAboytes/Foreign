@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
 import { Alert } from '../../utils/alerts';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
@@ -19,7 +19,13 @@ import { useUser } from '../../context/UserContext';
 import { useModeration } from '../../hooks/useModeration';
 import { usePlanChat } from '../../hooks/usePlanChat';
 import { logError } from '../../services/monitoring';
-import { markPlanChatRead, MAX_MESSAGE, sendPlanMessage, type PlanMessage } from '../../services/planChatService';
+import {
+  markPlanChatRead,
+  MAX_MESSAGE,
+  newPlanMessageId,
+  sendPlanMessage,
+  type PlanMessage,
+} from '../../services/planChatService';
 import { colors, spacing } from '../../theme';
 import { clockTime, dayLabel, endsGroup, startsDay } from '../../utils/chatTime';
 import { ObjectionableContentError } from '../../utils/contentFilter';
@@ -52,15 +58,34 @@ function PlanChatScreen() {
     }, [planId, going, lastIncomingId]),
   );
 
+  // Mensaje que no se pudo confirmar. Mandarlo otra vez igual reusa su id, para que no salga dos veces.
+  const [unsent, setUnsent] = useState<{ id: string; text: string; planId: string } | null>(null);
+  const latestMessages = useRef(newestFirst);
+  latestMessages.current = newestFirst;
+
+  // Sí había llegado y ya se ve en el chat: se quita del campo.
+  useEffect(() => {
+    if (!unsent || !newestFirst.some((m) => m.id === unsent.id)) return;
+    setUnsent(null);
+    setInput((current) => {
+      if (current.trim() === unsent.text) return '';
+      return current.startsWith(`${unsent.text}\n`) ? current.slice(unsent.text.length + 1) : current;
+    });
+  }, [newestFirst, unsent]);
+
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/extra/planes'));
 
   const send = async () => {
     const text = input.trim();
     if (!planId || !text) return;
+    const messageId = unsent?.text === text && unsent.planId === planId ? unsent.id : newPlanMessageId();
     setInput('');
+    setUnsent(null);
     try {
-      await sendPlanMessage(planId, text);
+      await sendPlanMessage(planId, text, messageId);
     } catch (e) {
+      if (latestMessages.current.some((m) => m.id === messageId)) return; // llegó; solo se perdió la respuesta
+      setUnsent({ id: messageId, text, planId });
       // Si mientras tanto empezó a escribir otro mensaje, se queda junto al que no salió.
       setInput((current) => (current ? `${text}\n${current}` : text));
       if (e instanceof ObjectionableContentError) {

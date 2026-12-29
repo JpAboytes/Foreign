@@ -3,7 +3,7 @@
 --   1, 2 y 3 reportan; 4 y 5 dan los otros pares de compatibilidad; 9 admin.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(80);
+select plan(84);
 
 create function public.__uid(l text) returns uuid language sql immutable as
   $$select (repeat(l, 8) || '-0000-4000-8000-000000000030')::uuid$$;
@@ -280,6 +280,25 @@ select public.__as('9');
 select public.admin_set_listing_hidden(public.__lid(1), true);
 select public.__as('b');
 select is((select count(*) from public.housing_listings where id = public.__lid(1))::int, 0, 'el admin también la oculta a mano');
+
+-- ---------------------------------------------------------------------------
+-- Id creado en el teléfono (reintentos). Persona 5, sin anuncios previos.
+-- ---------------------------------------------------------------------------
+select public.__as('5');
+insert into public.adult_confirmations default values;
+select lives_ok($$insert into public.housing_listings (id, kind, campus_id, zone, price_mxn, available_from)
+  values (public.__lid(4), 'room', 'c0000000-0000-4000-8000-000000000030', 'Con id', 3000, '2027-01-10')$$,
+  'el dueño publica con un id propio');
+select throws_ok($$insert into public.housing_listings (id, kind, campus_id, zone, price_mxn, available_from)
+  values (public.__lid(4), 'room', 'c0000000-0000-4000-8000-000000000030', 'Con id', 3000, '2027-01-10')$$,
+  '23505', null, 'repetir el id no publica dos veces');
+select throws_ok($$update public.housing_listings set id = public.__lid(5) where id = public.__lid(4)$$, '42501', null,
+  'el id no se cambia');
+insert into public.housing_listings (kind, campus_id, zone, price_mxn, available_from)
+  select 'room', 'c0000000-0000-4000-8000-000000000030', 'Otra', 3000, '2027-01-10' from generate_series(1, 2);
+select throws_like($$insert into public.housing_listings (id, kind, campus_id, zone, price_mxn, available_from)
+  values (public.__lid(4), 'room', 'c0000000-0000-4000-8000-000000000030', 'Con id', 3000, '2027-01-10')$$,
+  '%3 publicaciones activas%', 'con 3 activas, repetir el id da el tope y no 23505');
 
 -- ---------------------------------------------------------------------------
 -- Borrar la cuenta

@@ -9,7 +9,7 @@ jest.mock('expo-router', () => {
   const { useEffect } = require('react');
   return {
     useRouter: () => mockRouter,
-    useLocalSearchParams: () => ({ listingId: 'l1' }),
+    useLocalSearchParams: () => ({ listingId: mockListingId, campusId: 'c1' }),
     useFocusEffect: (callback: () => void) => useEffect(callback, [callback]),
     usePreventRemove: (active: boolean, callback: any) => {
       mockPrevent = { active, callback };
@@ -53,6 +53,14 @@ const mockGetListing = jest.fn<(...a: any[]) => Promise<any>>();
 const mockMatches = jest.fn<(...a: any[]) => Promise<Map<string, any>>>();
 const mockSetHidden = jest.fn<(...a: any[]) => Promise<void>>();
 const mockContact = jest.fn();
+const mockCreate = jest.fn<(...a: any[]) => Promise<string>>();
+const mockUpdate = jest.fn<(...a: any[]) => Promise<void>>();
+let mockIds = 0;
+jest.mock('expo-crypto', () => ({ randomUUID: () => `a${++mockIds}` }));
+let mockListingId: string | undefined = 'l1';
+jest.mock('../../hooks/useCampuses', () => ({
+  useCampuses: () => ({ campuses: [], loading: false, error: null, reload: jest.fn() }),
+}));
 jest.mock('../../services/housingService', () => {
   class HousingRuleError extends Error {
     rule: string;
@@ -75,10 +83,13 @@ jest.mock('../../services/housingService', () => {
     getRoommateMatches: (...a: any[]) => mockMatches(...a),
     setListingHidden: (...a: any[]) => mockSetHidden(...a),
     deleteListing: jest.fn(),
+    createListing: (...a: any[]) => mockCreate(...a),
+    updateListing: (...a: any[]) => mockUpdate(...a),
     trackListingContact: () => mockContact(),
   };
 });
 
+import PublishRoomieScreen from '../../app/extra/publishRoomie';
 import RoomieDetailScreen from '../../app/extra/roomieDetail';
 import RoomieHabitsScreen from '../../app/extra/roomieHabits';
 import ReportesModeracion from '../../app/(drawer)/(adminTabs)/reports';
@@ -105,6 +116,8 @@ const match = { level: 'medium', matches: ['schedule', 'smoking'], similar: ['no
 beforeEach(() => {
   jest.clearAllMocks();
   mockUserId = 'yo';
+  mockListingId = 'l1';
+  mockIds = 0;
   mockPrevent = null;
   jest.spyOn(Alert, 'alert').mockImplementation(() => {});
   mockHasConfirmed.mockResolvedValue(true);
@@ -196,6 +209,41 @@ describe('formulario de publicación', () => {
     expect(text()).toContain('Ya tienes 3 publicaciones activas.');
     expect(text()).toContain('Ver mis anuncios');
     expect(onSaved).not.toHaveBeenCalled();
+  });
+});
+
+describe('publicar un anuncio', () => {
+  const fill = async () => {
+    await type('listing-zone', 'Otay');
+    await type('listing-price', '4500');
+    await act(async () => { tree.root.findByType(DateField as any).props.onChange('2027-01-10'); });
+  };
+  const sent = () => mockCreate.mock.calls.map(([, input, id]) => [input.zone, id]);
+
+  it('reintentar lo mismo reusa el id; si algo cambió usa otro, y tras publicar se limpia', async () => {
+    mockListingId = undefined;
+    mockCreate.mockReset().mockRejectedValue(new Error('sin red'));
+    await render(<PublishRoomieScreen />);
+    await fill();
+    await press('listing-submit');
+    await press('listing-submit');
+    await type('listing-zone', 'Centro');
+    await press('listing-submit');
+    mockCreate.mockResolvedValue('a2');
+    await press('listing-submit');
+    expect(sent()).toEqual([['Otay', 'a1'], ['Otay', 'a1'], ['Centro', 'a2'], ['Centro', 'a2']]);
+    // La pantalla sale al publicar; si siguiera abierta, lo siguiente ya no es un reintento.
+    await press('listing-submit');
+    expect(sent().at(-1)).toEqual(['Centro', 'a3']);
+  });
+
+  it('editar no manda un id nuevo', async () => {
+    mockUserId = 'mariana';
+    mockUpdate.mockReset().mockResolvedValue(undefined);
+    await render(<PublishRoomieScreen />);
+    await press('listing-submit');
+    expect(mockUpdate).toHaveBeenCalledTimes(1);
+    expect(mockCreate).not.toHaveBeenCalled();
   });
 });
 

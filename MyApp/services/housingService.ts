@@ -233,20 +233,38 @@ const assertCleanListing = (input: ListingInput): void => {
   assertCleanContent(input.description);
 };
 
-export const createListing = async (userId: string, input: ListingInput): Promise<string> => {
+// El anuncio propio con ese id, si un intento anterior sí llegó. null si no existe o no se pudo comprobar.
+const findOwnListing = async (userId: string, id: string) => {
+  const { data } = await supabase
+    .from('housing_listings')
+    .select('id, photo_paths')
+    .eq('id', id)
+    .eq('owner_id', userId)
+    .maybeSingle();
+  return data;
+};
+
+// Con `id` se puede reintentar sin duplicarlo: si se cortó la red, el anuncio pudo llegar aunque la respuesta no.
+export const createListing = async (userId: string, input: ListingInput, id?: string): Promise<string> => {
   assertCleanListing(input);
   const { paths, uploaded } = await photos.upload(userId, input.photos);
   const { data, error } = await supabase
     .from('housing_listings')
-    .insert(toRow(input, paths))
+    .insert({ ...(id ? { id } : {}), ...toRow(input, paths) })
     .select('id')
     .single();
   if (error) {
-    if (wasRejected(error)) await photos.discard(uploaded);
-    throw mapHousingError(error);
+    // No basta con 23505: el tope de activas se revisa antes, y el anuncio guardado puede ser el tercero.
+    const saved = id ? await findOwnListing(userId, id) : null;
+    if (!saved) {
+      if (wasRejected(error)) await photos.discard(uploaded);
+      throw mapHousingError(error);
+    }
+    // Las de este intento sobran, salvo que sea el mismo que guardó el anuncio y solo se perdió la respuesta.
+    await photos.discard(uploaded.filter((path) => !saved.photo_paths.includes(path)));
   }
   void track('housing_listing_created');
-  return data.id;
+  return error ? (id as string) : data.id;
 };
 
 export const updateListing = async (

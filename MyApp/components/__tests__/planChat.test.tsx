@@ -9,7 +9,7 @@ let mockFocus = 0;
 const mockRouter = { push: mockPush, back: jest.fn(), dismissTo: jest.fn(), canGoBack: () => true };
 jest.mock('expo-router', () => ({
   useRouter: () => mockRouter,
-  useLocalSearchParams: () => ({ planId: 'p1' }),
+  useLocalSearchParams: () => ({ planId: mockPlanId }),
   // `mockFocus` sube cuando la pantalla vuelve a quedar a la vista.
   useFocusEffect: (effect: () => any) => require('react').useEffect(effect, [effect, mockFocus]),
 }));
@@ -39,6 +39,8 @@ let mockChat: any;
 let mockChats: any[] = [];
 const mockSend = jest.fn<(...a: any[]) => Promise<void>>();
 const mockRead = jest.fn<(...a: any[]) => Promise<void>>();
+let mockIds = 0;
+let mockPlanId = 'p1';
 const mockSubscribe = jest.fn();
 jest.mock('../../services/planChatService', () => ({
   MAX_MESSAGE: 2000,
@@ -54,6 +56,7 @@ jest.mock('../../services/planChatService', () => ({
     return () => {};
   },
   sendPlanMessage: (...a: any[]) => mockSend(...a),
+  newPlanMessageId: () => `m${++mockIds}`,
   markPlanChatRead: (...a: any[]) => mockRead(...a),
 }));
 
@@ -81,6 +84,9 @@ const shown = () => texts(tree.toJSON()).join('\n');
 beforeEach(() => {
   alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
   mockRead.mockResolvedValue(undefined);
+  mockSend.mockReset().mockResolvedValue(undefined);
+  mockIds = 0;
+  mockPlanId = 'p1';
   mockChat = { plan: plan(), messages: [say('1', sofia, 10), say('2', sofia, 11), say('3', { id: 'yo', name: 'Yo' }, 12)] };
 });
 afterEach(() => {
@@ -127,6 +133,63 @@ describe('pantalla del chat del plan', () => {
     expect(mockSubscribe).toHaveBeenCalledTimes(2);
     expect(byId('plan-chat-no-access')).toBeDefined();
     expect(alert).toHaveBeenLastCalledWith('No se pudo enviar', 'Este chat ya no acepta tus mensajes.');
+  });
+
+  const write = (value: string) => act(async () => byId('plan-chat-input').props.onChangeText(value));
+  const press = () => act(async () => byId('plan-chat-send').props.onPress());
+  const field = () => byId('plan-chat-input').props.value;
+  // Vuelve a la pantalla y el chat trae, además, ese mensaje propio.
+  const arrives = (id: string) => {
+    mockChat = { plan: plan(), messages: [...mockChat.messages, say(id, { id: 'yo', name: 'Yo' }, 13)] };
+    mockFocus += 1;
+    return act(async () => tree.update(<PlanChat />));
+  };
+
+  it('reintentar el mismo texto reusa el id; otro texto, otro plan o repetirlo ya enviado, no', async () => {
+    await render(<PlanChat />);
+    mockSend.mockRejectedValueOnce(new Error('sin red'));
+    await write('Voy');
+    await press();
+    await press();
+    await write('Voy');
+    await press();
+    mockSend.mockRejectedValueOnce(new Error('sin red'));
+    await write('Uno');
+    await press();
+    await write('Dos');
+    await press();
+    mockSend.mockRejectedValueOnce(new Error('sin red'));
+    await write('Tres');
+    await press();
+    mockPlanId = 'p2';
+    await act(async () => tree.update(<PlanChat />));
+    await press();
+    expect(mockSend.mock.calls).toEqual([
+      ['p1', 'Voy', 'm1'], ['p1', 'Voy', 'm1'], ['p1', 'Voy', 'm2'],
+      ['p1', 'Uno', 'm3'], ['p1', 'Dos', 'm4'], ['p1', 'Tres', 'm5'], ['p2', 'Tres', 'm6'],
+    ]);
+  });
+
+  it('si el mensaje sí había llegado, lo quita del campo y conserva lo demás', async () => {
+    mockSend.mockRejectedValue(new Error('sin red'));
+    await render(<PlanChat />);
+    await write('Voy');
+    await press();
+    await write('Voy\n¿Y tú?');
+    await arrives('m1');
+    expect(field()).toBe('¿Y tú?');
+  });
+
+  it('si ya se ve en el chat cuando falla la respuesta, no avisa ni regresa el texto', async () => {
+    let fail!: (error: Error) => void;
+    mockSend.mockReturnValue(new Promise((_, reject) => (fail = reject)));
+    await render(<PlanChat />);
+    await write('Voy');
+    act(() => void byId('plan-chat-send').props.onPress());
+    await arrives('m1');
+    await act(async () => fail(new Error('sin red')));
+    expect(alert).not.toHaveBeenCalled();
+    expect(field()).toBe('');
   });
 
   it('al volver a la pantalla se da cuenta de que ya no va', async () => {
