@@ -232,6 +232,16 @@ describe('postService', () => {
       expect(mockRemove).not.toHaveBeenCalled();
     });
 
+    it('createPost con id: si la postal ya había llegado la da por mandada y borra la foto que sobra', async () => {
+      mockUpload.mockResolvedValue('http://x/new.jpg');
+      mockResult = { data: null, error: { code: '23505', message: 'duplicate key' }, status: 409 };
+      await expect(createPost({ id: 'mio', image: '', caption: 'c', userId: 'u1' }, 'f')).resolves.toBe('mio');
+      expect(callsOf('insert')[0][0]).toEqual({ id: 'mio', user_id: 'u1', caption: 'c', image_url: 'http://x/new.jpg' });
+      expect(mockRemove).toHaveBeenCalledWith('u1', ['http://x/new.jpg']);
+      expect(mockTrack).toHaveBeenCalledTimes(1);
+      await expect(publish()).rejects.toMatchObject({ code: '23505' });
+    });
+
     it('deletePost borra por id, y también la foto', async () => {
       mockResult = { data: { user_id: 'u1', image_url: 'http://x/p.jpg' }, error: null };
       await deletePost('p1');

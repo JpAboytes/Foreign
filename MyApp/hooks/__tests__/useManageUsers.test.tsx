@@ -165,4 +165,25 @@ describe('useManageUsers', () => {
     expect(ref.current.items).toHaveLength(2);
     expect(alertSpy).toHaveBeenCalledWith('Error', 'No se pudo actualizar la lista. Inténtalo de nuevo.');
   });
+
+  it('una lista pedida antes de eliminar no regresa lo eliminado', async () => {
+    const ref = await mount('users');
+    const slow = deferred<any[]>();
+    mockList.mockReturnValueOnce(slow.promise);
+    act(() => ref.current.onRefresh());
+    act(() => ref.current.handleDeleteItem('u1'));
+    await act(async () => confirm());
+    await act(async () => slow.resolve(users));
+    expect(ids(ref)).toEqual(['u2']);
+    expect(ref.current.refreshing).toBe(false);
+  });
+
+  it('si vuelven a agregar al mentor que quitaste, la lista siguiente lo muestra', async () => {
+    const ref = await mount('mentors');
+    act(() => ref.current.handleDeleteItem('u1'));
+    await act(async () => confirm());
+    expect(ids(ref)).toEqual(['u2']);
+    await act(async () => ref.current.refreshSilently());
+    expect(ids(ref)).toEqual(['u1', 'u2']);
+  });
 });

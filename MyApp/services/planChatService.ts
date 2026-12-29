@@ -1,8 +1,10 @@
+import * as Crypto from 'expo-crypto';
 import { track } from './analyticsService';
 import { liveQuery } from './liveQuery';
 import { getPlan, toPerson, type PersonRow, type Plan, type PlanCategory, type PlanPerson } from './planService';
 import { supabase } from './supabase/client';
 import { assertCleanContent, mapServerContentError } from '../utils/contentFilter';
+import { isAlreadySaved } from '../utils/dbError';
 
 export interface PlanMessage {
   id: string;
@@ -108,13 +110,18 @@ export const subscribeToPlanChats = (
   onError?: (error: unknown) => void
 ): (() => void) => liveQuery('chats de planes', fetchPlanChats, callback, undefined, onError, 'plan_messages');
 
+export const newPlanMessageId = (): string => Crypto.randomUUID();
+
 // La base rechaza con 42501 a quien ya no va y lo que llega después del cierre.
-export const sendPlanMessage = async (planId: string, text: string): Promise<void> => {
+// Con `id` se puede reintentar sin duplicarlo: si se cortó la red, el mensaje pudo llegar aunque la respuesta no.
+export const sendPlanMessage = async (planId: string, text: string, id?: string): Promise<void> => {
   const trimmed = text.trim();
   if (!trimmed) return;
   assertCleanContent(trimmed);
-  const { error } = await supabase.from('plan_messages').insert({ plan_id: planId, text: trimmed });
-  if (error) throw mapServerContentError(error);
+  const { error } = await supabase
+    .from('plan_messages')
+    .insert({ ...(id ? { id } : {}), plan_id: planId, text: trimmed });
+  if (error && !(id && isAlreadySaved(error))) throw mapServerContentError(error);
   void track('message_sent');
 };
 

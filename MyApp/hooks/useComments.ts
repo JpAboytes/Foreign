@@ -6,6 +6,7 @@ import { getPostComments, addComment, Comment } from '../services/commentService
 import { getBlockedIds } from '../services/moderationService';
 import { UserProfile } from '../services/userService';
 import { logError } from '../services/monitoring';
+import { useRetryId } from './useRetryId';
 
 /** Respuestas de una postal. `uid` y `profile` son siempre de quien tiene la sesión. */
 export function useComments(postId: string | undefined, uid: string | undefined, profile: UserProfile | null) {
@@ -14,6 +15,7 @@ export function useComments(postId: string | undefined, uid: string | undefined,
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const sending = useRef(false);
+  const retry = useRetryId();
   // Solo cuenta la última lectura: una respuesta lenta no pisa a la nueva.
   const lastLoad = useRef(0);
   const reading = useRef(false);
@@ -66,8 +68,14 @@ export function useComments(postId: string | undefined, uid: string | undefined,
     sending.current = true;
     setNewComment('');
     try {
-      const id = await addComment(postId, { text, user });
-      change((prev) => [...prev, { id, text, created_at: new Date().toISOString(), user }]);
+      const id = await addComment(postId, { text, user }, retry.idFor(uid, postId, text));
+      retry.clear();
+      // Al reintentar, una recarga pudo haberla traído ya.
+      change((prev) =>
+        prev.some((comment) => comment.id === id)
+          ? prev
+          : [...prev, { id, text, created_at: new Date().toISOString(), user }]
+      );
     } catch (e) {
       // Si mientras tanto empezó a escribir otra cosa, se queda junto a lo que no salió.
       setNewComment((current) => (current ? `${text}\n${current}` : text));

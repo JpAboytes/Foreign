@@ -23,17 +23,20 @@ jest.mock('../../services/notificationService', () => ({ markChatNotificationsRe
 jest.mock('../ui/Skeleton', () => ({ __esModule: true, default: () => null, SkeletonGroup: () => null }));
 
 const mockSend = jest.fn<(...args: unknown[]) => Promise<void>>();
+let mockIds = 0;
 jest.mock('../../services/chatService', () => ({
+  newMessageId: () => `m${++mockIds}`,
   MAX_MESSAGE: 4000,
   sendMessage: (...args: unknown[]) => mockSend(...args),
   getOrCreateDirectSession: jest.fn(),
   markMessagesAsRead: () => Promise.resolve(),
 }));
 
-const mockMessages = [
+const INITIAL = [
   { id: '1', from: 'diego', text: 'El primero', timestamp: new Date(2026, 11, 22, 13, 20).getTime() },
   { id: '2', from: 'yo', text: 'El último', timestamp: new Date(2026, 11, 23, 9, 5).getTime() },
 ];
+let mockMessages = INITIAL;
 const mockLoadOlder = jest.fn();
 const mockReload = jest.fn();
 let mockError: string | null = null;
@@ -52,6 +55,8 @@ import Person from '../ui/Person';
 let tree: TestRenderer.ReactTestRenderer;
 
 beforeEach(async () => {
+  mockIds = 0;
+  mockMessages = INITIAL;
   mockSend.mockReset().mockResolvedValue(undefined);
   await act(async () => {
     tree = TestRenderer.create(<ChatScreen />);
@@ -87,7 +92,7 @@ describe('pantalla de chat', () => {
     expect(button('chat-send').props.disabled).toBe(true);
     await write('  Hola  ');
     await act(async () => button('chat-send').props.onPress());
-    expect(mockSend).toHaveBeenCalledWith('s1', 'yo', 'Hola');
+    expect(mockSend).toHaveBeenCalledWith('s1', 'yo', 'Hola', 'm1');
     expect(tree.root.findAllByProps({ testID: 'chat-input' })[0]!.props.value).toBe('');
   });
 
@@ -110,6 +115,54 @@ describe('pantalla de chat', () => {
     await write('¿Vienes?');
     await act(async () => fail(new Error('sin red')));
     expect(tree.root.findAllByProps({ testID: 'chat-input' })[0]!.props.value).toBe('Hola\n¿Vienes?');
+  });
+
+  const input = () => tree.root.findAllByProps({ testID: 'chat-input' })[0]!.props.value;
+  const arrives = (id: string, text: string) => {
+    mockMessages = [...INITIAL, { id, from: 'yo', text, timestamp: Date.now() }];
+    return act(async () => tree.update(<ChatScreen />));
+  };
+
+  it('reintentar el mismo texto reusa el id; otro texto, o repetirlo ya enviado, no', async () => {
+    jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    const send = () => act(async () => button('chat-send').props.onPress());
+    mockSend.mockRejectedValueOnce(new Error('sin red'));
+    await write('Hola');
+    await send();
+    await send();
+    await write('Hola');
+    await send();
+    mockSend.mockRejectedValueOnce(new Error('sin red'));
+    await write('Uno');
+    await send();
+    await write('Dos');
+    await send();
+    expect(mockSend.mock.calls.map((call) => call.slice(2))).toEqual([
+      ['Hola', 'm1'], ['Hola', 'm1'], ['Hola', 'm2'], ['Uno', 'm3'], ['Dos', 'm4'],
+    ]);
+  });
+
+  it('si el mensaje sí había llegado, lo quita del campo y conserva lo demás', async () => {
+    jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    mockSend.mockRejectedValue(new Error('sin red'));
+    await write('Hola');
+    await act(async () => button('chat-send').props.onPress());
+    await write('Hola\n¿Vienes?');
+    await arrives('m1', 'Hola');
+    expect(input()).toBe('¿Vienes?');
+  });
+
+  it('si ya se ve en el chat cuando falla la respuesta, no avisa ni regresa el texto', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    alert.mockClear();
+    let fail!: (error: Error) => void;
+    mockSend.mockReturnValue(new Promise((_, reject) => (fail = reject)));
+    await write('Hola');
+    act(() => void button('chat-send').props.onPress());
+    await arrives('m1', 'Hola');
+    await act(async () => fail(new Error('sin red')));
+    expect(alert).not.toHaveBeenCalled();
+    expect(input()).toBe('');
   });
 
   it('no deja escribir más de lo que acepta la base', () => {

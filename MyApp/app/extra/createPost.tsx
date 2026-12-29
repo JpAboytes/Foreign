@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import * as Crypto from 'expo-crypto';
 import { AppState, KeyboardAvoidingView, Linking, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { Alert } from '../../utils/alerts';
 import { CameraView, CameraType, useCameraPermissions } from 'expo-camera';
@@ -37,6 +38,8 @@ export default function CreatePostScreen() {
   const [sending, setSending] = useState(false);
   const camera = useRef<CameraView>(null);
   const taking = useRef(false);
+  // Postal que no se pudo confirmar. Mandarla otra vez igual reusa su id: si se cortó la red, pudo haber llegado.
+  const attempt = useRef<{ id: string; photo: string; caption: string } | null>(null);
 
   // Al volver de los ajustes del teléfono puede que ya haya permiso.
   const denied = permission?.granted === false;
@@ -76,7 +79,12 @@ export default function CreatePostScreen() {
     if (!user || !photo || sending) return;
     setSending(true);
     try {
-      await createPost({ image: photo, caption: caption.trim(), userId: user.id }, photo);
+      const text = caption.trim();
+      if (attempt.current?.photo !== photo || attempt.current.caption !== text) {
+        attempt.current = { id: Crypto.randomUUID(), photo, caption: text };
+      }
+      await createPost({ id: attempt.current.id, image: photo, caption: text, userId: user.id }, photo);
+      attempt.current = null;
       // Si ya salió de aquí, no hay que cerrarle otra pantalla: al volver la encuentra lista para otra postal.
       if (!navigation.isFocused()) {
         setSending(false);

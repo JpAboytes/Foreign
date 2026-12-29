@@ -10,6 +10,8 @@ jest.mock('expo-router', () => ({
   useLocalSearchParams: () => mockParams,
   useFocusEffect: (effect: () => void) => jest.requireActual<typeof React>('react').useEffect(effect, [effect]),
 }));
+let mockIds = 0;
+jest.mock('expo-crypto', () => ({ randomUUID: () => `id${++mockIds}` }));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: Object.assign(() => null, { glyphMap: { 'home-outline': 1 } }) }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 jest.mock('expo-haptics', () => ({ impactAsync: jest.fn(), ImpactFeedbackStyle: {} }));
@@ -76,6 +78,7 @@ async function render(element: React.ReactElement) {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockIds = 0;
   jest.spyOn(console, 'error').mockImplementation(() => {});
   jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => {});
   mockParams = {};
@@ -175,7 +178,7 @@ describe('Nueva pregunta', () => {
     expect(screen.text()).toContain('12 de 300');
     await screen.press({ testID: 'new-question-submit' });
     await screen.press({ testID: 'new-question-submit' });
-    expect(mockCreate.mock.calls).toEqual([['¿Lavandería?', 'vivienda', 'yo']]);
+    expect(mockCreate.mock.calls).toEqual([['¿Lavandería?', 'vivienda', 'yo', 'id1']]);
     expect(mockRouter.dismissTo).toHaveBeenCalledWith({
       pathname: '/(drawer)/(tabs)/forum',
       params: { category: 'vivienda', published: expect.any(String) },
@@ -192,6 +195,23 @@ describe('Nueva pregunta', () => {
     await screen.press({ testID: 'new-question-submit' });
     expect(screen.text()).toContain('lenguaje ofensivo');
     expect(mockCreate).toHaveBeenCalledTimes(2);
+  });
+
+  it('reintentar igual reusa el id; si cambia el texto o la categoría, usa otro', async () => {
+    mockParams = { text: '¿Lavandería?', category: 'vivienda' };
+    mockCreate.mockRejectedValue(new Error('sin red'));
+    const screen = await render(<NewQuestionScreen />);
+    const publish = () => screen.press({ testID: 'new-question-submit' });
+    await publish();
+    await screen.type('new-question-text', ' ¿Lavandería? ');
+    await publish();
+    await screen.type('new-question-text', '¿Tintorería?');
+    await publish();
+    await screen.press({ testID: 'new-question-category-nueva' });
+    await publish();
+    mockCreate.mockResolvedValue('q9');
+    await publish();
+    expect(mockCreate.mock.calls.map((call: any[]) => call[3])).toEqual(['id1', 'id1', 'id2', 'id3', 'id3']);
   });
 
   it('una categoría que ya no está activa no cuenta como elegida', async () => {

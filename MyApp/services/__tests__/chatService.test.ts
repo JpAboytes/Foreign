@@ -123,6 +123,16 @@ describe('chatService', () => {
     expect(mock.calls.map((c) => c.table)).toEqual(['messages']);
   });
 
+  it('sendChatMessage con id: si ese mensaje ya había llegado lo da por enviado', async () => {
+    mock.queue('messages', null, { code: '23505' });
+    await expect(sendChatMessage('s1', 'u1', 'hey', 'm1')).resolves.toBe('m1');
+    expect(mock.calls[0].ops.find(([op]) => op === 'insert')?.[1][0]).toEqual({
+      id: 'm1', session_id: 's1', sender_id: 'u1', text: 'hey',
+    });
+    mock.queue('messages', null, { code: '42501' });
+    await expect(sendChatMessage('s1', 'u1', 'hey', 'm1')).rejects.toMatchObject({ code: '42501' });
+  });
+
   it('markMessagesAsRead solo marca los mensajes de la otra persona', async () => {
     mock.queue('messages', null);
     await markMessagesAsRead('s1', 'u1');

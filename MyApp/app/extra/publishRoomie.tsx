@@ -1,5 +1,6 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import * as Crypto from 'expo-crypto';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import MaxWidthContainer from '../../components/MaxWidthContainer';
 import EmptyState from '../../components/common/EmptyState';
@@ -22,6 +23,8 @@ export default function PublishRoomieScreen() {
   const [listing, setListing] = useState<HousingListing | null>(null);
   const [loading, setLoading] = useState(!!params.listingId);
   const [loadError, setLoadError] = useState(false);
+  // Anuncio que no se pudo confirmar. Publicar lo mismo otra vez reusa su id: si se cortó la red, pudo haber llegado.
+  const attempt = useRef<{ id: string; input: string } | null>(null);
 
   const load = useCallback(async () => {
     if (!params.listingId || !user) return;
@@ -44,8 +47,11 @@ export default function PublishRoomieScreen() {
 
   const submit = async (input: ListingInput) => {
     if (!user) throw new Error('Sin sesión');
-    if (listing) await updateListing(user.id, listing, input);
-    else await createListing(user.id, input);
+    if (listing) return updateListing(user.id, listing, input);
+    const sent = JSON.stringify(input);
+    if (attempt.current?.input !== sent) attempt.current = { id: Crypto.randomUUID(), input: sent };
+    await createListing(user.id, input, attempt.current.id);
+    attempt.current = null;
   };
 
   const openMine = () => router.dismissTo('/extra/myRoomies');

@@ -108,7 +108,7 @@ describe('mapService', () => {
   it('createLocation borra el lugar si falla la calificación', async () => {
     mockInsertSingle.mockResolvedValue({ data: { id: 'new-id' }, error: null });
     mockRatingInsert.mockResolvedValue({ error: new Error('boom') });
-    mockDeleteSelect.mockResolvedValue({ data: [{ id: 'new-id' }], error: null });
+    mockDeleteSelect.mockResolvedValue({ data: [{ image_urls: [] }], error: null });
     await expect(
       createLocation('u1', { title: 'a', description: '', coords: { latitude: 1, longitude: 2 }, types: [], rating: 3 })
     ).rejects.toThrow('boom');
@@ -127,7 +127,7 @@ describe('createLocation: fotos huérfanas', () => {
     mockUpload.mockResolvedValueOnce(urls[0]).mockResolvedValueOnce(urls[1]);
     mockInsertSingle.mockResolvedValue({ data: { id: 'n' }, error: null });
     mockRatingInsert.mockResolvedValue({ error: null });
-    mockDeleteSelect.mockResolvedValue({ data: [{ id: 'n' }], error: null });
+    mockDeleteSelect.mockResolvedValue({ data: [{ image_urls: urls }], error: null });
   });
 
   it('si todo sale bien no borra nada', async () => {
@@ -170,6 +170,39 @@ describe('createLocation: fotos huérfanas', () => {
     mockDeleteSelect.mockResolvedValue(result);
     await expect(createLocation('u1', input)).rejects.toThrow('boom');
     expect(mockRemove).not.toHaveBeenCalled();
+  });
+
+  describe('reintento de un lugar que sí había llegado', () => {
+    const duplicated = { code: '23505', message: 'duplicate key' };
+    beforeEach(() => {
+      mockInsertSingle.mockResolvedValue({ data: null, error: duplicated, status: 409 });
+    });
+
+    it('lo da por guardado, borra las fotos que sobran y completa la calificación', async () => {
+      await expect(createLocation('u1', { ...input, id: 'mio' })).resolves.toBe('mio');
+      expect(mockInsertRow).toHaveBeenCalledWith(expect.objectContaining({ id: 'mio' }));
+      expect(mockRemove.mock.calls).toEqual([['u1', urls]]);
+      expect(mockRatingInsert).toHaveBeenCalledWith({ location_id: 'mio', user_id: 'u1', stars: 5 });
+      expect(mockDeleteEq).not.toHaveBeenCalled();
+    });
+
+    it('si la calificación también había llegado, no borra el lugar', async () => {
+      mockRatingInsert.mockResolvedValue({ error: duplicated });
+      await expect(createLocation('u1', { ...input, id: 'mio' })).resolves.toBe('mio');
+      expect(mockDeleteEq).not.toHaveBeenCalled();
+    });
+
+    it('si falla la calificación, borra el lugar con las fotos que tenía guardadas', async () => {
+      mockRatingInsert.mockResolvedValue({ error: new Error('boom') });
+      mockDeleteSelect.mockResolvedValue({ data: [{ image_urls: ['http://img/vieja.jpg'] }], error: null });
+      await expect(createLocation('u1', { ...input, id: 'mio' })).rejects.toThrow('boom');
+      expect(mockDeleteEq).toHaveBeenCalledWith('id', 'mio');
+      expect(mockRemove).toHaveBeenLastCalledWith('u1', ['http://img/vieja.jpg']);
+    });
+
+    it('sin id propio, un duplicado sigue siendo un error', async () => {
+      await expect(createLocation('u1', input)).rejects.toBe(duplicated);
+    });
   });
 
   it('si falla una subida, espera a las demás, borra las que subieron y no inserta', async () => {

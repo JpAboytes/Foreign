@@ -4,7 +4,7 @@
 --   7 = cuenta anónima del mismo campus.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(153);
+select plan(156);
 
 create function public.__uid(l text) returns uuid language sql immutable as
   $$select (repeat(l, 8) || '-0000-4000-8000-000000000035')::uuid$$;
@@ -339,6 +339,17 @@ delete from auth.users where id = public.__uid('d');
 select is((select count(*)::int from public.plan_messages where sender_id = public.__uid('d')) + (select count(*)::int from public.plan_attendees where user_id = public.__uid('d')), 0, 'borra sus confirmaciones y mensajes');
 select is(public.__van('amigos'), 1, 'y corrige cuántos van');
 select is((select count(*)::int from public.plans p where attendee_count <> (select count(*) from public.plan_attendees a where a.plan_id = p.id and a.status = 'going')), 0, 'los contadores cuadran');
+
+-- Id creado en el teléfono (reintentos)
+set local role authenticated;
+select public.__as('a');
+select lives_ok($$insert into public.plan_messages (id, plan_id, text) values (public.__uid('2'), public.__p('campus'), 'con id')$$,
+  'quien va escribe con un id propio');
+select throws_ok($$insert into public.plan_messages (id, plan_id, text) values (public.__uid('2'), public.__p('campus'), 'con id')$$,
+  '23505', null, 'repetir el id no manda dos veces');
+select throws_ok($$update public.plan_messages set id = public.__uid('3') where id = public.__uid('2')$$, '42501', null,
+  'el id no se cambia');
+reset role;
 
 select * from finish();
 rollback;

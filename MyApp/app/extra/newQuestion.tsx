@@ -12,6 +12,7 @@ import Field from '../../components/ui/Field';
 import FilterPill from '../../components/ui/FilterPill';
 import TextLink from '../../components/ui/TextLink';
 import { useForumCategories } from '../../hooks/useForumCategories';
+import { useRetryId } from '../../hooks/useRetryId';
 import { createQuestion, QUESTION_MAX_LENGTH } from '../../services/forumService';
 import { logError } from '../../services/monitoring';
 import { colors, spacing } from '../../theme';
@@ -29,6 +30,7 @@ export default function NewQuestionScreen() {
   const [errors, setErrors] = useState<Errors>({});
   const [saving, setSaving] = useState(false);
   const submitting = useRef(false);
+  const retry = useRetryId();
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
@@ -59,7 +61,8 @@ export default function NewQuestionScreen() {
     submitting.current = true;
     setSaving(true);
     try {
-      await createQuestion(text, chosen.slug, user.id);
+      await createQuestion(text, chosen.slug, user.id, retry.idFor(user.id, chosen.slug, text.trim()));
+      retry.clear();
       // Si la persona salió mientras se enviaba, no se le mueve de donde esté.
       if (!mounted.current) return;
       // `dismissTo` regresa al foro que ya está abierto; `published` cambia para que recargue cada vez.

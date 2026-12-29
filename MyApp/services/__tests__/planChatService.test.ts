@@ -58,6 +58,14 @@ describe('chat del plan', () => {
     expect(mock.calls[0]).toMatchObject({ table: 'plan_messages', ops: [['insert', [{ plan_id: 'p1', text: 'Voy' }]]] });
   });
 
+  it('con id: si ese mensaje ya había llegado lo da por enviado', async () => {
+    mock.queue('plan_messages', null, { code: '23505' });
+    await expect(sendPlanMessage('p1', 'Voy', 'm1')).resolves.toBeUndefined();
+    expect(mock.calls[0].ops[0]).toEqual(['insert', [{ id: 'm1', plan_id: 'p1', text: 'Voy' }]]);
+    mock.queue('plan_messages', null, { code: '42501' });
+    await expect(sendPlanMessage('p1', 'Voy', 'm1')).rejects.toMatchObject({ code: '42501' });
+  });
+
   it('distingue el filtro de contenido de otros rechazos', async () => {
     mock.queue('plan_messages', null, { code: 'P0001', hint: 'objectionable_content', message: 'x' });
     await expect(sendPlanMessage('p1', 'algo')).rejects.toBeInstanceOf(ObjectionableContentError);

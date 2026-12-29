@@ -88,6 +88,18 @@ describe('commentService', () => {
     });
   });
 
+  it('con id lo manda, y un 23505 significa que ya se había guardado', async () => {
+    const comment = { text: 'hola', user: { id: 'u1', name: 'Ana' } };
+    mockResult = { data: { id: 'mio' }, error: null };
+    await expect(addComment('p1', comment, 'mio')).resolves.toBe('mio');
+    expect(callsOf('insert')).toEqual([[{ id: 'mio', post_id: 'p1', user_id: 'u1', text: 'hola' }]]);
+    mockResult = { data: null, error: { code: '23505' } };
+    await expect(addComment('p1', comment, 'mio')).resolves.toBe('mio');
+    await expect(addComment('p1', comment)).rejects.toEqual({ code: '23505' });
+    mockResult = { data: null, error: { code: '42501' } };
+    await expect(addComment('p1', comment, 'mio')).rejects.toEqual({ code: '42501' });
+  });
+
   it('deleteComment borra por id del comentario (ignora postId)', async () => {
     await deleteComment('p1', 'c1');
     expect(callsOf('from')).toEqual([['comments']]);

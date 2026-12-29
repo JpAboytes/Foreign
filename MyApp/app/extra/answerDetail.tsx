@@ -45,10 +45,10 @@ export default function AnswerDetailScreen() {
   } = useAnswerDetail(answerId as string | undefined, user?.id);
 
   // La notificación al autor de la respuesta la crea un trigger en la base de datos.
-  const reply = useForumReply(async (text) => {
+  const reply = useForumReply([String(user?.id), String(answerId)], async (text, id) => {
     // Sin sesión también se avisa y se conserva el texto.
     if (!user || !answer) throw new Error('Falta la sesión para contestar');
-    await addAnswerComment(answer.id, text, user.id);
+    await addAnswerComment(answer.id, text, user.id, id);
   }, loadComments);
 
   const toggleLike = async () => {

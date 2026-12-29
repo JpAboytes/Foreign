@@ -140,6 +140,41 @@ describe('publicar', () => {
   });
 });
 
+describe('reintentar con el id creado en el teléfono', () => {
+  const photos = [{ uri: 'file://1' }];
+  const send = () => createListing('u1', { ...input, photos }, 'l7');
+
+  it('manda el id; sin él, un 23505 sigue siendo error', async () => {
+    mockResults.push({ data: { id: 'l7' } });
+    await expect(send()).resolves.toBe('l7');
+    expect(calls('insert')[0][0]).toMatchObject({ id: 'l7' });
+    mockLog.length = 0;
+    mockResults.push({ error: { code: '23505', message: 'x' } });
+    await expect(createListing('u1', input)).rejects.toMatchObject({ code: '23505' });
+    expect(calls('insert')[0][0]).not.toHaveProperty('id');
+  });
+
+  it('si ya estaba guardado lo da por publicado y descarta las fotos de este intento', async () => {
+    mockResults.push({ error: { code: '23505', message: 'x' } });
+    await expect(send()).resolves.toBe('l7');
+    expect(calls('removePhotos')).toEqual([[['u1/id1.jpg']]]);
+    expect(mockTrack.mock.calls).toEqual([['housing_listing_created']]);
+  });
+
+  it('el tope de activas sigue siendo error y descarta las fotos', async () => {
+    mockResults.push({ error: { code: 'P0001', hint: 'listing_limit', message: 'x' } });
+    await expect(send()).rejects.toMatchObject({ rule: 'listing_limit' });
+    expect(calls('removePhotos')).toEqual([[['u1/id1.jpg']]]);
+    expect(mockTrack).not.toHaveBeenCalled();
+  });
+
+  it('sin respuesta es error y conserva las fotos: el anuncio pudo guardarse con ellas', async () => {
+    mockResults.push({ error: { code: '', message: 'sin red' } });
+    await expect(send()).rejects.toMatchObject({ message: 'sin red' });
+    expect(calls('removePhotos')).toEqual([]);
+  });
+});
+
 describe('editar y borrar', () => {
   const listing = { id: 'l1', photos: [{ path: 'u1/a.jpg' }, { path: 'u1/b.jpg' }] };
   it('conserva el orden y borra las fotos quitadas hasta que se guardó', async () => {

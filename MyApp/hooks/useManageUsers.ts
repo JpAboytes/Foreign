@@ -28,6 +28,9 @@ export function useManageUsers(initialCategoryId?: string) {
   const lastRequest = useRef(0);
   const currentCategory = useRef(activeCategory);
   const loadingRef = useRef(true);
+  // Última lista pedida al momento de eliminar cada elemento: esa y las anteriores todavía pueden traerlo.
+  // No basta con guardar el id, porque un mentor que se quitó se puede volver a agregar.
+  const deletedAt = useRef(new Map<string, number>());
 
   const load = useCallback(async (category: AdminCategoryConfig, { silent = false, notify = false } = {}) => {
     const request = ++lastRequest.current;
@@ -39,7 +42,7 @@ export function useManageUsers(initialCategoryId?: string) {
     try {
       const itemsList = await listAdminItems(category.id);
       if (request !== lastRequest.current) return;
-      setItems(itemsList);
+      setItems(itemsList.filter(({ id }) => request > (deletedAt.current.get(`${category.id}:${id}`) ?? 0)));
       setError(null);
     } catch (error) {
       logError(`Error fetching ${category.id}`, error);
@@ -100,6 +103,7 @@ export function useManageUsers(initialCategoryId?: string) {
         onPress: async () => {
           try {
             await deleteAdminItem(categoryId, itemId);
+            deletedAt.current.set(`${categoryId}:${itemId}`, lastRequest.current);
             if (currentCategory.current.id === categoryId) {
               setItems((current) => current.filter((item) => item.id !== itemId));
             }

@@ -1,6 +1,6 @@
 import { supabase } from './supabase/client';
 import { assertCleanContent, mapServerContentError } from '../utils/contentFilter';
-import { isRejectedByDatabase } from '../utils/dbError';
+import { isAlreadySaved, isRejectedByDatabase } from '../utils/dbError';
 import { removePostImages } from './postImageCleanup';
 import { uploadImageToSupabase } from './imageService';
 import { boundingBox } from '../utils/geo';
@@ -46,6 +46,8 @@ interface CreateLocationInput {
   visibility?: PlaceVisibility;
   rating: number;
   images?: string[];
+  /** Creado en el teléfono: repetir el mismo id al reintentar evita guardarlo dos veces. */
+  id?: string;
 }
 
 // Lugar con sus calificaciones en una sola consulta.
@@ -115,6 +117,7 @@ export const createLocation = async (
     const { data, error, status } = await supabase
       .from('map_locations')
       .insert({
+        ...(location.id ? { id: location.id } : {}),
         created_by: userId,
         title: location.title.trim(),
         description: location.description.trim(),
@@ -126,27 +129,29 @@ export const createLocation = async (
       })
       .select('id')
       .single();
-    if (error) {
-      if (isRejectedByDatabase(error, status)) await removePostImages(userId, imageUrls);
-      throw mapServerContentError(error);
-    }
+    const alreadySaved = !!location.id && isAlreadySaved(error);
+    // Si ya estaba guardado, el lugar tiene las fotos del intento que sí llegó y las de este sobran.
+    if (alreadySaved || (error && isRejectedByDatabase(error, status))) await removePostImages(userId, imageUrls);
+    if (error && !alreadySaved) throw mapServerContentError(error);
+    const locationId = data?.id ?? location.id!;
 
     const { error: ratingError } = await supabase
       .from('map_location_ratings')
-      .insert({ location_id: data.id, user_id: userId, stars: location.rating });
-    if (ratingError) {
+      .insert({ location_id: locationId, user_id: userId, stars: location.rating });
+    // La calificación también pudo llegar en el intento anterior.
+    if (ratingError && !(alreadySaved && isAlreadySaved(ratingError))) {
       // No dejar un lugar sin la calificación de su autor.
       const { data: deleted, error: deleteError } = await supabase
         .from('map_locations')
         .delete()
-        .eq('id', data.id)
-        .select('id');
+        .eq('id', locationId)
+        .select('image_urls');
       // Las fotos solo se borran si el lugar de verdad se borró.
-      if (!deleteError && deleted?.length) await removePostImages(userId, imageUrls);
+      if (!deleteError && deleted?.length) await removePostImages(userId, deleted[0].image_urls);
       throw ratingError;
     }
 
-    return data.id;
+    return locationId;
   } catch (error) {
     logError('Error creating location', error);
     throw error;
