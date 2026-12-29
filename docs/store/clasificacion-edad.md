@@ -23,7 +23,7 @@ Preguntas según [la ayuda de Apple](https://developer.apple.com/help/app-store-
 | Contenido generado por usuarios | **Sí** | Postales, foro, mapa, anuncios, perfiles |
 | Redes sociales | **Sí** | Inicio reparte postales de otras personas y se pueden contestar |
 | Redes sociales apagadas para menores de 13 | No | La app no consulta el rango de edad |
-| Mensajes y chat | **Sí** | Chat directo; chat grupal si se enciende Planes |
+| Mensajes y chat | **Sí** | Chat directo y chat grupal de los planes |
 | Ubicación compartida | **Sí** | «Pedir raite» comparte recogida y destino con las amistades elegidas |
 | Publicidad | No | |
 | Citas y relaciones | No | Las sugerencias son para hacer amistades, por campus, estado e intereses |
