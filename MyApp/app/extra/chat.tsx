@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { FlatList, KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
 import { Alert } from '../../utils/alerts';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -9,6 +9,7 @@ import {
   sendMessage,
   getOrCreateDirectSession,
   markMessagesAsRead,
+  newMessageId,
   MAX_MESSAGE,
   RealtimeChatMessage,
 } from '../../services/chatService';
@@ -57,16 +58,35 @@ export default function ChatScreen() {
   }, [friendId]);
   const name = friendName || friend?.name;
 
+  // Mensaje que no se pudo confirmar. Mandarlo otra vez igual reusa su id, para que no salga dos veces.
+  const [unsent, setUnsent] = useState<{ id: string; text: string; friendId: string } | null>(null);
+  const latestMessages = useRef(messages);
+  latestMessages.current = messages;
+
+  // Sí había llegado y ya se ve en el chat: se quita del campo.
+  useEffect(() => {
+    if (!unsent || !messages.some((m) => m.id === unsent.id)) return;
+    setUnsent(null);
+    setInput((current) => {
+      if (current.trim() === unsent.text) return '';
+      return current.startsWith(`${unsent.text}\n`) ? current.slice(unsent.text.length + 1) : current;
+    });
+  }, [messages, unsent]);
+
   const handleSend = async () => {
     const text = input.trim();
     if (!currentUser || !friendId || !text) return;
+    const messageId = unsent?.text === text && unsent.friendId === friendId ? unsent.id : newMessageId();
     setInput('');
+    setUnsent(null);
     try {
       const id = sessionId ?? (await getOrCreateDirectSession(currentUser.id, friendId));
       if (!sessionId) setSessionId(id);
-      await sendMessage(id, currentUser.id, text);
+      await sendMessage(id, currentUser.id, text, messageId);
     } catch (error) {
       logError('Error enviando mensaje', error);
+      if (latestMessages.current.some((m) => m.id === messageId)) return; // llegó; solo se perdió la respuesta
+      setUnsent({ id: messageId, text, friendId });
       // Si mientras tanto empezó a escribir otro mensaje, se queda junto al que no salió.
       setInput((current) => (current ? `${text}\n${current}` : text));
       if (error instanceof ObjectionableContentError) {

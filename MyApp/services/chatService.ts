@@ -1,3 +1,4 @@
+import * as Crypto from 'expo-crypto';
 import { supabase } from './supabase/client';
 import { track } from './analyticsService';
 import { assertCleanContent, mapServerContentError } from '../utils/contentFilter';
@@ -210,15 +211,25 @@ export const getChatMessages = (
     onError
   );
 
+export const newMessageId = (): string => Crypto.randomUUID();
+
 // Enviar mensaje y actualizar la última actividad de la sesión.
-export const sendChatMessage = async (sessionId: string, senderId: string, text: string): Promise<string> => {
+// Con `id` se puede reintentar sin duplicarlo: si se cortó la red, el mensaje pudo llegar aunque la respuesta no.
+export const sendChatMessage = async (
+  sessionId: string,
+  senderId: string,
+  text: string,
+  id?: string
+): Promise<string> => {
   assertCleanContent(text);
   try {
     const { data, error } = await supabase
       .from('messages')
-      .insert({ session_id: sessionId, sender_id: senderId, text })
+      .insert({ ...(id ? { id } : {}), session_id: sessionId, sender_id: senderId, text })
       .select('id')
       .single();
+    // 23505: ese mismo mensaje ya había llegado en un intento anterior.
+    if (id && error?.code === '23505') return id;
     if (error) throw mapServerContentError(error);
 
     // El mensaje ya se envió: si falla esto no se lanza, para que no se reenvíe duplicado.
@@ -301,10 +312,10 @@ export const getOrCreateDirectSession = async (userId: string, friendId: string)
 };
 
 // Enviar un mensaje en una sesión (id de sesión en lugar del antiguo chatId).
-export const sendMessage = async (sessionId: string, senderId: string, text: string) => {
+export const sendMessage = async (sessionId: string, senderId: string, text: string, messageId?: string) => {
   const trimmed = text.trim();
   if (!trimmed) return;
-  const id = await sendChatMessage(sessionId, senderId, trimmed);
+  const id = await sendChatMessage(sessionId, senderId, trimmed, messageId);
   void track('message_sent');
   return id;
 };
