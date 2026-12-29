@@ -52,6 +52,9 @@ export function useAuth(): [AuthState, AuthActions] {
   // cuenta) se descarta: si no, regresaba a la app a quien acababa de salir.
   const sessionUserId = useRef<string | null>(null);
 
+  // La persona acaba de pedir entrar con su correo, Google o Apple desde esta pantalla.
+  const enteringRef = useRef(false);
+
   // Función para actualizar el estado con datos del usuario
   const refreshUserState = useCallback(async (user: AuthService.AuthUser | null) => {
     sessionUserId.current = user?.id ?? null;
@@ -101,8 +104,11 @@ export function useAuth(): [AuthState, AuthActions] {
       // también usan este hook: sin esto, un evento tardío saca al usuario de la pantalla que ya abrió.
       if (!ENTRY_PATHS.includes(pathnameRef.current)) return;
 
-      // Enlace de recuperación abierto: la pantalla reset-password decide a dónde ir.
-      if (AuthService.isPasswordRecoveryPending()) return;
+      // Enlace de recuperación abierto: la pantalla reset-password decide a dónde ir. Si se salió de ella
+      // sin cambiar la contraseña y entró por su cuenta, sí se redirige; si no, se quedaba en el login.
+      const entering = enteringRef.current;
+      enteringRef.current = false;
+      if (AuthService.isPasswordRecoveryPending() && !entering) return;
 
       // Sin términos aceptados (alta con Google/Apple o cuenta previa) se queda en login,
       // que muestra la pantalla de aceptación.
@@ -130,10 +136,12 @@ export function useAuth(): [AuthState, AuthActions] {
   const actions: AuthActions = {
     login: async (email: string, password: string) => {
       try {
+        enteringRef.current = true;
         setState(prev => ({ ...prev, isLoading: true }));
         await AuthService.loginWithEmail(email, password);
         // El listener de auth carga el perfil y redirige.
       } catch (error: any) {
+        enteringRef.current = false;
         Alert.alert('Error en Login', error.message);
         setState(prev => ({ ...prev, isLoading: false }));
       }
@@ -199,9 +207,11 @@ export function useAuth(): [AuthState, AuthActions] {
 
     loginWithGoogle: async (idToken: string, nonce?: string) => {
       try {
+        enteringRef.current = true;
         setState(prev => ({ ...prev, isLoading: true }));
         await AuthService.signInWithGoogle(idToken, nonce);
       } catch (error: any) {
+        enteringRef.current = false;
         Alert.alert('Error en Login con Google', error.message);
         setState(prev => ({ ...prev, isLoading: false }));
       }
@@ -209,10 +219,15 @@ export function useAuth(): [AuthState, AuthActions] {
 
     loginWithGoogleNative: async () => {
       try {
+        enteringRef.current = true;
         setState(prev => ({ ...prev, isLoading: true }));
         const user = await AuthService.signInWithGoogleNative();
-        if (!user) setState(prev => ({ ...prev, isLoading: false }));
+        if (!user) {
+          enteringRef.current = false;
+          setState(prev => ({ ...prev, isLoading: false }));
+        }
       } catch (error: any) {
+        enteringRef.current = false;
         Alert.alert('Error en Login con Google', error.message);
         setState(prev => ({ ...prev, isLoading: false }));
       }
@@ -220,10 +235,15 @@ export function useAuth(): [AuthState, AuthActions] {
 
     loginWithApple: async () => {
       try {
+        enteringRef.current = true;
         setState(prev => ({ ...prev, isLoading: true }));
         const user = await AuthService.signInWithApple();
-        if (!user) setState(prev => ({ ...prev, isLoading: false }));
+        if (!user) {
+          enteringRef.current = false;
+          setState(prev => ({ ...prev, isLoading: false }));
+        }
       } catch (error: any) {
+        enteringRef.current = false;
         Alert.alert('Error en Login con Apple', error.message);
         setState(prev => ({ ...prev, isLoading: false }));
       }
