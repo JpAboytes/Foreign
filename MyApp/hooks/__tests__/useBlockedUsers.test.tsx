@@ -84,4 +84,30 @@ describe('useBlockedUsers', () => {
     expect(mockList).not.toHaveBeenCalled();
     expect(ref.current!.loading).toBe(false);
   });
+
+  it('si falla al volver a la pantalla, conserva la lista', async () => {
+    mockList.mockResolvedValueOnce(blocked);
+    const ref = mount();
+    await act(async () => { await ref.current!.refresh(); });
+    mockList.mockRejectedValueOnce(new Error('red'));
+    await act(async () => { await ref.current!.refresh(); });
+    expect(ref.current!.error).toBeNull();
+    expect(ref.current!.blocked).toHaveLength(2);
+  });
+
+  it('una lectura anterior al desbloqueo no regresa a esa persona', async () => {
+    mockList.mockResolvedValueOnce(blocked);
+    mockUnblock.mockResolvedValue(undefined);
+    const ref = mount();
+    await act(async () => { await ref.current!.refresh(); });
+
+    let resolve!: (list: any) => void;
+    mockList.mockReturnValueOnce(new Promise((r) => { resolve = r; }));
+    let reading!: Promise<void>;
+    act(() => { reading = ref.current!.refresh(); });
+    await act(async () => { await ref.current!.unblock('b1'); });
+    await act(async () => { resolve(blocked); await reading; });
+    expect(ref.current!.blocked.map((b: any) => b.id)).toEqual(['b2']);
+    expect(ref.current!.loading).toBe(false);
+  });
 });
