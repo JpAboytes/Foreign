@@ -92,4 +92,35 @@ describe('UserContext: cambio de sesión', () => {
     expect(ref.current!.user?.id).toBe('u2');
     expect(ref.current!.userProfile).toBeNull();
   });
+
+  it('una carga anterior que llega tarde no regresa el perfil de antes', async () => {
+    mockUploadPending.mockResolvedValue(null);
+    mockProfile.mockResolvedValueOnce({ uid: 'u1', name: 'Ana', campusId: null });
+    const ref = await mount();
+    await act(async () => { authCb({ id: 'u1' }); });
+
+    // La sesión se renueva y su lectura se atora; mientras, la persona guarda su campus.
+    let finishOld!: (value: any) => void;
+    mockProfile.mockReturnValueOnce(new Promise((r) => (finishOld = r)));
+    await act(async () => { authCb({ id: 'u1' }); });
+    mockProfile.mockResolvedValueOnce({ uid: 'u1', name: 'Ana', campusId: 'c1' });
+    await act(async () => { await ref.current!.refreshProfile(); });
+    expect(ref.current!.userProfile?.campusId).toBe('c1');
+
+    await act(async () => finishOld({ uid: 'u1', name: 'Ana', campusId: null }));
+    expect(ref.current!.userProfile?.campusId).toBe('c1');
+    expect(ref.current!.loading).toBe(false);
+  });
+
+  it('si la carga más nueva falla, la anterior sí cuenta', async () => {
+    mockUploadPending.mockResolvedValue(null);
+    const ref = await mount();
+    let finishOld!: (value: any) => void;
+    mockProfile.mockReturnValueOnce(new Promise((r) => (finishOld = r)));
+    await act(async () => { authCb({ id: 'u1' }); });
+    mockProfile.mockRejectedValueOnce(new Error('red'));
+    await act(async () => { await ref.current!.refreshProfile(); });
+    await act(async () => finishOld({ uid: 'u1', name: 'Ana' }));
+    expect(ref.current!.userProfile?.name).toBe('Ana');
+  });
 });
