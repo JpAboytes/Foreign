@@ -6,13 +6,18 @@ let mockPathname = '/login';
 let mockEmit: (user: any) => Promise<void>;
 const mockGetProfile: any = jest.fn();
 const mockAcceptTerms: any = jest.fn();
+let mockRecoveryPending = false;
+const mockLogin: any = jest.fn();
+const mockGoogle: any = jest.fn();
 const mockRouter = { replace: jest.fn() };
 
 jest.mock('expo-router', () => ({ useRouter: () => mockRouter, usePathname: () => mockPathname }));
 jest.mock('../../services/auth', () => ({
   TERMS_VERSION: 'v1',
   acceptTerms: () => mockAcceptTerms(),
-  isPasswordRecoveryPending: () => false,
+  isPasswordRecoveryPending: () => mockRecoveryPending,
+  loginWithEmail: () => mockLogin(),
+  signInWithGoogleNative: () => mockGoogle(),
   subscribeToAuthChanges: (cb: any) => {
     mockEmit = cb;
     return () => {};
@@ -37,6 +42,9 @@ const emit = () => act(async () => { await mockEmit({ id: 'u1' }); });
 
 beforeEach(() => {
   mockRouter.replace.mockReset();
+  mockRecoveryPending = false;
+  mockLogin.mockReset().mockResolvedValue({ id: 'u1' });
+  mockGoogle.mockReset();
   mockGetProfile.mockReset().mockResolvedValue(profile);
 });
 
@@ -126,6 +134,34 @@ describe('useAuth: redirección al entrar', () => {
 
   it('abrir el chat no regresa al feed', async () => {
     mount('/extra/chat');
+    await emit();
+    expect(mockRouter.replace).not.toHaveBeenCalled();
+  });
+
+  it('un enlace de recuperación no saca de la pantalla de contraseña nueva', async () => {
+    mockRecoveryPending = true;
+    mount('/login');
+    await emit();
+    expect(mockRouter.replace).not.toHaveBeenCalled();
+  });
+
+  it('quien se sale de la recuperación y entra con su contraseña llega al feed', async () => {
+    mockRecoveryPending = true;
+    mount('/login');
+    await emit();
+    await act(async () => { await auth[1].login('a@b.mx', 'secreta'); });
+    await emit();
+    expect(mockRouter.replace).toHaveBeenCalledWith('/(drawer)/(tabs)/feed');
+  });
+
+  it('un intento fallido o cancelado no cuenta como entrada durante la recuperación', async () => {
+    mockRecoveryPending = true;
+    mount('/login');
+    mockLogin.mockRejectedValue(new Error('Correo o contraseña incorrectos.'));
+    await act(async () => { await auth[1].login('a@b.mx', 'mala'); });
+    await emit();
+    mockGoogle.mockResolvedValue(null);
+    await act(async () => { await auth[1].loginWithGoogleNative(); });
     await emit();
     expect(mockRouter.replace).not.toHaveBeenCalled();
   });
