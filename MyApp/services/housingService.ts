@@ -2,6 +2,7 @@ import { supabase } from './supabase/client';
 import { track } from './analyticsService';
 import { privatePhotos, wasRejected, type DraftPhoto } from './privatePhotoService';
 import { assertCleanContent, mapServerContentError } from '../utils/contentFilter';
+import { isAlreadySaved } from '../utils/dbError';
 import type {
   Habit,
   ListingKind,
@@ -233,14 +234,21 @@ const assertCleanListing = (input: ListingInput): void => {
   assertCleanContent(input.description);
 };
 
-export const createListing = async (userId: string, input: ListingInput): Promise<string> => {
+// Con `id` se puede reintentar sin duplicarlo: si se cortó la red, el anuncio pudo llegar aunque la respuesta no.
+export const createListing = async (userId: string, input: ListingInput, id?: string): Promise<string> => {
   assertCleanListing(input);
   const { paths, uploaded } = await photos.upload(userId, input.photos);
   const { data, error } = await supabase
     .from('housing_listings')
-    .insert(toRow(input, paths))
+    .insert({ ...(id ? { id } : {}), ...toRow(input, paths) })
     .select('id')
     .single();
+  if (id && isAlreadySaved(error)) {
+    // El anuncio se quedó con las fotos del intento que sí llegó; las de este sobran.
+    await photos.discard(uploaded);
+    void track('housing_listing_created');
+    return id;
+  }
   if (error) {
     if (wasRejected(error)) await photos.discard(uploaded);
     throw mapHousingError(error);
