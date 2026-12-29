@@ -3,7 +3,7 @@ import { removePostImages } from './postImageCleanup';
 import { uploadImageToSupabase } from './imageService';
 import { track } from './analyticsService';
 import { assertCleanContent, mapServerContentError } from '../utils/contentFilter';
-import { isRejectedByDatabase } from '../utils/dbError';
+import { isAlreadySaved, isRejectedByDatabase } from '../utils/dbError';
 
 import { logError } from './monitoring';
 // Interfaces
@@ -28,6 +28,8 @@ export interface PostInput {
   image: string;
   caption: string;
   userId: string;
+  /** Creado en el teléfono: repetir el mismo id al reintentar evita publicarla dos veces. */
+  id?: string;
 }
 
 const FEED_LIMIT = 100;
@@ -142,14 +144,20 @@ export const uploadPostImage = async (imageUri: string, userId: string): Promise
 export const createPostRecord = async (
   userId: string,
   caption: string,
-  imageUrl: string
+  imageUrl: string,
+  id?: string
 ): Promise<string> => {
   assertCleanContent(caption);
   const { data, error, status } = await supabase
     .from('posts')
-    .insert({ user_id: userId, caption, image_url: imageUrl })
+    .insert({ ...(id ? { id } : {}), user_id: userId, caption, image_url: imageUrl })
     .select('id')
     .single();
+  if (id && isAlreadySaved(error)) {
+    // La postal se quedó con la foto del intento que sí llegó; la de este sobra.
+    await removePostImages(userId, [imageUrl]);
+    return id;
+  }
   if (error) {
     logError('Error creating post', error);
     // El bucket es público: sin fila, la foto no debe quedarse.
@@ -163,7 +171,7 @@ export const createPostRecord = async (
 export const createPost = async (postData: PostInput, imageUri: string): Promise<string> => {
   assertCleanContent(postData.caption); // antes de subir la imagen
   const imageUrl = await uploadPostImage(imageUri, postData.userId);
-  const id = await createPostRecord(postData.userId, postData.caption, imageUrl);
+  const id = await createPostRecord(postData.userId, postData.caption, imageUrl, postData.id);
   void track('post_created');
   return id;
 };
