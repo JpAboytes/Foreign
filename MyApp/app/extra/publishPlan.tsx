@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import EmptyState from '../../components/common/EmptyState';
@@ -12,9 +12,11 @@ import { usePlanCampus } from '../../hooks/usePlanCampus';
 import { usePlanDetail } from '../../hooks/usePlanDetail';
 import { PLAN_TIPS } from '../../hooks/usePlanJoin';
 import { useRaiteSafety } from '../../hooks/useRaiteSafety';
-import { publishPlan, updatePlan, type PlanInput } from '../../services/planService';
+import { findPublishedPlan, publishPlan, updatePlan, type PlanInput } from '../../services/planService';
+import { PhotoUploadError } from '../../services/privatePhotoService';
 import { colors } from '../../theme';
 import { planState } from '../../utils/planDetails';
+import { isExpectedPlanError } from '../../utils/planMessages';
 
 /** Armar un plan o, con `planId`, editar uno propio que aún no empieza. */
 function PublishPlanScreen() {
@@ -23,6 +25,21 @@ function PublishPlanScreen() {
   const { user, userProfile, loading: loadingUser } = useUser();
   const { plan, loading, error, load, reload } = usePlanDetail(planId, user?.id);
   const { guard, sheet } = useRaiteSafety(user?.id, PLAN_TIPS);
+  // Lo que se mandó sin saber si llegó: antes de mandarlo igual otra vez se busca, para no publicar el plan dos veces.
+  const unconfirmed = useRef(new Set<string>());
+
+  const publish = async (input: PlanInput) => {
+    const userId = user?.id ?? '';
+    const sent = JSON.stringify(input);
+    const saved = unconfirmed.current.has(sent) ? await findPublishedPlan(userId, input) : null;
+    if (saved) return saved;
+    try {
+      return await publishPlan(userId, input);
+    } catch (e) {
+      if (!isExpectedPlanError(e) && !(e instanceof PhotoUploadError)) unconfirmed.current.add(sent);
+      throw e;
+    }
+  };
 
   useEffect(() => {
     void load();
@@ -49,7 +66,7 @@ function PublishPlanScreen() {
           hasCampus={hasCampus && campusReady}
           campus={campus}
           guard={guard}
-          onSave={(input) => publishPlan(user?.id ?? '', input)}
+          onSave={publish}
           onSaved={(id) =>
             router.replace({ pathname: '/extra/planDetail', params: { planId: id, published: '1' } })
           }

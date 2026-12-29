@@ -35,7 +35,7 @@ jest.mock('../supabase/client', () => ({
 }));
 
 import {
-  deletePlan, getPlan, joinPlan, listMyPlans, listUpcomingPlans, PlanError, publishPlan, updatePlan, type PlanInput,
+  deletePlan, findPublishedPlan, getPlan, joinPlan, listMyPlans, listUpcomingPlans, PlanError, publishPlan, updatePlan, type PlanInput,
 } from '../planService';
 import { ObjectionableContentError } from '../../utils/contentFilter';
 
@@ -123,6 +123,20 @@ describe('operaciones', () => {
     await expect(publishPlan('yo', input)).rejects.toMatchObject({ status: 'too_many_active' });
     mockRpc.mockResolvedValue({ data: { status: 'capacity_too_low' }, error: null });
     await expect(updatePlan('yo', { id: 'p1' }, input)).rejects.toBeInstanceOf(PlanError);
+  });
+
+  it('encuentra el plan que sí llegó aunque la base haya juntado los espacios', async () => {
+    mockResult.data = [{ id: 'otro', title: 'Tacos', place: 'Norte' }, { id: 'p1', title: 'Tacos al pastor', place: 'Centro' }];
+    await expect(findPublishedPlan('yo', { ...input, title: 'Tacos  al pastor' })).resolves.toBe('p1');
+    await expect(findPublishedPlan('yo', { ...input, title: 'Sushi' })).resolves.toBeNull();
+    expect(mockCalls[0].args).toEqual(expect.arrayContaining([
+      ['eq', 'organizer_id', 'yo'], ['eq', 'status', 'active'], ['eq', 'starts_at', '2027-01-11T04:00:00.000Z'],
+    ]));
+  });
+
+  it('si no pudo buscar el plan lo dice, para no publicarlo a ciegas', async () => {
+    mockResult = { data: null, error: { message: 'sin red' } };
+    await expect(findPublishedPlan('yo', input)).rejects.toEqual({ message: 'sin red' });
   });
 
   it('traduce el filtro de contenido de la base', async () => {
