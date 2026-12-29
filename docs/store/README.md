@@ -50,6 +50,6 @@ Viven en la carpeta del proyecto, `tiendas/`, no en git.
 | Capturas de iPhone 6.9" | 1320x2868, hasta 10 | 6 listas |
 | Capturas de iPad 13" | 2064x2752, obligatorias mientras `ios.supportsTablet` sea `true` | 6 listas |
 | Capturas de Android | 1080x1920, de 2 a 8 | 6 listas |
-| Capturas de Planes y Raites | Las mismas medidas | Listas, para usarlas solo si se encienden |
+| Capturas de Planes y Raites | Las mismas medidas | Listas; la de Planes ya se puede agregar, la de Raites solo si se enciende |
 
 Las capturas salen de las pantallas reales de la app abiertas en navegador con datos ficticios, no de un teléfono. Antes de enviar, compararlas con el build final. Falta el mapa, que solo funciona en el teléfono. Medidas según [Apple](https://developer.apple.com/help/app-store-connect/reference/screenshot-specifications) y [Google](https://support.google.com/googleplay/android-developer/answer/9866151).

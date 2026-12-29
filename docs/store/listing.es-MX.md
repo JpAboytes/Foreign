@@ -1,6 +1,6 @@
 # Ficha de tienda: es-MX
 
-Estado: lista para revisión del dueño (2026-12-26). No se ha enviado nada a las consolas. Describe la app con **Raites de la uni y Planes apagados**, que es como está hoy; los bloques para agregarlos están al final.
+Estado: lista para revisión del dueño (2026-12-26). No se ha enviado nada a las consolas. Describe la app con **Planes encendido y Raites de la uni apagado** (decisión del dueño, 2026-12-29); el bloque para agregar Raites está al final.
 
 | Campo | Límite | Caracteres |
 |---|---|---|
@@ -9,7 +9,7 @@ Estado: lista para revisión del dueño (2026-12-26). No se ha enviado nada a la
 | Descripción corta (Google) | 80 | 73 |
 | Texto promocional (Apple) | 170 | 136 |
 | Palabras clave (Apple) | 100 | 94 |
-| Descripción completa | 4000 | 2086 |
+| Descripción completa | 4000 | 2387 |
 
 ## Nombre
 ```
@@ -56,6 +56,9 @@ Busca cuarto, publica el tuyo o encuentra con quién compartir. Filtra por campu
 
 Mapa de recomendaciones
 Descubre lo que la comunidad recomienda cerca de tu campus. Agrega tus lugares con fotos y calificación, y elige si los ve toda la comunidad o solo tus amigos. El mapa usa tu ubicación solo mientras usas la app, y puedes negarle el permiso.
+
+Planes
+Arma algo para hoy o para los próximos 14 días: unos tacos, una cascarita, una sesión de estudio. Pon lugar, hora y cupo, y elige si lo ve tu campus o solo tus amigos. Quien se anima toca «Yo jalo» y entra al chat del plan. Es para mayores de 18 años y pedimos que queden en lugares públicos.
 
 Pedir raite a tus amistades
 Elige tu destino en el mapa y a qué amistades avisar. Cuando alguien acepta, ves su ruta.
@@ -107,11 +110,4 @@ Cambiar el bloque «Pedir raite a tus amistades» por:
 ```
 Raites
 En universidades participantes, verifica tu correo escolar y encuentra quién va a tu tierra: pide lugar o publica tu viaje con ciudad, día, hora y lugares. Solo lo ve gente con correo verificado de tu uni. ¿Lo necesitas ahorita? Pide raite a tus amistades desde el mapa. La app no maneja pagos y está prohibido cobrar para ganar dinero con un raite.
-```
-
-## Si se enciende Planes (`EXPO_PUBLIC_PLANES_ENABLED`)
-Agregar después de «Mapa de recomendaciones»:
-```
-Planes
-Arma algo para hoy o para los próximos 14 días: unos tacos, una cascarita, una sesión de estudio. Pon lugar, hora y cupo, y elige si lo ve tu campus o solo tus amigos. Quien se anima toca «Yo jalo» y entra al chat del plan. Es para mayores de 18 años y pedimos que queden en lugares públicos.
 ```

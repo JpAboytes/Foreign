@@ -1,6 +1,6 @@
 # Store listing: en-US
 
-Status: ready for owner review (2026-12-26). Nothing has been sent to the consoles. It describes the app with **university Rides and Plans turned off**, as it is today; the blocks to add them are at the end. The app is only in Spanish, so launching with es-MX alone is fine and this listing is optional.
+Status: ready for owner review (2026-12-26). Nothing has been sent to the consoles. It describes the app with **Plans turned on and university Rides turned off** (owner decision, 2026-12-29); the block to add Rides is at the end. The app is only in Spanish, so launching with es-MX alone is fine and this listing is optional.
 
 | Field | Limit | Characters |
 |---|---|---|
@@ -9,7 +9,7 @@ Status: ready for owner review (2026-12-26). Nothing has been sent to the consol
 | Short description (Google) | 80 | 78 |
 | Promotional text (Apple) | 170 | 128 |
 | Keywords (Apple) | 100 | 99 |
-| Full description | 4000 | 2067 |
+| Full description | 4000 | 2394 |
 
 ## Name
 ```
@@ -56,6 +56,9 @@ Look for a room, post yours or find someone to share with. Filter by campus, pri
 
 Recommendations map
 Discover what the community recommends near your campus. Add your own places with photos and a rating, and choose whether everyone or only your friends can see them. The map uses your location only while you use the app, and you can deny the permission.
+
+Plans
+Set something up for today or the next 14 days: tacos, a pickup game, a study session. Add a place, a time and a number of spots, and choose whether your campus or only your friends can see it. Whoever is in taps "Yo jalo" and joins the plan's group chat. For ages 18 and over; we ask everyone to meet in public places.
 
 Ask your friends for a ride
 Pick your destination on the map and which friends to notify. When someone accepts, you see their route.
@@ -107,11 +110,4 @@ Replace "Ask your friends for a ride" with:
 ```
 Rides
 At participating universities, verify your school email and find who is driving to your hometown: ask for a seat or post your trip with city, day, time and seats. Only people with a verified email from your school can see it. Need one right now? Ask your friends from the map. The app does not handle payments, and charging for profit is not allowed.
-```
-
-## If Plans is turned on (`EXPO_PUBLIC_PLANES_ENABLED`)
-Add after "Recommendations map":
-```
-Plans
-Set something up for today or the next 14 days: tacos, a pickup game, a study session. Add a place, a time and a number of spots, and choose whether your campus or only your friends can see it. Whoever is in taps "Yo jalo" and joins the plan's group chat. For ages 18 and over; we ask everyone to meet in public places.
 ```

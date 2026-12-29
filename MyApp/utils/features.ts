@@ -4,5 +4,5 @@
  */
 export const raitesEnabled = (): boolean => process.env.EXPO_PUBLIC_RAITES_ENABLED === 'true';
 
-/** Eventos y planes. Se enciende tras la revisión legal de los textos y la prueba en Android y iPhone. */
+/** Eventos y planes. Encendido para las tiendas por decisión del dueño (2026-12-29). */
 export const plansEnabled = (): boolean => process.env.EXPO_PUBLIC_PLANES_ENABLED === 'true';
