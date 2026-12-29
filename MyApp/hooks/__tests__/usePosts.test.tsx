@@ -81,4 +81,33 @@ describe('usePosts: loading, error y reintento', () => {
     expect(mockByFriends).toHaveBeenLastCalledWith(['b', 'u1']);
     expect(ref.current!.posts.map((p) => p.id)).toEqual(['p4', 'p3']);
   });
+
+  it('una carga vieja que llega tarde no regresa a quien se acaba de bloquear', async () => {
+    let answerOld: (posts: unknown) => void = () => {};
+    mockByUni.mockReturnValueOnce(new Promise((resolve) => { answerOld = resolve; }));
+    const ref = mount();
+    let old: Promise<void> = Promise.resolve();
+    act(() => { old = ref.current!.fetchPosts(); });
+
+    mockBlocked.mockResolvedValue(['a']);
+    mockByUni.mockResolvedValue([{ id: 'p1', userId: 'a' }, { id: 'p2', userId: 'b' }]);
+    await act(async () => { await ref.current!.fetchPosts(); });
+    await act(async () => {
+      answerOld([{ id: 'p1', userId: 'a' }, { id: 'p2', userId: 'b' }]);
+      await old;
+    });
+    expect(ref.current!.posts.map((p) => p.id)).toEqual(['p2']);
+  });
+
+  it('el error de una carga vieja no tapa las postales que ya llegaron', async () => {
+    let failOld: (error: Error) => void = () => {};
+    mockByUni.mockReturnValueOnce(new Promise((_, reject) => { failOld = reject; }));
+    const ref = mount();
+    let old: Promise<void> = Promise.resolve();
+    act(() => { old = ref.current!.fetchPosts(); });
+    mockByUni.mockResolvedValue([{ id: 'p1', userId: 'a' }]);
+    await act(async () => { await ref.current!.fetchPosts(); });
+    await act(async () => { failOld(new Error('sin red')); await old; });
+    expect(ref.current).toMatchObject({ error: null, loading: false, posts: [{ id: 'p1' }] });
+  });
 });
