@@ -47,13 +47,12 @@ export default function NotificationsScreen() {
     setRefreshing(false);
   };
 
-  const handleNotificationPress = async (item: any) => {
+  const handleNotificationPress = (item: any) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     
-    // Marcar como leída si es una notificación de Firestore
-    if (item.type !== 'message' && item.id) {
-      await markAsRead(item.id);
-    }
+    // Sin esperar: con mala señal, el toque no abría nada hasta que contestaba el servidor.
+    // Los mensajes se marcan al abrir el chat.
+    if (item.type !== 'message' && item.id) void markAsRead(item.id);
     
     const personRoute = personNotificationRoute(item.type, item.fromUserId);
     if (personRoute) {
