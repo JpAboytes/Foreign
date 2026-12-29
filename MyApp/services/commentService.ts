@@ -3,6 +3,7 @@ import { excludeBlocked } from './moderationService';
 import { assertCleanContent, mapServerContentError } from '../utils/contentFilter';
 
 import { logError } from './monitoring';
+import { isAlreadySaved } from '../utils/dbError';
 // Interfaces
 export interface Comment {
   id?: string;
@@ -51,16 +52,20 @@ export const getPostComments = async (postId: string, blockedIds: string[] = [])
 };
 
 // Añadir un comentario. La notificación al autor del post la crea un trigger.
+// Con `id` se puede reintentar sin duplicarlo.
 export const addComment = async (
   postId: string,
-  comment: Omit<Comment, 'id' | 'created_at'>
+  comment: Omit<Comment, 'id' | 'created_at'>,
+  id?: string
 ): Promise<string> => {
   assertCleanContent(comment.text);
   const { data, error } = await supabase
     .from('comments')
-    .insert({ post_id: postId, user_id: comment.user.id, text: comment.text })
+    .insert({ ...(id ? { id } : {}), post_id: postId, user_id: comment.user.id, text: comment.text })
     .select('id')
     .single();
+  // Ese mismo comentario ya había llegado en un intento anterior.
+  if (id && isAlreadySaved(error)) return id;
   if (error) {
     logError("Error adding comment to post", error);
     throw mapServerContentError(error);

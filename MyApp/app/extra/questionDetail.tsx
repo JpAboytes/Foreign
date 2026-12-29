@@ -49,10 +49,10 @@ export default function QuestionDetailScreen() {
   );
 
   // La notificación al autor de la pregunta la crea un trigger en la base de datos.
-  const reply = useForumReply(async (text) => {
+  const reply = useForumReply([String(user?.id), String(questionId)], async (text, id) => {
     // Sin sesión también se avisa y se conserva el texto.
     if (!user || !questionId) throw new Error('Falta la sesión para contestar');
-    await createAnswer(questionId as string, text, user.id);
+    await createAnswer(questionId as string, text, user.id, id);
   }, loadAnswers);
 
   const goToAnswerDetail = (answer: ForumAnswer) => {

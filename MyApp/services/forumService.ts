@@ -2,6 +2,7 @@ import { supabase } from './supabase/client';
 import { excludeBlocked } from './moderationService';
 import { track } from './analyticsService';
 import { assertCleanContent, mapServerContentError } from '../utils/contentFilter';
+import { isAlreadySaved } from '../utils/dbError';
 
 export interface ForumUser {
   id: string;
@@ -175,14 +176,25 @@ export const searchQuestions = async ({
   };
 };
 
+// Con `id`, las tres funciones de crear se pueden reintentar sin duplicar: un 23505 es que ya había llegado.
 // Crear una nueva pregunta
-export const createQuestion = async (questionText: string, category: string, userId: string): Promise<string> => {
+export const createQuestion = async (
+  questionText: string,
+  category: string,
+  userId: string,
+  id?: string
+): Promise<string> => {
   assertCleanContent(questionText);
   const { data, error } = await supabase
     .from('forum_questions')
-    .insert({ title: questionText.trim(), category, user_id: userId })
+    .insert({ ...(id ? { id } : {}), title: questionText.trim(), category, user_id: userId })
     .select('id')
     .single();
+  // El intento anterior no se confirmó, así que el evento se registra ahora.
+  if (id && isAlreadySaved(error)) {
+    void track('forum_question_created');
+    return id;
+  }
   if (error) throw mapServerContentError(error);
   void track('forum_question_created');
   return data.id;
@@ -230,13 +242,19 @@ export const getAnswer = async (answerId: string, currentUserId?: string): Promi
 };
 
 // Crear una respuesta. La notificación al autor de la pregunta la crea un trigger.
-export const createAnswer = async (questionId: string, answerText: string, userId: string): Promise<string> => {
+export const createAnswer = async (
+  questionId: string,
+  answerText: string,
+  userId: string,
+  id?: string
+): Promise<string> => {
   assertCleanContent(answerText);
   const { data, error } = await supabase
     .from('forum_answers')
-    .insert({ question_id: questionId, content: answerText.trim(), user_id: userId })
+    .insert({ ...(id ? { id } : {}), question_id: questionId, content: answerText.trim(), user_id: userId })
     .select('id')
     .single();
+  if (id && isAlreadySaved(error)) return id;
   if (error) throw mapServerContentError(error);
   return data.id;
 };
@@ -269,13 +287,19 @@ export const getAnswerComments = async (answerId: string, blockedIds: string[] =
 };
 
 // Comentar una respuesta. La notificación al autor de la respuesta la crea un trigger.
-export const addAnswerComment = async (answerId: string, content: string, userId: string): Promise<string> => {
+export const addAnswerComment = async (
+  answerId: string,
+  content: string,
+  userId: string,
+  id?: string
+): Promise<string> => {
   assertCleanContent(content);
   const { data, error } = await supabase
     .from('forum_answer_comments')
-    .insert({ answer_id: answerId, content: content.trim(), user_id: userId })
+    .insert({ ...(id ? { id } : {}), answer_id: answerId, content: content.trim(), user_id: userId })
     .select('id')
     .single();
+  if (id && isAlreadySaved(error)) return id;
   if (error) throw mapServerContentError(error);
   return data.id;
 };

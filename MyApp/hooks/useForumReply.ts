@@ -2,14 +2,21 @@ import { useRef, useState } from 'react';
 import { logError } from '../services/monitoring';
 import { Alert } from '../utils/alerts';
 import { ObjectionableContentError } from '../utils/contentFilter';
+import { useRetryId } from './useRetryId';
 
 /**
  * Campo para contestar en el foro: respuestas y comentarios.
  * Envía una sola vez aunque se toque dos veces; si falla, avisa y regresa el texto al campo.
+ * `target` dice quién contesta y a qué: reintentar ahí lo mismo le pasa a `send` el mismo id.
  */
-export function useForumReply(send: (text: string) => Promise<unknown>, onSent: () => unknown) {
+export function useForumReply(
+  target: string[],
+  send: (text: string, id: string) => Promise<unknown>,
+  onSent: () => unknown
+) {
   const [text, setText] = useState('');
   const sending = useRef(false);
+  const retry = useRetryId();
 
   const submit = async () => {
     const reply = text.trim();
@@ -17,7 +24,8 @@ export function useForumReply(send: (text: string) => Promise<unknown>, onSent: 
     sending.current = true;
     setText('');
     try {
-      await send(reply);
+      await send(reply, retry.idFor(...target, reply));
+      retry.clear();
     } catch (e) {
       // Si mientras tanto empezó a escribir otra cosa, se queda junto a lo que no salió.
       setText((current) => (current ? `${reply}\n${current}` : reply));
