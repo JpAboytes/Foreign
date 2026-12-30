@@ -197,7 +197,8 @@ const main = async () => {
       await ana.text(/Beto/).waitFor();
       await ana.goto(`${base}/extra/friendRequest`);
       await ana.button(/^Aceptar/).click();
-      await ana.text('Solicitud aceptada').or(ana.text('Amigos')).first().waitFor();
+      // Exacto: 'Amigos' a secas también encuentra el título «Buscar amigos» y no esperaría a que se guarde.
+      await ana.text(/^(Solicitud aceptada|Amigos)$/).waitFor();
       if (sql(`select status from public.friendships where requester_id = '${betoId}'`) !== 'accepted') throw new Error('la amistad no quedó aceptada');
     });
     await step(beto, 'mandar mensaje', async () => {
