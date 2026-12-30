@@ -214,6 +214,30 @@ export const publishRaite = async (raite: NewRaite): Promise<string> => {
   return result.id as string;
 };
 
+// La base guarda origen y destino con los espacios juntos; btrim solo quita espacios, también en las notas.
+const trimSpaces = (text: string): string => text.replace(/^ +| +$/g, '');
+const asSaved = (place: string): string => trimSpaces(place.replace(/[\s\u115F\u1160\u3164\uFFA0]+/g, ' '));
+
+// Id del raite que ya se guardó con esos mismos datos, o null. Para reintentar cuando no se supo si llegó.
+export const findPublishedRaite = async (userId: string, raite: NewRaite): Promise<string | null> => {
+  const { data, error } = await supabase
+    .from('raites')
+    .select('id, origin, destination, notes')
+    .eq('driver_id', userId)
+    .eq('status', 'active')
+    .eq('departs_at', raite.departsAt.toISOString())
+    .eq('departure_tz', raite.departureTz)
+    .eq('seats', raite.seats);
+  if (error) throw error;
+  const same = data.find(
+    (row) =>
+      row.origin === asSaved(raite.origin) &&
+      row.destination === asSaved(raite.destination) &&
+      row.notes === trimSpaces(raite.notes),
+  );
+  return same?.id ?? null;
+};
+
 export const requestSeat = async (raiteId: string): Promise<void> => {
   unwrap(await supabase.rpc('request_raite_seat', { p_raite_id: raiteId }));
 };

@@ -16,7 +16,7 @@ import { useUser } from '../../context/UserContext';
 import { useAnnouncement } from '../../hooks/useAnnouncement';
 import { useRaiteSafety } from '../../hooks/useRaiteSafety';
 import { logError } from '../../services/monitoring';
-import { publishRaite, RaiteError } from '../../services/raiteTripService';
+import { findPublishedRaite, publishRaite, RaiteError, type NewRaite } from '../../services/raiteTripService';
 import { colors, spacing } from '../../theme';
 import { ObjectionableContentError } from '../../utils/contentFilter';
 import {
@@ -52,6 +52,8 @@ function PublishRaiteScreen() {
   const [saving, setSaving] = useState(false);
   const submitting = useRef(false);
   const published = useRef(false);
+  // Lo que se mandó sin saber si llegó: antes de mandarlo igual otra vez se busca, para no publicar el raite dos veces.
+  const unconfirmed = useRef(new Set<string>());
   const [publishedId, setPublishedId] = useState<string | null>(null);
 
   const seatsText = seats === 1 ? '1 lugar' : `${seats} lugares`;
@@ -103,11 +105,23 @@ function PublishRaiteScreen() {
 
   const clearDeparture = () => setErrors((current) => ({ ...current, departure: undefined }));
 
+  const publish = async (raite: NewRaite) => {
+    const sent = JSON.stringify(raite);
+    const saved = unconfirmed.current.has(sent) ? await findPublishedRaite(user?.id ?? '', raite) : null;
+    if (saved) return saved;
+    try {
+      return await publishRaite(raite);
+    } catch (error) {
+      if (!(error instanceof RaiteError) && !(error instanceof ObjectionableContentError)) unconfirmed.current.add(sent);
+      throw error;
+    }
+  };
+
   const send = async () => {
     submitting.current = true;
     setSaving(true);
     try {
-      const id = await publishRaite({
+      const id = await publish({
         origin: origin.trim(),
         destination: destination.trim(),
         departsAt: fromZoned(day, time, timeZone),
