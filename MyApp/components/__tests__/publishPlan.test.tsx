@@ -1,5 +1,5 @@
 import React from 'react';
-import { afterEach, expect, it, jest } from '@jest/globals';
+import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import TestRenderer, { act } from 'react-test-renderer';
 
 let mockSession: { user: { id: string }; userProfile: { campusId: string } | null; loading: boolean } = {
@@ -20,6 +20,13 @@ jest.mock('../ui/CardListSkeleton', () => ({ __esModule: true, default: () => nu
 jest.mock('../../services/supabase/client', () => ({ supabase: {} }));
 const mockGetCampus = jest.fn<() => Promise<unknown>>();
 jest.mock('../../services/campusService', () => ({ getCampus: () => mockGetCampus() }));
+const mockPublish = jest.fn<(...a: unknown[]) => Promise<string>>();
+const mockFind = jest.fn<(...a: unknown[]) => Promise<string | null>>();
+jest.mock('../../services/planService', () => ({
+  ...jest.requireActual<object>('../../services/planService'),
+  publishPlan: (...a: unknown[]) => mockPublish(...a),
+  findPublishedPlan: (...a: unknown[]) => mockFind(...a),
+}));
 jest.mock('../../services/monitoring', () => ({ logError: jest.fn() }));
 jest.mock('../../services/profileService', () => ({ getFriendIds: jest.fn() }));
 jest.mock('../../services/planTipsService', () => ({ hasSeenPlanTips: jest.fn(), markPlanTipsSeen: jest.fn() }));
@@ -28,11 +35,14 @@ jest.mock('../../context/UserContext', () => ({ useUser: () => mockSession }));
 
 import ErrorState from '../common/ErrorState';
 import PlanForm from '../plans/PlanForm';
+import { PlanError } from '../../services/planService';
 import PublishPlan from '../../app/extra/publishPlan';
 
 let tree: TestRenderer.ReactTestRenderer;
 afterEach(() => {
   act(() => tree.unmount());
+  mockPublish.mockReset();
+  mockFind.mockReset();
 });
 
 const mexicali = { city: 'Mexicali', state: 'Baja California' };
@@ -67,4 +77,46 @@ it('conserva lo escrito cuando la sesión se renueva', async () => {
   mockSession = { ...mockSession, user: { id: 'yo' }, loading: true };
   await act(async () => tree.update(<PublishPlan />));
   expect(title().props.value).toBe('Tacos');
+});
+
+describe('reintentar', () => {
+  const input = {
+    title: 'Tacos', category: 'food', place: 'Centro', startsAt: new Date('2027-01-11T04:00:00Z'),
+    startsTz: 'America/Tijuana', capacity: 8, visibility: 'campus', details: '', photo: null,
+  } as const;
+  const save = (changes = {}) => tree.root.findByType(PlanForm).props.onSave({ ...input, ...changes });
+
+  beforeEach(async () => {
+    mockSession = { ...mockSession, loading: false };
+    mockGetCampus.mockResolvedValueOnce(mexicali);
+    await act(async () => { tree = TestRenderer.create(<PublishPlan />); });
+  });
+
+  it('si el plan sí había llegado no lo publica otra vez', async () => {
+    mockPublish.mockRejectedValueOnce(new Error('sin red'));
+    await expect(save()).rejects.toThrow('sin red');
+    mockFind.mockResolvedValueOnce('p1');
+    await expect(save()).resolves.toBe('p1');
+    expect(mockPublish).toHaveBeenCalledTimes(1);
+  });
+
+  it('si no había llegado lo publica, y mientras no pueda comprobarlo no manda nada', async () => {
+    mockPublish.mockRejectedValueOnce(new Error('sin red')).mockResolvedValueOnce('p2');
+    await expect(save()).rejects.toThrow();
+    mockFind.mockRejectedValueOnce(new Error('sigue sin red')).mockResolvedValueOnce(null);
+    await expect(save()).rejects.toThrow('sigue sin red');
+    expect(mockPublish).toHaveBeenCalledTimes(1);
+    await expect(save()).resolves.toBe('p2');
+  });
+
+  it('no busca si la base lo rechazó o si cambió el plan', async () => {
+    mockPublish
+      .mockRejectedValueOnce(new PlanError('too_many_active'))
+      .mockRejectedValueOnce(new Error('sin red'))
+      .mockResolvedValueOnce('p3');
+    await expect(save()).rejects.toThrow();
+    await expect(save()).rejects.toThrow('sin red');
+    await expect(save({ title: 'Sushi' })).resolves.toBe('p3');
+    expect(mockFind).not.toHaveBeenCalled();
+  });
 });

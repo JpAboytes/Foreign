@@ -223,6 +223,25 @@ export const publishPlan = async (userId: string, plan: PlanInput): Promise<stri
   return result.id as string;
 };
 
+// La base guarda título y lugar con los espacios juntos.
+const asSaved = (text: string): string => text.replace(/\s+/g, ' ').trim();
+
+// Id del plan que ya se guardó con esos mismos datos, o null. Para reintentar cuando no se supo si llegó.
+export const findPublishedPlan = async (userId: string, plan: PlanInput): Promise<string | null> => {
+  const { data, error } = await supabase
+    .from('plans')
+    .select('id, title, place')
+    .eq('organizer_id', userId)
+    .eq('status', 'active')
+    .eq('starts_at', plan.startsAt.toISOString())
+    .eq('category', plan.category)
+    .eq('capacity', plan.capacity)
+    .eq('visibility', plan.visibility);
+  if (error) throw error;
+  const same = data.find((row) => row.title === asSaved(plan.title) && row.place === asSaved(plan.place));
+  return same?.id ?? null;
+};
+
 export const updatePlan = async (userId: string, current: Pick<Plan, 'id' | 'photo'>, plan: PlanInput): Promise<void> => {
   assertCleanPlan(plan);
   const { path } = await saveWithPhoto(userId, plan.photo, (next) =>
