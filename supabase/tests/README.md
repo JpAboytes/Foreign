@@ -77,6 +77,9 @@ y editar, quién ve cada plan, su lista y su chat, cupo, expulsión, bloqueos en
 recordatorio, cierre del chat a las 24 horas, reportes y borrado de cuenta. pgTAP corre en una sola sesión, así que no cubre
 dos confirmaciones al mismo tiempo.
 
+`supabase/tests/database/push_solo_produccion.test.sql` prueba que una base local o de CI (con `supabase/seed.sql`) no llame a la
+función `send-push` de producción. Es solo para local: contra el proyecto remoto falla, porque ahí la URL sí es la de producción.
+
 `supabase/tests/database/purga_avisos.test.sql` prueba `20261226000045_purga_avisos_enviados.sql`: que se borren los push y el
 historial de pg_cron de más de 7 días, que lo reciente y el aviso dentro de la app se queden, y que ningún cliente pueda correrla.
 

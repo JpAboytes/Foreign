@@ -44,3 +44,8 @@ on conflict do nothing;
 insert into public.friendships (id, requester_id, addressee_id, status)
 values ('00000000-0000-4000-8000-0000000e2f01', '00000000-0000-4000-8000-0000000e2e01', '00000000-0000-4000-8000-0000000e2e02', 'accepted')
 on conflict do nothing;
+
+-- La migración 20261110000016 guarda en Vault la URL de send-push de PRODUCCIÓN y pg_cron también corre en local: sin
+-- esto, cada push encolado aquí o en la CI llamaba a la función real (que respondía 401). Es un puerto cerrado a propósito.
+select vault.update_secret(id, 'http://127.0.0.1:9/send-push')
+from vault.secrets where name = 'send_push_url';
