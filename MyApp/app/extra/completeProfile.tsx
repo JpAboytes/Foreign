@@ -30,8 +30,11 @@ export default function CompleteProfileScreen() {
     campusId: userProfile?.campusId ?? null,
     university: userProfile?.university ?? '',
   });
-  const [originState, setOriginState] = useState(userProfile?.originState ?? '');
-  const [interests, setInterests] = useState<string[]>(userProfile?.interests ?? []);
+  // Sin tocarlos se muestra lo guardado: el perfil se vuelve a leer al abrir y guardar no debe regresarlos a lo de antes.
+  const [pickedState, setOriginState] = useState<string>();
+  const [pickedInterests, setInterests] = useState<string[]>();
+  const originState = pickedState ?? userProfile?.originState ?? '';
+  const interests = pickedInterests ?? userProfile?.interests ?? [];
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
