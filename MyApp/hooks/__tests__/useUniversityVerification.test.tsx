@@ -49,7 +49,9 @@ beforeEach(() => {
   mockSend.mockReset().mockResolvedValue('ok');
   mockConfirm.mockReset().mockResolvedValue({ status: 'expired' });
 });
-afterEach(() => act(() => tree.unmount()));
+afterEach(() => {
+  act(() => tree.unmount());
+});
 
 describe('useUniversityVerification: el código contó pero se perdió la respuesta', () => {
   it('al reintentar avisa que el correo quedó verificado', async () => {
