@@ -261,6 +261,23 @@ describe('Mensajes', () => {
     expect(byId('messages-item-diego')).toBeUndefined();
   });
 
+  it('buscar en los planes no distingue acentos, espacios al final ni el orden de las palabras', async () => {
+    mockChats = [{ ...chats[0], title: 'Café en la Revolución' }, chats[1]];
+    mockConversations = [];
+    await render(<Messages />);
+    const search = (text: string) =>
+      act(() => tree.root.findAll((node) => node.props.placeholder === 'Buscar conversaciones')[0].props.onChangeText(text));
+    for (const text of ['cafe', 'Café ', 'revolucion cafe', 'sofia mesa']) {
+      search(text);
+      expect(byId('messages-plan-p1')).toBeDefined();
+      expect(byId('messages-plan-p2')).toBeUndefined();
+    }
+    search('   ');
+    expect(byId('messages-plan-p2')).toBeDefined();
+    search('pedro');
+    expect(byId('messages-plan-p1')).toBeUndefined();
+  });
+
   it('si solo fallan las personas, lo dice arriba de los planes', async () => {
     mockChats = chats;
     mockConversations = [];
