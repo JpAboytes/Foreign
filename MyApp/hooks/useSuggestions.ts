@@ -19,6 +19,8 @@ export function useSuggestions(limit?: number) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const lastRequest = useRef(0);
+  // Última lista pedida al enviarse cada solicitud: esa y las anteriores todavía pueden traer a la persona.
+  const sentAt = useRef(new Map<string, number>());
 
   const refresh = useCallback(async () => {
     if (!userId) return;
@@ -31,7 +33,9 @@ export function useSuggestions(limit?: number) {
       setRequests((prev) => {
         const listed = new Set(result.map((person) => person.id));
         return Object.fromEntries(
-          Object.entries(prev).filter(([id, status]) => status === 'sending' || !listed.has(id))
+          Object.entries(prev).filter(
+            ([id, status]) => status === 'sending' || !listed.has(id) || request <= (sentAt.current.get(id) ?? 0)
+          )
         );
       });
       setError(null);
@@ -71,6 +75,7 @@ export function useSuggestions(limit?: number) {
         }
         return;
       }
+      sentAt.current.set(personId, lastRequest.current);
       setRequests((prev) => ({ ...prev, [personId]: 'sent' }));
     },
     [userId, refresh]
