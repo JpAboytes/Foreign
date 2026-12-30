@@ -31,7 +31,9 @@ beforeEach(async () => {
     );
   });
 });
-afterEach(() => act(() => tree.unmount()));
+afterEach(() => {
+  act(() => tree.unmount());
+});
 
 describe('Editar perfil', () => {
   it('solo manda lo que se cambió, para no regresar lo guardado en otra pantalla', async () => {
