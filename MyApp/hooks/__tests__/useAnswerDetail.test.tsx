@@ -15,6 +15,16 @@ jest.mock('../../services/monitoring', () => ({ logError: jest.fn() }));
 
 import { useAnswerDetail } from '../useAnswerDetail';
 
+function deferred() {
+  let resolve!: (value: unknown) => void;
+  let reject!: (error: Error) => void;
+  const promise = new Promise((yes, no) => {
+    resolve = yes;
+    reject = no;
+  });
+  return { promise, resolve, reject };
+}
+
 function mount() {
   const ref: { current: ReturnType<typeof useAnswerDetail> | null } = { current: null };
   function Harness() {
@@ -79,5 +89,34 @@ describe('useAnswerDetail', () => {
     });
     expect(ref.current!.commentsError).toBeNull();
     expect(ref.current!.comments).toHaveLength(1);
+  });
+
+  it('una lectura vieja no quita lo recién enviado ni cambia la lista por un error', async () => {
+    mockAnswer.mockResolvedValue({ id: 'x' });
+    mockComments.mockResolvedValue([]);
+    const { ref, done } = mount();
+    await done;
+
+    const slow = [deferred(), deferred()];
+    mockComments
+      .mockReturnValueOnce(slow[0].promise)
+      .mockReturnValueOnce(slow[1].promise)
+      .mockResolvedValueOnce([{ id: 'nuevo' }]);
+    await act(async () => {
+      void ref.current!.loadComments();
+      ref.current!.refresh();
+    });
+    await act(async () => {
+      await ref.current!.loadComments();
+    });
+    expect(ref.current!.comments).toEqual([{ id: 'nuevo' }]);
+    expect(ref.current!.refreshing).toBe(false);
+
+    await act(async () => {
+      slow[0].resolve([]);
+      slow[1].reject(new Error('sin red'));
+    });
+    expect(ref.current!.comments).toEqual([{ id: 'nuevo' }]);
+    expect(ref.current!.commentsError).toBeNull();
   });
 });

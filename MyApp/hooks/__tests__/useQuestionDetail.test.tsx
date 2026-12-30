@@ -15,6 +15,16 @@ jest.mock('../../services/monitoring', () => ({ logError: jest.fn() }));
 
 import { useQuestionDetail } from '../useQuestionDetail';
 
+function deferred() {
+  let resolve!: (value: unknown) => void;
+  let reject!: (error: Error) => void;
+  const promise = new Promise((yes, no) => {
+    resolve = yes;
+    reject = no;
+  });
+  return { promise, resolve, reject };
+}
+
 function mount() {
   const ref: { current: ReturnType<typeof useQuestionDetail> | null } = { current: null };
   function Harness() {
@@ -97,5 +107,34 @@ describe('useQuestionDetail', () => {
     });
     expect(ref.current!.answersError).toBeNull();
     expect(ref.current!.answers).toHaveLength(1);
+  });
+
+  it('una lectura vieja no quita lo recién enviado ni cambia la lista por un error', async () => {
+    mockQuestion.mockResolvedValue({ id: 'x' });
+    mockAnswers.mockResolvedValue([]);
+    const { ref, done } = mount();
+    await done;
+
+    const slow = [deferred(), deferred()];
+    mockAnswers
+      .mockReturnValueOnce(slow[0].promise)
+      .mockReturnValueOnce(slow[1].promise)
+      .mockResolvedValueOnce([{ id: 'nuevo' }]);
+    await act(async () => {
+      void ref.current!.loadAnswers();
+      ref.current!.refresh();
+    });
+    await act(async () => {
+      await ref.current!.loadAnswers();
+    });
+    expect(ref.current!.answers).toEqual([{ id: 'nuevo' }]);
+    expect(ref.current!.refreshing).toBe(false);
+
+    await act(async () => {
+      slow[0].resolve([]);
+      slow[1].reject(new Error('sin red'));
+    });
+    expect(ref.current!.answers).toEqual([{ id: 'nuevo' }]);
+    expect(ref.current!.answersError).toBeNull();
   });
 });

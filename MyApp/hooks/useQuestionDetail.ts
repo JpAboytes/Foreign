@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { ForumAnswer, ForumQuestion, getAnswers, getQuestionDetail } from '../services/forumService';
 import { getBlockedIds } from '../services/moderationService';
 import { logError } from '../services/monitoring';
@@ -18,20 +18,25 @@ export function useQuestionDetail(questionId?: string, userId?: string) {
   const [answersError, setAnswersError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  // Solo cuenta la última lectura: una anterior quitaría lo que acabas de mandar o regresaría a quien bloqueaste.
+  const lastLoad = useRef(0);
 
   const loadAnswers = useCallback(async () => {
     if (!questionId) return;
+    const request = ++lastLoad.current;
     try {
       const blockedIds = userId ? await getBlockedIds(userId).catch(() => []) : [];
-      setAnswers(await getAnswers(questionId, userId, blockedIds));
+      const loaded = await getAnswers(questionId, userId, blockedIds);
+      if (request !== lastLoad.current) return;
+      setAnswers(loaded);
       setAnswersError(null);
     } catch (e) {
       logError('Error al obtener respuestas', e);
+      if (request !== lastLoad.current) return;
       setAnswersError('No pudimos cargar las respuestas.');
-    } finally {
-      setAnswersLoading(false);
-      setRefreshing(false);
     }
+    setAnswersLoading(false);
+    setRefreshing(false);
   }, [questionId, userId]);
 
   useEffect(() => {

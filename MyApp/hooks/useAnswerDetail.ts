@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { ForumAnswer, ForumComment, getAnswer, getAnswerComments } from '../services/forumService';
 import { getBlockedIds } from '../services/moderationService';
 import { logError } from '../services/monitoring';
@@ -18,20 +18,25 @@ export function useAnswerDetail(answerId?: string, userId?: string) {
   const [commentsError, setCommentsError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  // Solo cuenta la última lectura: una anterior quitaría lo que acabas de mandar o regresaría a quien bloqueaste.
+  const lastLoad = useRef(0);
 
   const loadComments = useCallback(async () => {
     if (!answerId) return;
+    const request = ++lastLoad.current;
     try {
       const blockedIds = userId ? await getBlockedIds(userId).catch(() => []) : [];
-      setComments(await getAnswerComments(answerId, blockedIds));
+      const loaded = await getAnswerComments(answerId, blockedIds);
+      if (request !== lastLoad.current) return;
+      setComments(loaded);
       setCommentsError(null);
     } catch (e) {
       logError('Error al obtener comentarios', e);
+      if (request !== lastLoad.current) return;
       setCommentsError('No pudimos cargar los comentarios.');
-    } finally {
-      setCommentsLoading(false);
-      setRefreshing(false);
     }
+    setCommentsLoading(false);
+    setRefreshing(false);
   }, [answerId, userId]);
 
   useEffect(() => {
