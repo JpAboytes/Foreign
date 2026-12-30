@@ -66,9 +66,8 @@ export default function MessagesScreen() {
   }, [searchQuery, friends, blockedIds]);
 
   const sections = useMemo((): { title: string; data: Row[] }[] => {
-    const query = searchQuery.toLowerCase();
     const chats = plans.chats.filter((chat) =>
-      `${chat.title}\n${planPreview(chat, currentUser?.id)}`.toLowerCase().includes(query)
+      matchesSearch(`${chat.title} ${planPreview(chat, currentUser?.id)}`, searchQuery)
     );
     return [
       { title: 'Tus planes', data: chats.map((chat): Row => ({ kind: 'plan', chat })) },
