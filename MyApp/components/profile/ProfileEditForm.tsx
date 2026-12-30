@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Alert } from '../../utils/alerts';
 import CampusPicker, { CampusValue } from './CampusPicker';
@@ -38,15 +38,19 @@ export default function ProfileEditForm({
   
   const [saving, setSaving] = useState(false);
 
+  const fields = { name: name.trim(), campus, originState, origin: origin.trim(), interests: selectedInterests };
+  type FieldName = keyof typeof fields;
+  // Lo que había al abrir. Solo se manda lo que cambió: el perfil en pantalla puede ser de antes y regresaría lo que se
+  // guardó en otra. Lo que ya se intentó guardar también va, porque pudo haber llegado aunque la app no se enterara.
+  const [initial] = useState(fields);
+  const tried = useRef(new Set<FieldName>());
+  const changed = (Object.keys(fields) as FieldName[]).filter(
+    (field) => tried.current.has(field) || JSON.stringify(fields[field]) !== JSON.stringify(initial[field])
+  );
+
   // La solicitud va en otra pantalla y este formulario la taparía: hay que cerrarlo.
   const requestUniversity = (typed: string) => {
-    const changed =
-      name !== (profile.name || '') ||
-      campus.campusId !== (profile.campusId ?? null) ||
-      originState !== (profile.originState || '') ||
-      origin !== (profile.origin || '') ||
-      selectedInterests.join() !== (profile.interests || []).join();
-    if (!changed) {
+    if (changed.length === 0) {
       onRequestUniversity?.(typed);
       return;
     }
@@ -63,14 +67,12 @@ export default function ProfileEditForm({
     }
     
     setSaving(true);
-    await onSave({
-      name: name.trim(),
-      campusId: campus.campusId,
-      university: campus.university,
-      originState,
-      origin: origin.trim(),
-      interests: selectedInterests
-    });
+    changed.forEach((field) => tried.current.add(field));
+    const updates: Partial<UserProfile> = Object.assign(
+      {},
+      ...changed.map((field) => (field === 'campus' ? campus : { [field]: fields[field] }))
+    );
+    await onSave(updates);
     setSaving(false);
   };
   
