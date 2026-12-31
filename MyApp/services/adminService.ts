@@ -1,5 +1,6 @@
 import { supabase } from './supabase/client';
 import { assertCleanContent, mapServerContentError } from '../utils/contentFilter';
+import { isAlreadySaved } from '../utils/dbError';
 import { DeleteNotAllowedError } from '../utils/adminErrors';
 import { groupRequests } from '../utils/universityRequests';
 import { listUniversityRequests } from './adminUniversityService';
@@ -275,7 +276,12 @@ export const listMentorCandidates = async (): Promise<AdminUser[]> => {
 
 export const addMentor = async (userId: string, topics: string[]): Promise<void> => {
   topics.forEach(assertCleanContent);
-  const { error } = await supabase.from('mentors').insert({ user_id: userId, topics });
+  const { error: insertError } = await supabase.from('mentors').insert({ user_id: userId, topics });
+  // Ya es mentor: casi siempre porque un intento anterior llegó y solo se perdió la respuesta. Se guardan sus áreas,
+  // que pudieron cambiar antes de reintentar.
+  const { error } = isAlreadySaved(insertError)
+    ? await supabase.from('mentors').update({ topics }).eq('user_id', userId)
+    : { error: insertError };
   if (error) throw mapServerContentError(error);
 };
 

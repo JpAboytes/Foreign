@@ -123,6 +123,8 @@ export const addUniversityDomain = async (
     .eq('domain', domain)
     .maybeSingle();
   if (ownerError || !data) throw ownerError ?? error;
+  // Ya es de esta universidad: pudo llegar en un intento anterior cuya respuesta se perdió.
+  if (data.university === university) return { status: 'ok' };
   return { status: 'taken', university: data.university };
 };
 
