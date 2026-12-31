@@ -27,7 +27,7 @@ jest.mock('../supabase/client', () => ({
 }));
 
 import {
-  getRaiteDetail, listAvailableRaites, listMyRaites, publishRaite, RaiteError, requestSeat, respondToSeat,
+  findPublishedRaite, getRaiteDetail, listAvailableRaites, listMyRaites, publishRaite, RaiteError, requestSeat, respondToSeat,
 } from '../raiteTripService';
 import { confirmUniversityCode, sendUniversityCode } from '../universityService';
 import { confirmAdult } from '../adultConfirmationService';
@@ -122,6 +122,29 @@ describe('operaciones', () => {
   it('el filtro del servidor llega como contenido no permitido', async () => {
     mockRpc.mockResolvedValue({ data: null, error: { code: 'P0001', hint: 'objectionable_content', message: 'x' } });
     await expect(publishRaite(newRaite)).rejects.toBeInstanceOf(ObjectionableContentError);
+  });
+});
+
+describe('findPublishedRaite', () => {
+  const sent = { ...newRaite, origin: 'San  Luis\nRío Colorado', notes: 'Una  maleta\npor persona' };
+  const saved = { id: 'r7', origin: 'San Luis Río Colorado', destination: 'Hermosillo', notes: sent.notes };
+
+  it('compara como guarda la base entre mis raites activos con la misma salida', async () => {
+    mockResults.raites = { data: [{ ...saved, id: 'otro', notes: 'Una maleta por persona' }, saved], error: null };
+    expect(await findPublishedRaite('u1', sent)).toBe('r7');
+    const { args } = mockCalls[0];
+    expect(args).toContainEqual(['eq', 'driver_id', 'u1']);
+    expect(args).toContainEqual(['eq', 'status', 'active']);
+    expect(args).toContainEqual(['eq', 'departs_at', '2027-01-16T00:00:00.000Z']);
+    expect(args).toContainEqual(['eq', 'departure_tz', 'America/Tijuana']);
+    expect(args).toContainEqual(['eq', 'seats', 3]);
+  });
+
+  it('devuelve null si ninguno coincide y lanza el error de la consulta', async () => {
+    mockResults.raites = { data: [{ ...saved, destination: 'Obregón' }], error: null };
+    expect(await findPublishedRaite('u1', sent)).toBeNull();
+    mockResults.raites = { data: null, error: new Error('sin red') };
+    await expect(findPublishedRaite('u1', sent)).rejects.toThrow('sin red');
   });
 });
 
