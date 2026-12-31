@@ -39,10 +39,24 @@ export function useUniversityVerification({ userId, accountEmail, initialEmail =
     [verification],
   );
 
-  const code = useEmailCode((result, address) => {
-    if (result.status === 'in_review') onInReview();
-    else onVerified({ university: result.university, renewed: renews(address), byCode: true });
-  });
+  // Vencimiento que había al pedir el código: si al buscarlo es otro, el código sí contó.
+  const expiresBefore = useRef<string | undefined>(undefined);
+
+  const code = useEmailCode(
+    (result, address) => {
+      if (result.status === 'in_review') onInReview();
+      else onVerified({ university: result.university, renewed: renews(address), byCode: true });
+    },
+    async (address) => {
+      const sentTo = address.toLowerCase();
+      const current = await getMyVerification();
+      if (current.status === 'verified' && current.email === sentTo && current.expiresAt !== expiresBefore.current) {
+        return { status: 'ok', university: current.university ?? '' };
+      }
+      const request = await getMyUniversityRequest(userId);
+      return request?.status === 'in_review' && request.email === sentTo ? { status: 'in_review' } : null;
+    },
+  );
   const { send: sendCode, clear } = code;
 
   const show = useCallback((current: UniversityVerification) => {
@@ -118,6 +132,7 @@ export function useUniversityVerification({ userId, accountEmail, initialEmail =
             return;
           }
         }
+        expiresBefore.current = verification?.expiresAt;
         const status = await sendCode(address);
         if (status === 'ok') {
           setStep('code');
@@ -134,7 +149,7 @@ export function useUniversityVerification({ userId, accountEmail, initialEmail =
         setChecking(false);
       }
     },
-    [accountEmail, onVerified, renews, sendCode],
+    [accountEmail, onVerified, renews, sendCode, verification?.expiresAt],
   );
 
   return {

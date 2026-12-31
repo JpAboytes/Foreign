@@ -25,8 +25,8 @@ type Confirmed = Extract<ConfirmCodeResult, { status: 'ok' | 'in_review' }>;
 /** El código que llega a un correo: mandarlo, esperar para reenviarlo y confirmarlo. */
 export function useEmailCode(
   onConfirmed: (result: Confirmed, email: string) => void,
-  /** El servidor borra el código al usarlo: si se perdió su respuesta, el reintento sale como vencido. */
-  alreadyConfirmed?: () => Promise<boolean>,
+  /** El servidor borra el código al usarlo: si se perdió su respuesta, el reintento sale como vencido. Aquí se busca qué quedó. */
+  findConfirmed: (email: string) => Promise<Confirmed | null>,
 ) {
   const [code, setCodeValue] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -80,17 +80,17 @@ export function useEmailCode(
     setBusy('confirming');
     setError(null);
     try {
-      const result = await confirmUniversityCode(code);
+      const email = sent?.email ?? '';
+      const answer = await confirmUniversityCode(code);
+      const result = (answer.status === 'expired' && (await findConfirmed(email))) || answer;
       if (result.status === 'ok' || result.status === 'in_review') {
-        onConfirmed(result, sent?.email ?? '');
+        onConfirmed(result, email);
       } else if (result.status === 'wrong_code' && result.attemptsLeft > 0) {
         const left = result.attemptsLeft === 1 ? 'Te queda 1 intento.' : `Te quedan ${result.attemptsLeft} intentos.`;
         setError(`Ese código no es correcto. ${left}`);
       } else if (result.status === 'email_taken') {
         setNeedsNewCode(true);
         setError('Ese correo ya verificó otra cuenta.');
-      } else if (result.status === 'expired' && (await alreadyConfirmed?.())) {
-        onConfirmed({ status: 'in_review' }, sent?.email ?? '');
       } else {
         setNeedsNewCode(true);
         setError(
@@ -106,7 +106,7 @@ export function useEmailCode(
       working.current = false;
       setBusy(null);
     }
-  }, [code, sent, onConfirmed, alreadyConfirmed]);
+  }, [code, sent, onConfirmed, findConfirmed]);
 
   /** ¿Sigue sirviendo el último código mandado a ese correo? Evita gastar otro al regresar a corregir un dato. */
   const canReuse = (email: string): boolean =>

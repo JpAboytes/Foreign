@@ -124,7 +124,7 @@ export function useUniversityRequest({ initial, onInReview, onCampusExists, onFa
 
   const code = useEmailCode(
     () => void sent(),
-    async () => !!userId && (await getMyUniversityRequest(userId))?.status === 'in_review',
+    async () => (userId && (await getMyUniversityRequest(userId))?.status === 'in_review' ? { status: 'in_review' } : null),
   );
 
   const change = (field: keyof RequestFields, value: string) => {
