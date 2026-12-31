@@ -6,7 +6,7 @@ const mockFns: Record<string, any> = {};
 for (const name of [
   'getMyVerification', 'getMyUniversityRequest', 'verifyWithAccountEmail', 'sendUniversityCode', 'confirmUniversityCode',
   'listAvailableRaites', 'listMyRaites',
-  'getRaiteDetail', 'requestSeat', 'hasConfirmedAdult', 'hasSeenRaiteTips', 'confirmAdult', 'markRaiteTipsSeen',
+  'getRaiteDetail', 'requestSeat', 'respondToSeat', 'cancelSeat', 'cancelRaite', 'hasConfirmedAdult', 'hasSeenRaiteTips', 'confirmAdult', 'markRaiteTipsSeen',
   'getBlockedIds',
 ]) mockFns[name] = jest.fn();
 
@@ -18,7 +18,9 @@ jest.mock('../../services/universityService', () =>
   mockPick('getMyVerification', 'getMyUniversityRequest', 'verifyWithAccountEmail', 'sendUniversityCode', 'confirmUniversityCode'));
 jest.mock('expo-router', () => ({ useFocusEffect: (cb: any) => require('react').useEffect(cb, [cb]) }));
 jest.mock('../../services/raiteTripService', () =>
-  mockPick('listAvailableRaites', 'listMyRaites', 'getRaiteDetail', 'requestSeat'));
+  mockPick(
+    'listAvailableRaites', 'listMyRaites', 'getRaiteDetail', 'requestSeat', 'respondToSeat', 'cancelSeat', 'cancelRaite',
+  ));
 jest.mock('../../services/adultConfirmationService', () => mockPick('hasConfirmedAdult', 'confirmAdult'));
 jest.mock('../../services/raiteTipsService', () => mockPick('hasSeenRaiteTips', 'markRaiteTipsSeen'));
 jest.mock('../../services/moderationService', () => ({
@@ -99,7 +101,7 @@ describe('useRaiteDetail', () => {
   it('ignora el segundo toque y recarga aunque el servidor rechace', async () => {
     mockFns.getRaiteDetail.mockResolvedValue({ mySeat: null });
     const ref = mount(() => useRaiteDetail('r1', 'u1'));
-    await act(async () => ref.current.load());
+    await act(async () => void (await ref.current.load()));
 
     mockFns.requestSeat.mockRejectedValue(new Error('full'));
     let first: Promise<void>;
@@ -111,6 +113,46 @@ describe('useRaiteDetail', () => {
     expect(mockFns.requestSeat).toHaveBeenCalledTimes(1);
     expect(mockFns.getRaiteDetail).toHaveBeenCalledTimes(2);
     expect(ref.current.busy).toBe(false);
+  });
+
+  // Lo que quedó en la base aunque la respuesta se perdiera, y la operación que lo deja así.
+  type Detail = ReturnType<typeof useRaiteDetail>;
+  const trip = { status: 'active' };
+  const saved: [string, string, object, (raite: Detail) => Promise<void>][] = [
+    ['pedir lugar', 'requestSeat', { trip, mySeat: 'pending', seats: [] }, (raite) => raite.request()],
+    ['aceptar', 'respondToSeat', { trip, mySeat: null, seats: [{ passenger: { id: 'p' }, status: 'accepted' }] }, (raite) => raite.respond('p', true)],
+    ['rechazar', 'respondToSeat', { trip, mySeat: null, seats: [{ passenger: { id: 'p' }, status: 'rejected' }] }, (raite) => raite.respond('p', false)],
+    ['cancelar mi lugar', 'cancelSeat', { trip, mySeat: 'cancelled', seats: [] }, (raite) => raite.cancelMySeat()],
+    ['cancelar el raite', 'cancelRaite', { trip: { status: 'cancelled' }, mySeat: null, seats: [] }, (raite) => raite.cancelTrip()],
+  ];
+
+  it.each(saved)('%s: si se perdió la respuesta pero sí se guardó, no es una falla', async (_name, fn, after, operate) => {
+    mockFns[fn].mockRejectedValue(new Error('sin red'));
+    mockFns.getRaiteDetail.mockResolvedValue(after);
+    const ref = mount(() => useRaiteDetail('r1', 'u1'));
+    await act(async () => {
+      await expect(operate(ref.current)).resolves.toBeUndefined();
+    });
+    expect(ref.current).toMatchObject({ detail: after, busy: false });
+  });
+
+  it.each(saved)('%s: si no se pudo comprobar, sí avisa', async (_name, fn, _after, operate) => {
+    mockFns[fn].mockRejectedValue(new Error('sin red'));
+    mockFns.getRaiteDetail.mockRejectedValue(new Error('sin red'));
+    const ref = mount(() => useRaiteDetail('r1', 'u1'));
+    await act(async () => {
+      await expect(operate(ref.current)).rejects.toThrow('sin red');
+    });
+    expect(ref.current.busy).toBe(false);
+  });
+
+  it('aceptar a quien ya se había rechazado sí es una falla', async () => {
+    mockFns.respondToSeat.mockRejectedValue(new Error('not_pending'));
+    mockFns.getRaiteDetail.mockResolvedValue({ trip, mySeat: null, seats: [{ passenger: { id: 'p' }, status: 'rejected' }] });
+    const ref = mount(() => useRaiteDetail('r1', 'u1'));
+    await act(async () => {
+      await expect(ref.current.respond('p', true)).rejects.toThrow('not_pending');
+    });
   });
 });
 

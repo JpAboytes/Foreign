@@ -58,8 +58,9 @@ function PlanDetailScreen() {
 
   const onJoined = useCallback(
     async (_planId: string, failure: unknown) => {
-      if (failure) showProblem(failure);
-      await load();
+      const current = await load();
+      // Si se perdió la respuesta pero ya va, no es una falla.
+      if (failure && current?.myStatus !== 'going') showProblem(failure);
     },
     [load, showProblem],
   );

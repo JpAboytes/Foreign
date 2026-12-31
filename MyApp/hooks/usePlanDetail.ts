@@ -13,16 +13,19 @@ export function usePlanDetail(planId: string | undefined, userId: string | null 
   const running = useRef(false);
   const request = useRef(0);
 
-  const load = useCallback(async () => {
+  // Devuelve lo que se leyó, o undefined si no se pudo leer.
+  const load = useCallback(async (): Promise<Plan | null | undefined> => {
     // Sin cuenta todavía sigue cargando: al abrir desde un aviso, la sesión llega después que la pantalla.
     if (!planId) setLoading(false);
-    if (!planId || !userId) return;
+    if (!planId || !userId) return undefined;
     request.current += 1;
     const current = request.current;
+    let next: Plan | null | undefined;
     try {
       // Sin la lista de amigos solo falta la etiqueta «De tus amigos»: no impide ver el plan.
-      const [next, friends] = await Promise.all([getPlan(planId, userId), getFriendIds(userId).catch(() => [])]);
-      if (current !== request.current) return;
+      const [read, friends] = await Promise.all([getPlan(planId, userId), getFriendIds(userId).catch(() => [])]);
+      next = read;
+      if (current !== request.current) return next;
       setPlan(next);
       setFriendIds(friends);
       setError(null);
@@ -31,6 +34,7 @@ export function usePlanDetail(planId: string | undefined, userId: string | null 
       if (current === request.current) setError('No pudimos cargar el plan. Revisa tu conexión.');
     }
     if (current === request.current) setLoading(false);
+    return next;
   }, [planId, userId]);
 
   useEffect(
@@ -46,16 +50,23 @@ export function usePlanDetail(planId: string | undefined, userId: string | null 
     await load();
   }, [load]);
 
-  // Lo que muestra la pantalla después es lo que dice el servidor, también cuando rechaza la operación.
+  // Lo que muestra la pantalla después es lo que dice el servidor, también cuando rechaza la operación. Si se perdió la
+  // respuesta pero sí se guardó (`saved`), no es una falla.
   const run = useCallback(
-    async (operation: (id: string) => Promise<void>) => {
+    async (operation: (id: string) => Promise<void>, saved: (current: Plan) => boolean) => {
       if (!planId || running.current) return;
       running.current = true;
       setBusy(true);
       try {
-        await operation(planId);
+        let failure: { error: unknown } | null = null;
+        try {
+          await operation(planId);
+        } catch (e) {
+          failure = { error: e };
+        }
+        const current = await load();
+        if (failure && !(current && saved(current))) throw failure.error;
       } finally {
-        await load();
         running.current = false;
         setBusy(false);
       }
@@ -71,8 +82,15 @@ export function usePlanDetail(planId: string | undefined, userId: string | null 
     busy,
     load,
     reload,
-    leave: useCallback(() => run(leavePlan), [run]),
-    cancel: useCallback(() => run(cancelPlan), [run]),
-    remove: useCallback((personId: string) => run((id) => removeAttendee(id, personId)), [run]),
+    leave: useCallback(() => run(leavePlan, ({ myStatus }) => myStatus === 'left'), [run]),
+    cancel: useCallback(() => run(cancelPlan, ({ status }) => status === 'cancelled'), [run]),
+    remove: useCallback(
+      (personId: string) =>
+        run(
+          (id) => removeAttendee(id, personId),
+          ({ people }) => !people.some((person) => person.id === personId),
+        ),
+      [run],
+    ),
   };
 }
