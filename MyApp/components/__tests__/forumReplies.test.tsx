@@ -19,10 +19,13 @@ jest.mock('../ui/Skeleton', () => ({ __esModule: true, default: () => null, Skel
 const mockAlert: any = jest.fn();
 jest.mock('../../utils/alerts', () => ({ Alert: { alert: (...a: any[]) => mockAlert(...a) } }));
 const mockSend: any = jest.fn();
+const mockLike: any = jest.fn();
+const mockSetLiked: any = jest.fn();
+const mockSetAnswer: any = jest.fn();
 jest.mock('../../services/forumService', () => ({
   createAnswer: (...a: any[]) => mockSend(...a),
   addAnswerComment: (...a: any[]) => mockSend(...a),
-  toggleAnswerLike: jest.fn(),
+  toggleAnswerLike: (...a: any[]) => mockLike(...a),
 }));
 const mockReload: any = jest.fn();
 const mockAuthor = { id: 'u2', name: 'Ana', photo: '' };
@@ -30,7 +33,7 @@ jest.mock('../../hooks/useQuestionDetail', () => ({
   useQuestionDetail: () => ({ question: { id: 'q1', title: '¿?', user: mockAuthor }, answers: [], loadAnswers: mockReload }),
 }));
 jest.mock('../../hooks/useAnswerDetail', () => ({
-  useAnswerDetail: () => ({ answer: { id: 'a1', userId: 'u2', content: 'x', likes: 0, user: mockAuthor }, comments: [], loadComments: mockReload }),
+  useAnswerDetail: () => ({ answer: { id: 'a1', userId: 'u2', content: 'x', likes: 0, user: mockAuthor }, comments: [], loadComments: mockReload, isLiked: false, setIsLiked: mockSetLiked, setAnswer: mockSetAnswer }),
 }));
 
 import AnswerDetailScreen from '../../app/extra/answerDetail';
@@ -118,5 +121,29 @@ describe.each([
     await act(async () => { bar().onSend(); });
     expect(mockAlert).toHaveBeenCalledWith('Contenido no permitido', expect.stringContaining('ofensivo'));
     expect(bar().value).toBe('Hola');
+  });
+});
+
+describe('me gusta de una respuesta', () => {
+  const tapLike = async () => {
+    await act(async () => { mounted = TestRenderer.create(<AnswerDetailScreen />); });
+    const [heart] = mounted!.root.findAll((node) => node.props.accessibilityLabel === 'Dar me gusta' && !!node.props.onPress);
+    await act(async () => { await heart!.props.onPress(); });
+  };
+
+  it('al guardarse prende el corazón y suma uno', async () => {
+    mockLike.mockResolvedValue(undefined);
+    await tapLike();
+    expect(mockLike).toHaveBeenCalledWith('a1', 'yo', false);
+    expect(mockSetLiked).toHaveBeenCalledWith(true);
+    expect(mockSetAnswer).toHaveBeenCalledWith(expect.objectContaining({ likes: 1 }));
+    expect(mockAlert).not.toHaveBeenCalled();
+  });
+
+  it('si falla avisa y no lo prende', async () => {
+    mockLike.mockRejectedValue(new Error('sin red'));
+    await tapLike();
+    expect(mockSetLiked).not.toHaveBeenCalled();
+    expect(mockAlert).toHaveBeenCalledWith('No se guardó tu «me gusta»', 'Revisa tu conexión e inténtalo de nuevo.');
   });
 });
