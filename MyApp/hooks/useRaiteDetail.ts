@@ -18,16 +18,18 @@ export function useRaiteDetail(raiteId: string | undefined, userId: string | nul
   const running = useRef(false);
   const request = useRef(0);
 
-  const load = useCallback(async () => {
+  // Devuelve lo que se leyó, o undefined si no se pudo leer.
+  const load = useCallback(async (): Promise<RaiteDetail | null | undefined> => {
     if (!raiteId || !userId) {
       setLoading(false);
-      return;
+      return undefined;
     }
     request.current += 1;
     const current = request.current;
+    let next: RaiteDetail | null | undefined;
     try {
-      const next = await getRaiteDetail(raiteId, userId);
-      if (current !== request.current) return;
+      next = await getRaiteDetail(raiteId, userId);
+      if (current !== request.current) return next;
       setDetail(next);
       setError(null);
     } catch (e) {
@@ -35,6 +37,7 @@ export function useRaiteDetail(raiteId: string | undefined, userId: string | nul
       if (current === request.current) setError('No pudimos cargar el raite. Revisa tu conexión.');
     }
     if (current === request.current) setLoading(false);
+    return next;
   }, [raiteId, userId]);
 
   useEffect(
@@ -50,16 +53,23 @@ export function useRaiteDetail(raiteId: string | undefined, userId: string | nul
     await load();
   }, [load]);
 
-  // Lo que muestra la pantalla después es lo que dice el servidor, también cuando rechaza la operación.
+  // Lo que muestra la pantalla después es lo que dice el servidor, también cuando rechaza la operación. Si se perdió la
+  // respuesta pero sí se guardó (`saved`), no es una falla: ni en ese intento ni en el siguiente, que sale rechazado.
   const run = useCallback(
-    async (operation: (id: string) => Promise<void>) => {
+    async (operation: (id: string) => Promise<void>, saved: (current: RaiteDetail) => boolean) => {
       if (!raiteId || running.current) return;
       running.current = true;
       setBusy(true);
       try {
-        await operation(raiteId);
+        let failure: { error: unknown } | null = null;
+        try {
+          await operation(raiteId);
+        } catch (e) {
+          failure = { error: e };
+        }
+        const current = await load();
+        if (failure && !(current && saved(current))) throw failure.error;
       } finally {
-        await load();
         running.current = false;
         setBusy(false);
       }
@@ -74,12 +84,17 @@ export function useRaiteDetail(raiteId: string | undefined, userId: string | nul
     busy,
     load,
     reload,
-    request: useCallback(() => run(requestSeat), [run]),
+    request: useCallback(() => run(requestSeat, ({ mySeat }) => mySeat !== null), [run]),
     respond: useCallback(
-      (passengerId: string, accept: boolean) => run((id) => respondToSeat(id, passengerId, accept)),
+      (passengerId: string, accept: boolean) =>
+        run(
+          (id) => respondToSeat(id, passengerId, accept),
+          ({ seats }) =>
+            seats.some((seat) => seat.passenger.id === passengerId && seat.status === (accept ? 'accepted' : 'rejected')),
+        ),
       [run],
     ),
-    cancelMySeat: useCallback(() => run(cancelSeat), [run]),
-    cancelTrip: useCallback(() => run(cancelRaite), [run]),
+    cancelMySeat: useCallback(() => run(cancelSeat, ({ mySeat }) => mySeat === 'cancelled'), [run]),
+    cancelTrip: useCallback(() => run(cancelRaite, ({ trip }) => trip.status === 'cancelled'), [run]),
   };
 }

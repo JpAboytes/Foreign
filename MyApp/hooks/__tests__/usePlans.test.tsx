@@ -80,13 +80,13 @@ describe('usePlanDetail', () => {
     mockFns.getPlan.mockResolvedValue({ id: 'p1' });
     mockFns.getFriendIds.mockRejectedValue(new Error('sin red'));
     const ref = mount(() => usePlanDetail('p1', 'yo'));
-    await act(async () => ref.current.load());
+    await act(async () => void (await ref.current.load()));
     expect(ref.current).toMatchObject({ plan: { id: 'p1' }, friendIds: [], error: null, loading: false });
   });
 
   it('no da el plan por perdido mientras llega la sesión', async () => {
     const ref = mount(() => usePlanDetail('p1', null));
-    await act(async () => ref.current.load());
+    await act(async () => void (await ref.current.load()));
     expect(ref.current.loading).toBe(true);
     expect(mockFns.getPlan).not.toHaveBeenCalled();
   });
@@ -103,6 +103,35 @@ describe('usePlanDetail', () => {
     });
     expect(mockFns.cancelPlan).toHaveBeenCalledTimes(1);
     expect(mockFns.getPlan).toHaveBeenCalledTimes(1);
+    expect(ref.current.busy).toBe(false);
+  });
+
+  type Detail = ReturnType<typeof usePlanDetail>;
+  const saved: [string, string, object, (plan: Detail) => Promise<void>][] = [
+    ['salir', 'leavePlan', { status: 'active', myStatus: 'left', people: [] }, (plan) => plan.leave()],
+    ['cancelar', 'cancelPlan', { status: 'cancelled', myStatus: 'going', people: [] }, (plan) => plan.cancel()],
+    ['quitar a alguien', 'removeAttendee', { status: 'active', myStatus: 'going', people: [{ id: 'yo' }] }, (plan) => plan.remove('ana')],
+  ];
+
+  it.each(saved)('%s: si se perdió la respuesta pero sí se guardó, no es una falla', async (_name, fn, after, operate) => {
+    mockFns[fn].mockRejectedValue(new Error('sin red'));
+    mockFns.getPlan.mockResolvedValue(after);
+    mockFns.getFriendIds.mockResolvedValue([]);
+    const ref = mount(() => usePlanDetail('p1', 'yo'));
+    await act(async () => {
+      await expect(operate(ref.current)).resolves.toBeUndefined();
+    });
+    expect(ref.current).toMatchObject({ plan: after, busy: false });
+  });
+
+  it.each(saved)('%s: si no se guardó, sí avisa', async (_name, fn, _after, operate) => {
+    mockFns[fn].mockRejectedValue(new Error('sin red'));
+    mockFns.getPlan.mockResolvedValue({ status: 'active', myStatus: 'going', people: [{ id: 'yo' }, { id: 'ana' }] });
+    mockFns.getFriendIds.mockResolvedValue([]);
+    const ref = mount(() => usePlanDetail('p1', 'yo'));
+    await act(async () => {
+      await expect(operate(ref.current)).rejects.toThrow('sin red');
+    });
     expect(ref.current.busy).toBe(false);
   });
 });
