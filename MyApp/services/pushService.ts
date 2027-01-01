@@ -109,8 +109,19 @@ export const getExpoPushToken = async (): Promise<string | null> => {
   }
 };
 
+// Registrar y apagar van uno tras otro: si se cruzan, apagar lo de la sesión anterior dejaría sin push a quien acaba de entrar.
+let lastChange: Promise<unknown> = Promise.resolve();
+const inOrder = <T>(change: () => Promise<T>): Promise<T> => {
+  const result = lastChange.then(change);
+  lastChange = result.catch(() => undefined);
+  return result;
+};
+
 // Obtiene el token y lo guarda (upsert) en push_tokens para el usuario. Devuelve el token o null.
-export const registerForPushNotifications = async (userId: string): Promise<string | null> => {
+export const registerForPushNotifications = (userId: string): Promise<string | null> =>
+  inOrder(() => registerToken(userId));
+
+const registerToken = async (userId: string): Promise<string | null> => {
   if (!userId) return null;
   const token = await getExpoPushToken();
   if (!token) return null;
@@ -142,6 +153,27 @@ export const unregisterPushToken = async (): Promise<void> => {
   }
   await rememberToken(null);
 };
+
+// La sesión terminó sin poder borrar el token del servidor (sin red, o se cerró desde otro teléfono). Ya sin sesión RLS no deja
+// borrarlo, así que se apagan los push en este teléfono; Expo lo reporta como no registrado y `send-push` borra la fila.
+// Si falla (en Android necesita red) el token se conserva y se intenta otra vez al abrir la app. Al entrar se registra de nuevo.
+export const silencePushWithoutSession = (): Promise<void> =>
+  inOrder(async () => {
+    const token = registeredToken ?? (await readStoredToken());
+    if (!token) return;
+    // Con la sesión vencida y sin red también llega «sin usuario», pero la cuenta sigue en el teléfono.
+    const { data, error } = await supabase.auth.getSession();
+    if (data.session || error) return;
+    try {
+      // Primero esto: si no, expo-notifications vuelve a registrar el teléfono en el siguiente arranque.
+      await Notifications.setAutoServerRegistrationEnabledAsync(false);
+      await Notifications.unregisterForNotificationsAsync();
+    } catch {
+      logWarning('No se pudieron apagar los push de la sesión anterior; se intentará al abrir la app.');
+      return;
+    }
+    await rememberToken(null);
+  });
 
 // Traduce los datos de una notificación a una ruta de la app (misma lógica que la pantalla de notificaciones).
 export const getRouteForPushData = (data: PushData | null | undefined): PushRoute | null => {
