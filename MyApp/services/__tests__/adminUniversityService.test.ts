@@ -65,6 +65,11 @@ describe('addUniversityDomain', () => {
     sharedMock.queue('university_domains', { university: 'UABC' });
     expect(await addUniversityDomain('uabc.edu.mx', 'IPN')).toEqual({ status: 'taken', university: 'UABC' });
   });
+  it('si ya era de esa universidad, el intento anterior sí llegó', async () => {
+    sharedMock.queue('university_domains', null, { code: '23505' });
+    sharedMock.queue('university_domains', { university: 'IPN' });
+    expect(await addUniversityDomain('ipn.mx', 'IPN')).toEqual({ status: 'ok' });
+  });
   it('lanza cualquier otro error', async () => {
     sharedMock.queue('university_domains', null, { code: '42501' });
     await expect(addUniversityDomain('ipn.mx', 'IPN')).rejects.toEqual({ code: '42501' });

@@ -1,6 +1,8 @@
 import { describe, it, expect, beforeEach, jest } from '@jest/globals';
 
 const mockResults: Record<string, { data?: any; error: any; count?: number | null }> = {};
+/** Respuestas en orden para una tabla; al acabarse se usa `mockResults`. */
+const mockQueues: Record<string, { data?: any; error: any }[]> = {};
 const mockCalls: { table: string; args: any[][] }[] = [];
 const mockRpc = jest.fn<(...a: any[]) => Promise<any>>();
 const mockRemove = jest.fn<(paths: string[]) => Promise<any>>();
@@ -15,7 +17,7 @@ jest.mock('../supabase/client', () => ({
       mockCalls.push(rec);
       const c: any = new Proxy({}, {
         get: (_t, prop: string) => {
-          if (prop === 'then') return (res: any, rej: any) => Promise.resolve(mockResults[table] ?? { data: null, error: null }).then(res, rej);
+          if (prop === 'then') return (res: any, rej: any) => Promise.resolve(mockQueues[table]?.shift() ?? mockResults[table] ?? { data: null, error: null }).then(res, rej);
           return (...a: any[]) => { rec.args.push([prop, ...a]); return c; };
         },
       });
@@ -40,6 +42,7 @@ beforeEach(() => {
   jest.resetAllMocks();
   mockCalls.length = 0;
   for (const k of Object.keys(mockResults)) delete mockResults[k];
+  for (const k of Object.keys(mockQueues)) delete mockQueues[k];
   jest.spyOn(console, 'error').mockImplementation(() => {});
 });
 
@@ -247,6 +250,17 @@ describe('addMentor', () => {
     const err = { message: 'x' };
     mockResults.mentors = { data: null, error: err };
     await expect(addMentor('u1', [])).rejects.toBe(err);
+    expect(mockCalls).toHaveLength(1);
+  });
+  it('si el intento anterior sí llegó, guarda las áreas y no es un error', async () => {
+    mockQueues.mentors = [{ error: { code: '23505', message: 'duplicate key' } }];
+    await expect(addMentor('u1', ['Becas', 'Deportes'])).resolves.toBeUndefined();
+    expect(mockCalls[1]).toEqual({ table: 'mentors', args: [['update', { topics: ['Becas', 'Deportes'] }], ['eq', 'user_id', 'u1']] });
+  });
+  it('si al reintentar tampoco se guardan las áreas, lanza el error', async () => {
+    const err = { message: 'sin red' };
+    mockQueues.mentors = [{ error: { code: '23505', message: 'duplicate key' } }, { error: err }];
+    await expect(addMentor('u1', ['Becas'])).rejects.toBe(err);
   });
 });
 
