@@ -4,7 +4,8 @@ import { isAlreadySaved } from '../utils/dbError';
 import { DeleteNotAllowedError } from '../utils/adminErrors';
 import { groupRequests } from '../utils/universityRequests';
 import { listUniversityRequests } from './adminUniversityService';
-import { removePostImages } from './postImageCleanup';
+import { deletePlace } from './mapService';
+import { deletePost } from './postService';
 
 import { logError } from './monitoring';
 // Servicio del panel de administración. Todas las operaciones dependen de RLS y de las
@@ -242,28 +243,8 @@ export const deleteAdminItem = async (category: AdminCategory, id: string): Prom
     if (error) throw error;
     return;
   }
-  if (category === 'posts') {
-    const { data, error } = await supabase
-      .from('posts')
-      .delete()
-      .eq('id', id)
-      .select('user_id, image_url')
-      .maybeSingle();
-    if (error) throw error;
-    if (data) await removePostImages(data.user_id, [data.image_url]);
-    return;
-  }
-  if (category === 'locations') {
-    const { data, error } = await supabase
-      .from('map_locations')
-      .delete()
-      .eq('id', id)
-      .select('created_by, image_urls')
-      .maybeSingle();
-    if (error) throw error;
-    if (data) await removePostImages(data.created_by, data.image_urls);
-    return;
-  }
+  if (category === 'posts') return deletePost(id);
+  if (category === 'locations') return deletePlace(id);
   const { error } = await supabase.from('forum_questions').delete().eq('id', id);
   if (error) throw error;
 };
