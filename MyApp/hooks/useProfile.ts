@@ -14,6 +14,7 @@ import {
   rejectFriendRequest,
   removeFriend,
   getFriendIds,
+  FriendRequestGoneError,
   FollowStatus
 } from '../services/profileService';
 
@@ -212,6 +213,12 @@ export function useProfile(userId: string, currentUserId: string | null) {
       replaceStaleLoad();
       Alert.alert('Solicitud aceptada', 'Ahora son amigos');
     } catch (error) {
+      if (error instanceof FriendRequestGoneError) {
+        setFriendStatus({ isFriend: false, isPending: false, isRequested: false });
+        replaceStaleLoad();
+        Alert.alert('Solicitud no disponible', 'Ya no hay una solicitud de esta persona.');
+        return;
+      }
       logError('Error aceptando solicitud', error);
       Alert.alert('Error', 'No se pudo aceptar la solicitud de amistad');
     }

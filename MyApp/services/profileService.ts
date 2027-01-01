@@ -99,6 +99,14 @@ export const sendFriendRequest = async (
   }
 };
 
+/** La solicitud que se iba a aceptar ya no existe. */
+export class FriendRequestGoneError extends Error {
+  constructor() {
+    super('No hay una solicitud pendiente de este usuario.');
+    this.name = 'FriendRequestGoneError';
+  }
+}
+
 // Aceptar solicitud de amistad (la notificación al solicitante la crea el trigger).
 export const acceptFriendRequest = async (
   currentUserId: string,
@@ -115,9 +123,10 @@ export const acceptFriendRequest = async (
     logError('Error aceptando solicitud de amistad', error);
     throw error;
   }
-  if (!data || data.length === 0) {
-    throw new Error('No hay una solicitud pendiente de este usuario.');
-  }
+  if (data.length > 0) return;
+  // Pudo quedar aceptada en un intento cuya respuesta se perdió, o desde otro teléfono.
+  const { isFriend } = await checkFriendshipStatus(currentUserId, requesterId);
+  if (!isFriend) throw new FriendRequestGoneError();
 };
 
 // Rechazar solicitud de amistad

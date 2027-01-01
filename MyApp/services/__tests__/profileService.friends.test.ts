@@ -48,6 +48,7 @@ import {
   checkFriendshipStatus,
   sendFriendRequest,
   acceptFriendRequest,
+  FriendRequestGoneError,
   rejectFriendRequest,
   removeFriend,
   getFriendSearchOverview,
@@ -91,9 +92,21 @@ describe('profileService amistades', () => {
     expect(mockUpdateEqs).toContainEqual(['addressee_id', 'me']);
   });
 
-  it('acceptFriendRequest falla si no había solicitud pendiente', async () => {
+  it('acceptFriendRequest avisa si ya no había solicitud', async () => {
     mockUpdateResult = { data: [], error: null };
-    await expect(acceptFriendRequest('me', 'req')).rejects.toThrow();
+    await expect(acceptFriendRequest('me', 'req')).rejects.toBeInstanceOf(FriendRequestGoneError);
+  });
+
+  it('acceptFriendRequest no falla si ya había quedado aceptada en un intento anterior', async () => {
+    mockUpdateResult = { data: [], error: null };
+    mockFriendships = { data: [{ requester_id: 'req', addressee_id: 'me', status: 'accepted' }], error: null };
+    await expect(acceptFriendRequest('me', 'req')).resolves.toBeUndefined();
+  });
+
+  it('acceptFriendRequest no da la solicitud por retirada si no se pudo comprobar', async () => {
+    mockUpdateResult = { data: [], error: null };
+    mockFriendships = { data: null, error: { message: 'sin red' } };
+    await expect(acceptFriendRequest('me', 'req')).rejects.toEqual({ message: 'sin red' });
   });
 
   it('rejectFriendRequest borra solo la solicitud pendiente recibida', async () => {

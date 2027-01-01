@@ -9,6 +9,7 @@ const mockStatus: any = jest.fn();
 const mockPlaces: any = jest.fn();
 const mockFriendIds: any = jest.fn();
 const mockSendRequest: any = jest.fn();
+const mockAcceptRequest: any = jest.fn();
 const mockUpdate: any = jest.fn();
 jest.mock('../../services/mapService', () => ({ getLocationsByUser: (...a: any[]) => mockPlaces(...a) }));
 jest.mock('expo-router', () => ({ useFocusEffect: (cb: any) => require('react').useEffect(cb, [cb]) }));
@@ -19,7 +20,8 @@ jest.mock('../../services/profileService', () => ({
   updateUserProfile: (...a: any[]) => mockUpdate(...a),
   updateProfilePhoto: jest.fn(),
   sendFriendRequest: (...a: any[]) => mockSendRequest(...a),
-  acceptFriendRequest: jest.fn(),
+  acceptFriendRequest: (...a: any[]) => mockAcceptRequest(...a),
+  FriendRequestGoneError: class extends Error {},
   rejectFriendRequest: jest.fn(),
   removeFriend: jest.fn(),
   getFriendIds: (...a: any[]) => mockFriendIds(...a),
@@ -32,6 +34,7 @@ jest.mock('../../services/universityService', () => ({
 jest.mock('../../services/monitoring', () => ({ logError: jest.fn() }));
 
 import { useProfile } from '../useProfile';
+import { FriendRequestGoneError } from '../../services/profileService';
 
 function mount(userId = 'f1') {
   const ref: { current: ReturnType<typeof useProfile> | null } = { current: null };
@@ -120,6 +123,17 @@ describe('useProfile: carga, error y reintento', () => {
     await act(async () => ref.current!.sendRequest());
     expect(ref.current!.friendStatus.isRequested).toBe(true);
     expect(alertSpy).toHaveBeenCalledWith('Solicitud pendiente', 'Ya hay una solicitud entre ustedes.');
+  });
+
+  it('si retiraron la solicitud al aceptarla, lo dice y vuelve a ofrecer «Agregar»', async () => {
+    mockProfile.mockResolvedValue({ name: 'Ana' });
+    mockStatus.mockResolvedValue({ isFriend: false, isPending: false, isRequested: true });
+    const { ref, done } = mount();
+    await done;
+    mockAcceptRequest.mockRejectedValueOnce(new FriendRequestGoneError());
+    await act(async () => ref.current!.acceptRequest());
+    expect(ref.current!.friendStatus).toEqual({ isFriend: false, isPending: false, isRequested: false });
+    expect(alertSpy).toHaveBeenCalledWith('Solicitud no disponible', 'Ya no hay una solicitud de esta persona.');
   });
 
   describe('con una carga lenta en camino', () => {

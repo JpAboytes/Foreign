@@ -9,6 +9,7 @@ import {
   sendFriendRequest as sendRequest,
   acceptFriendRequest as acceptRequest,
   rejectFriendRequest as rejectRequest,
+  FriendRequestGoneError,
 } from '../../services/profileService';
 import { logError } from '../../services/monitoring';
 import FriendSearchRow from '../../components/friends/FriendSearchRow';
@@ -85,6 +86,12 @@ export default function FriendRequestScreen() {
       Alert.alert('Solicitud aceptada', '¡Ahora son amigos!');
       await fetchUsers();
     } catch (error) {
+      if (error instanceof FriendRequestGoneError) {
+        setRelation(requestingUserId, 'none');
+        Alert.alert('Solicitud no disponible', 'Ya no hay una solicitud de esta persona.');
+        await fetchUsers();
+        return;
+      }
       logError('Error aceptando solicitud', error);
       Alert.alert('Error', 'No se pudo aceptar la solicitud.');
     } finally {

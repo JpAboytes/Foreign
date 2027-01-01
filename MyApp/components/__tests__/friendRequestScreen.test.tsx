@@ -14,6 +14,7 @@ jest.mock('../../components/ui/CardListSkeleton', () => () => null);
 jest.mock('../../services/auth', () => ({ getCurrentUser: async () => ({ id: 'yo' }) }));
 jest.mock('../../services/monitoring', () => ({ logError: jest.fn() }));
 jest.mock('../../services/profileService', () => ({
+  FriendRequestGoneError: class extends Error {},
   getFriendSearchOverview: (...a: any[]) => mockOverview(...a),
   sendFriendRequest: (...a: any[]) => mockSend(...a),
   acceptFriendRequest: (...a: any[]) => mockAccept(...a),
@@ -21,6 +22,7 @@ jest.mock('../../services/profileService', () => ({
 }));
 
 import FriendRequestScreen from '../../app/extra/friendRequest';
+import { FriendRequestGoneError } from '../../services/profileService';
 
 const overview = (sentRequests: string[]) => ({
   users: [{ id: 'ana', name: 'Ana' }],
@@ -103,6 +105,24 @@ describe('Solicitudes de amistad', () => {
     expect(byLabel(`${action} a Ana`)).toHaveLength(0);
     if (label) expect(shows(label)).toBe(true);
     else expect(byLabel('Agregar a Ana').length).toBeGreaterThan(0);
+    act(() => tree.unmount());
+  });
+
+  it('si retiraron la solicitud lo dice y deja de ofrecer «Aceptar»; sin red la deja para reintentar', async () => {
+    mockOverview.mockResolvedValueOnce({ ...overview([]), pendingRequests: ['ana'] }).mockRejectedValue(new Error('sin red'));
+    const { tree, byLabel } = await mount();
+    mockAccept.mockRejectedValueOnce(new Error('sin red'));
+    await act(async () => {
+      await byLabel('Aceptar a Ana')[0].props.onPress();
+    });
+    expect(Alert.alert).toHaveBeenLastCalledWith('Error', 'No se pudo aceptar la solicitud.');
+    mockAccept.mockRejectedValueOnce(new FriendRequestGoneError());
+    await act(async () => {
+      await byLabel('Aceptar a Ana')[0].props.onPress();
+    });
+    expect(Alert.alert).toHaveBeenLastCalledWith('Solicitud no disponible', 'Ya no hay una solicitud de esta persona.');
+    expect(byLabel('Aceptar a Ana')).toHaveLength(0);
+    expect(byLabel('Agregar a Ana').length).toBeGreaterThan(0);
     act(() => tree.unmount());
   });
 
