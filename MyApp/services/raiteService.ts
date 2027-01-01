@@ -55,6 +55,21 @@ export const sendRaiteRequest = async (
   if (error) throw error;
 };
 
+// ¿Ya quedó guardada esa misma solicitud, aunque alguien la haya aceptado? Para reintentar cuando no se supo si llegó.
+export const wasRaiteRequestSent = async (userId: string, to: RaitePoint, recipientIds: string[]): Promise<boolean> => {
+  const { data, error } = await supabase
+    .from('raite_requests')
+    .select('requester_id')
+    .eq('requester_id', userId)
+    .eq('to_lat', to.latitude)
+    .eq('to_lng', to.longitude)
+    .contains('recipients', recipientIds)
+    .containedBy('recipients', recipientIds)
+    .maybeSingle();
+  if (error) throw error;
+  return data !== null;
+};
+
 // Cancelar la solicitud propia
 export const cancelRaiteRequest = async (userId: string): Promise<void> => {
   const { error } = await supabase.from('raite_requests').delete().eq('requester_id', userId);

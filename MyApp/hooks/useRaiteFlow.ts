@@ -8,6 +8,7 @@ import {
   getRaiteRequest,
   sendRaiteRequest as sendRaiteRequestService,
   subscribeToRaitesForMe,
+  wasRaiteRequestSent,
 } from '../services/raiteService';
 import { useRaite } from '../context/RaiteContext';
 
@@ -53,6 +54,8 @@ export function useRaiteFlow(
   // Enviando o aceptando: un segundo toque mandaría dos veces los avisos.
   const [busy, setBusy] = useState(false);
   const running = useRef(false);
+  // Lo que se mandó sin saber si llegó: mandarlo otra vez borra la solicitud, aunque ya la hayan aceptado, y repite los avisos.
+  const unconfirmed = useRef<string | null>(null);
   const [raiteTimeoutId, setRaiteTimeoutId] = useState<number | null>(null);
 
   // Procesar parámetros cuando se llega desde una notificación
@@ -100,10 +103,14 @@ export function useRaiteFlow(
     const userId = currentUserId;
     if (!userId || !userLocation || !selectedRaitePlace || selectedFriends.length === 0) return;
 
+    const sent = JSON.stringify([userId, selectedRaitePlace, [...selectedFriends].sort()]);
     try {
+      const alreadySent =
+        unconfirmed.current === sent && (await wasRaiteRequestSent(userId, selectedRaitePlace, selectedFriends));
+      unconfirmed.current = sent;
       // Las notificaciones a cada amigo las crea un trigger en la base de datos.
-      await sendRaiteRequestService(userId, userLocation, selectedRaitePlace, selectedFriends);
-
+      if (!alreadySent) await sendRaiteRequestService(userId, userLocation, selectedRaitePlace, selectedFriends);
+      unconfirmed.current = null;
     } catch (error) {
       logError('Error al enviar solicitud de raite', error);
       throw error;
