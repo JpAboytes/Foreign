@@ -190,6 +190,33 @@ describe('Solicitar universidad', () => {
     expect(mockSend).toHaveBeenCalledTimes(1);
   });
 
+  // Primer intento: la solicitud llega, pero se pierde la respuesta. Al reintentar, la base dice que ya hay una abierta.
+  const retryAfterLostAnswer = async (opened: () => Promise<any>) => {
+    mockLatest.mockResolvedValue(previous);
+    mockSubmit.mockRejectedValueOnce(new Error('red')).mockResolvedValueOnce({ status: 'already_open' });
+    await mount();
+    await press('request-without-email');
+    await press('request-submit');
+    expect(mockUpdate).not.toHaveBeenCalled();
+    mockLatest.mockImplementation(opened);
+    await act(async () => { await alert.mock.calls[0][2][1].onPress(); });
+  };
+
+  it('si se perdió la respuesta al mandarla, al reintentar también guarda el nombre en el perfil', async () => {
+    await retryAfterLostAnswer(async () => ({ ...previous, status: 'in_review', email: null }));
+    expect(mockUpdate).toHaveBeenCalledWith('u1', { university: 'Universidad Costa Azul' });
+    expect(mockRouter.dismissTo).toHaveBeenCalledWith('/extra/universityRequest');
+  });
+
+  it.each<[string, () => Promise<any>]>([
+    ['es de otra universidad', async () => ({ ...previous, status: 'in_review', name: 'Instituto Norte' })],
+    ['no se pudo leer', async () => { throw new Error('red'); }],
+  ])('si la solicitud abierta %s, no toca el perfil y abre Tu solicitud', async (_case, opened) => {
+    await retryAfterLostAnswer(opened);
+    expect(mockUpdate).not.toHaveBeenCalled();
+    expect(mockRouter.dismissTo).toHaveBeenCalledWith('/extra/universityRequest');
+  });
+
   it('si el campus ya existe ofrece verificar ese correo', async () => {
     mockLatest.mockResolvedValue({ ...previous, email: 'ana@cetys.edu.mx' });
     mockSubmit.mockResolvedValue({ status: 'campus_exists', campusId: 'c1', university: 'CETYS' });
