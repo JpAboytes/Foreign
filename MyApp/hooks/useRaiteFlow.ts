@@ -21,6 +21,18 @@ export type FriendRaiteRequest = {
 const alertRequestGone = () =>
   Alert.alert('Solicitud no disponible', 'La cancelaron o ya la aceptaron.');
 
+/** Acepta la solicitud; false si la cancelaron o la aceptó alguien más. */
+const acceptOrFindMine = async (friendId: string, userId: string): Promise<boolean> => {
+  try {
+    await acceptRaiteRequest(friendId);
+    return true;
+  } catch (error) {
+    // P0002: ya no está pendiente. Pudo aceptarla esta persona en un intento cuya respuesta se perdió.
+    if ((error as { code?: string })?.code !== 'P0002') throw error;
+    return (await getRaiteRequest(friendId))?.acceptedBy === userId;
+  }
+};
+
 /** Flujo completo de "Pedir Raite" (enviar, cancelar, recibir y aceptar solicitudes). */
 export function useRaiteFlow(
   currentUserId: string | null,
@@ -215,7 +227,11 @@ export function useRaiteFlow(
     if (!selectedFriendRaite || !currentUserId) return;
 
     try {
-      await acceptRaiteRequest(selectedFriendRaite.friendId);
+      if (!(await acceptOrFindMine(selectedFriendRaite.friendId, currentUserId))) {
+        rejectRaiteAlert();
+        alertRequestGone();
+        return;
+      }
 
       // Cerrar modal
       setRaiteAlertModalVisible(false);
@@ -224,12 +240,6 @@ export function useRaiteFlow(
       // Navegar al chat
       router.push(`/extra/chat?friendId=${selectedFriendRaite.friendId}&friendName=${encodeURIComponent(selectedFriendRaite.friendName)}`);
     } catch (error) {
-      // P0002: la cancelaron o ya la aceptaron.
-      if ((error as { code?: string })?.code === 'P0002') {
-        rejectRaiteAlert();
-        alertRequestGone();
-        return;
-      }
       logError('Error al aceptar raite', error);
       Alert.alert('Error', 'No se pudo aceptar la solicitud.');
     }

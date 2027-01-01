@@ -6,6 +6,7 @@ import { useRaiteFlow } from '../useRaiteFlow';
 
 const mockAccept = jest.fn<(id: string) => Promise<void>>();
 const mockGetRaiteRequest = jest.fn<(id: string) => Promise<unknown>>();
+const mockPush = jest.fn();
 let mockParams: Record<string, string> = {};
 
 jest.mock('../../services/raiteService', () => ({
@@ -17,7 +18,7 @@ jest.mock('../../services/monitoring', () => ({ logError: jest.fn() }));
 jest.mock('../../context/RaiteContext', () => ({ useRaite: () => ({ setHasActiveRaiteRequest: jest.fn() }) }));
 // Como el router: los parámetros son un objeto nuevo en cada render.
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ push: jest.fn() }),
+  useRouter: () => ({ push: mockPush }),
   useLocalSearchParams: () => ({ ...mockParams }),
 }));
 
@@ -41,6 +42,7 @@ const show = async (params: Record<string, string>, location: typeof HERE | null
 beforeEach(() => {
   jest.useFakeTimers();
   mockAccept.mockReset();
+  mockPush.mockReset();
   jest.spyOn(Alert, 'alert').mockReset().mockImplementation(() => {});
   mockGetRaiteRequest.mockReset();
   mockGetRaiteRequest.mockResolvedValue({ requesterId: 'ana', requesterName: 'Ana', to: HERE, status: 'pending' });
@@ -81,9 +83,40 @@ describe('useRaiteFlow', () => {
     await act(async () => flow.handleAcceptRaite());
     expect(flow.raiteAlertModalVisible).toBe(true);
     mockAccept.mockRejectedValue({ code: 'P0002' });
+    mockGetRaiteRequest.mockResolvedValue(null);
     await act(async () => flow.handleAcceptRaite());
     expect(Alert.alert).toHaveBeenLastCalledWith('Solicitud no disponible', expect.any(String));
     expect(flow).toMatchObject({ raiteAlertModalVisible: false, selectedFriendRaite: null, busy: false });
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  describe('si la solicitud ya no está pendiente al aceptarla', () => {
+    beforeEach(async () => {
+      await show({ showRaiteRequest: 'ana', fromUserId: 'ana', openedAt: '1' });
+      mockAccept.mockRejectedValue({ code: 'P0002' });
+    });
+
+    it('abre el chat cuando un intento anterior sí la aceptó', async () => {
+      mockGetRaiteRequest.mockResolvedValue({ requesterId: 'ana', status: 'accepted', acceptedBy: 'yo' });
+      await act(async () => flow.handleAcceptRaite());
+      expect(mockPush).toHaveBeenCalledWith('/extra/chat?friendId=ana&friendName=Ana');
+      expect(flow.raiteAlertModalVisible).toBe(false);
+      expect(Alert.alert).not.toHaveBeenCalled();
+    });
+
+    it('avisa cuando la aceptó otra persona', async () => {
+      mockGetRaiteRequest.mockResolvedValue({ requesterId: 'ana', status: 'accepted', acceptedBy: 'beto' });
+      await act(async () => flow.handleAcceptRaite());
+      expect(Alert.alert).toHaveBeenLastCalledWith('Solicitud no disponible', expect.any(String));
+      expect(mockPush).not.toHaveBeenCalled();
+    });
+
+    it('deja la alerta para reintentar cuando no se pudo comprobar', async () => {
+      mockGetRaiteRequest.mockRejectedValue(new Error('sin red'));
+      await act(async () => flow.handleAcceptRaite());
+      expect(Alert.alert).toHaveBeenLastCalledWith('Error', 'No se pudo aceptar la solicitud.');
+      expect(flow.raiteAlertModalVisible).toBe(true);
+    });
   });
 
   it('«Pedir raite» desde Raites espera la ubicación y empieza una sola vez por toque', async () => {
