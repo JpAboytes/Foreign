@@ -260,11 +260,12 @@ export const createAnswer = async (
 };
 
 // Dar o quitar like a una respuesta. La notificación la crea un trigger.
+// Si ya lo tenía, un intento anterior sí llegó y solo se perdió la respuesta: quedó como se pidió.
 export const toggleAnswerLike = async (answerId: string, userId: string, isLiked: boolean): Promise<void> => {
   const { error } = isLiked
     ? await supabase.from('forum_answer_likes').delete().eq('answer_id', answerId).eq('user_id', userId)
     : await supabase.from('forum_answer_likes').insert({ answer_id: answerId, user_id: userId });
-  if (error) throw error;
+  if (error && !(!isLiked && isAlreadySaved(error))) throw error;
 };
 
 // Comentarios de una respuesta (más recientes primero)

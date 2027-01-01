@@ -18,6 +18,7 @@ import AppText from '../../components/ui/AppText';
 import Card from '../../components/ui/Card';
 import CardListSkeleton from '../../components/ui/CardListSkeleton';
 import MessageBar from '../../components/ui/MessageBar';
+import { Alert } from '../../utils/alerts';
 import { formatTimeAgo } from '../../utils/formatters';
 import { logError } from '../../services/monitoring';
 import { colors, radius, spacing, touchTarget } from '../../theme';
@@ -60,6 +61,7 @@ export default function AnswerDetailScreen() {
       setIsLiked(!isLiked);
     } catch (error) {
       logError('Error al dar like a la respuesta', error);
+      Alert.alert('No se guardó tu «me gusta»', 'Revisa tu conexión e inténtalo de nuevo.');
     }
   };
 

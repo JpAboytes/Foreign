@@ -258,6 +258,11 @@ describe('forumService', () => {
       expect(callsOf('insert')).toHaveLength(0);
     });
 
+    it('toggleAnswerLike: si el like ya había llegado en un intento anterior, no es un error', async () => {
+      mockResult = { data: null, error: { code: '23505', message: 'duplicate key' } };
+      await expect(toggleAnswerLike('a1', 'u1', false)).resolves.toBeUndefined();
+    });
+
     it.each([true, false])('toggleAnswerLike lanza en error (isLiked=%s)', async (liked) => {
       mockResult = { data: null, error: err };
       await expect(toggleAnswerLike('a1', 'u1', liked)).rejects.toEqual(err);
