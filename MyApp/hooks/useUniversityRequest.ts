@@ -150,7 +150,12 @@ export function useUniversityRequest({ initial, onInReview, onCampusExists, onFa
         email,
       });
       if (result.status === 'in_review') await sent();
-      else if (result.status === 'already_open') onInReview();
+      else if (result.status === 'already_open') {
+        // Si es la misma, llegó en un intento cuya respuesta se perdió: al perfil todavía le falta el nombre.
+        const opened = userId ? await getMyUniversityRequest(userId).catch(() => null) : null;
+        if (opened && universityKey(opened.name) === universityKey(fields.name)) await sent();
+        else onInReview();
+      }
       else if (result.status === 'campus_exists') onCampusExists(result, email);
       else if (result.status === 'code_required' && email) {
         const status = code.canReuse(email) ? 'ok' : await code.send(email);
