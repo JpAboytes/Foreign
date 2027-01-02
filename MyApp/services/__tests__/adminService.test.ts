@@ -180,14 +180,18 @@ describe('deleteAdminItem (resto de categorías)', () => {
     mockResults.mentors = { data: null, error: err };
     await expect(deleteAdminItem('mentors', 'm1')).rejects.toBe(err);
   });
+  it('forums: borra de forum_questions por id', async () => {
+    await deleteAdminItem('forums', 'x1');
+    expect(mockCalls).toEqual([{ table: 'forum_questions', args: [['delete'], ['eq', 'id', 'x1']] }]);
+    expect(mockRemove).not.toHaveBeenCalled();
+  });
   it.each([
-    ['posts', 'posts'],
-    ['locations', 'map_locations'],
-    ['forums', 'forum_questions'],
-  ] as const)('%s: borra de %s por id', async (cat, table) => {
+    ['posts', 'posts', { user_id: 'u1', image_url: null }],
+    ['locations', 'map_locations', { created_by: 'u1', image_urls: [] }],
+  ] as const)('%s: borra de %s por id', async (cat, table, data) => {
+    mockResults[table] = { data, error: null };
     await deleteAdminItem(cat, 'x1');
-    expect(mockCalls[0].table).toBe(table);
-    expect(mockCalls[0].args.slice(0, 2)).toEqual([['delete'], ['eq', 'id', 'x1']]);
+    expect(mockCalls[1]).toEqual({ table, args: [['delete'], ['eq', 'id', 'x1']] });
     expect(mockRemove).not.toHaveBeenCalled();
   });
 

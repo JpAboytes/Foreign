@@ -42,7 +42,6 @@ import {
   createPostRecord,
   createPost,
   getPostById,
-  deletePost,
 } from '../postService';
 
 const row = (over: any = {}) => ({
@@ -240,20 +239,6 @@ describe('postService', () => {
       expect(mockRemove).toHaveBeenCalledWith('u1', ['http://x/new.jpg']);
       expect(mockTrack).toHaveBeenCalledTimes(1);
       await expect(publish()).rejects.toMatchObject({ code: '23505' });
-    });
-
-    it('deletePost borra por id, y también la foto', async () => {
-      mockResult = { data: { user_id: 'u1', image_url: 'http://x/p.jpg' }, error: null };
-      await deletePost('p1');
-      expect(mockRemove).toHaveBeenCalledWith('u1', ['http://x/p.jpg']);
-      expect(callsOf('from')).toEqual([['posts']]);
-      expect(callsOf('eq')).toEqual([['id', 'p1']]);
-    });
-
-    it('deletePost lanza en error y no toca la foto', async () => {
-      mockResult = { data: null, error: { message: 'rls' } };
-      await expect(deletePost('p1')).rejects.toEqual({ message: 'rls' });
-      expect(mockRemove).not.toHaveBeenCalled();
     });
   });
 });

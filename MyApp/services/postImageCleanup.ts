@@ -36,3 +36,34 @@ export const removePostImages = async (ownerId: string, urls: (string | null | u
     logError('Error borrando fotos de contenido eliminado', error);
   }
 };
+
+type ContentPhotos = { ownerId: string; urls: (string | null | undefined)[] };
+
+// Fotos de lo que se mandó borrar sin saber si se borró. Si al reintentar el contenido ya no está, todavía hay que quitarlas.
+const unconfirmed = new Map<string, ContentPhotos>();
+
+/**
+ * Borra una publicación o un lugar y después sus fotos. Si se pierde la respuesta pero sí se borró, no es una falla, y las
+ * fotos también se quitan. `read` devuelve null si el contenido ya no existe; `remove`, el error de la base.
+ */
+export const deleteWithPhotos = async (
+  id: string,
+  read: () => Promise<ContentPhotos | null>,
+  remove: () => PromiseLike<{ error: unknown }>
+): Promise<void> => {
+  const photos = (await read()) ?? unconfirmed.get(id);
+  if (!photos) return;
+  const { error } = await remove();
+  if (error) {
+    let current: ContentPhotos | null;
+    try {
+      current = await read();
+    } catch {
+      unconfirmed.set(id, photos);
+      throw error;
+    }
+    if (current) throw error;
+  }
+  unconfirmed.delete(id);
+  await removePostImages(photos.ownerId, photos.urls);
+};

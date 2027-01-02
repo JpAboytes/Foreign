@@ -1,7 +1,7 @@
 import { supabase } from './supabase/client';
 import { assertCleanContent, mapServerContentError } from '../utils/contentFilter';
 import { isAlreadySaved, isRejectedByDatabase } from '../utils/dbError';
-import { removePostImages } from './postImageCleanup';
+import { deleteWithPhotos, removePostImages } from './postImageCleanup';
 import { uploadImageToSupabase } from './imageService';
 import { boundingBox } from '../utils/geo';
 import type { Tables } from '../types/supabase';
@@ -157,6 +157,22 @@ export const createLocation = async (
     throw error;
   }
 };
+
+// Eliminar un lugar y sus fotos (RLS: solo quien lo agregó o un admin)
+export const deletePlace = (placeId: string): Promise<void> =>
+  deleteWithPhotos(
+    placeId,
+    async () => {
+      const { data, error } = await supabase
+        .from('map_locations')
+        .select('created_by, image_urls')
+        .eq('id', placeId)
+        .maybeSingle();
+      if (error) throw error;
+      return data && { ownerId: data.created_by, urls: data.image_urls };
+    },
+    () => supabase.from('map_locations').delete().eq('id', placeId)
+  );
 
 const fetchLocations = async (
   build: (q: ReturnType<typeof baseQuery>) => ReturnType<typeof baseQuery> = (q) => q
