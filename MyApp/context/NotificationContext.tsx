@@ -4,6 +4,7 @@ import { subscribeToAuthChanges } from '../services/auth';
 import {
   configureForegroundHandler,
   registerForPushNotifications,
+  silencePushWithoutSession,
 } from '../services/pushService';
 import {
   Notification,
@@ -209,12 +210,15 @@ export const NotificationProvider: React.FC<{children: React.ReactNode}> = ({ ch
         setAllNotifications([]);
         setError(null);
         setLoading(false);
+        silencePushWithoutSession().catch(error =>
+          logError('Error al apagar los push de la sesión anterior', error)
+        );
       }
     });
     return () => unsubscribe();
   }, []);
 
-  // Push: registra el token del dispositivo al iniciar sesión (el borrado ocurre en logout()).
+  // Push: registra el token del dispositivo al iniciar sesión (el borrado ocurre en logout(); si no se pudo, al quedar sin sesión se apagan).
   useEffect(() => {
     if (!userId) return;
     registerForPushNotifications(userId).catch(error =>

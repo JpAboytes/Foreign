@@ -5,6 +5,7 @@ import TestRenderer, { act } from 'react-test-renderer';
 const mockGet: any = jest.fn();
 const mockMarkRead: any = jest.fn();
 const mockMarkAll: any = jest.fn();
+const mockSilence: any = jest.fn(async () => undefined);
 let authCb: any;
 
 jest.mock('../../components/PushNavigation', () => () => null);
@@ -17,6 +18,7 @@ jest.mock('../../services/auth', () => ({
 jest.mock('../../services/pushService', () => ({
   configureForegroundHandler: jest.fn(),
   registerForPushNotifications: () => Promise.resolve(),
+  silencePushWithoutSession: () => mockSilence(),
 }));
 jest.mock('../../services/notificationService', () => ({
   getNotifications: (...a: any[]) => mockGet(...a),
@@ -66,6 +68,14 @@ describe('NotificationContext: error y reintento', () => {
     });
     expect(ref.current!.error).toBeNull();
     expect(ref.current!.notifications).toHaveLength(1);
+  });
+
+  it('al quedar sin sesión apaga los push que no se pudieron borrar', async () => {
+    mockGet.mockResolvedValue([]);
+    await mount();
+    expect(mockSilence).not.toHaveBeenCalled();
+    await act(async () => authCb(null));
+    expect(mockSilence).toHaveBeenCalledTimes(1);
   });
 
   it('los raites que aceptaron personas distintas van separados y se leen por separado', async () => {

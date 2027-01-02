@@ -17,8 +17,12 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
     removeItem: async (key: string) => void mockStorage.delete(key),
   },
 }));
+const mockGetSession: any = jest.fn();
+const mockAutoRegistration: any = jest.fn();
+const mockUnregisterDevice: any = jest.fn();
 jest.mock('../supabase/client', () => ({
   supabase: {
+    auth: { getSession: () => mockGetSession() },
     from: () => ({
       upsert: (...a: any[]) => mockUpsert(...a),
       delete: () => ({ eq: (...a: any[]) => mockDeleteEq(...a) }),
@@ -34,6 +38,8 @@ jest.mock('expo-notifications', () => ({
   getExpoPushTokenAsync: (...a: any[]) => mockGetToken(...a),
   setNotificationChannelAsync: jest.fn(async () => undefined),
   setNotificationHandler: jest.fn(),
+  setAutoServerRegistrationEnabledAsync: (...a: any[]) => mockAutoRegistration(...a),
+  unregisterForNotificationsAsync: () => mockUnregisterDevice(),
   AndroidImportance: { DEFAULT: 3 },
   addNotificationReceivedListener: jest.fn(() => ({ remove: jest.fn() })),
   addNotificationResponseReceivedListener: (listener: any) => {
@@ -63,6 +69,7 @@ import {
   subscribeToPushEvents,
   registerForPushNotifications,
   unregisterPushToken,
+  silencePushWithoutSession,
   getRouteForPushData,
 } from '../pushService';
 
@@ -169,6 +176,68 @@ describe('unregisterPushToken', () => {
       await (require('../pushService') as typeof import('../pushService')).unregisterPushToken();
     });
     expect(mockDeleteEq).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('silencePushWithoutSession', () => {
+  const calls: string[] = [];
+  beforeEach(async () => {
+    calls.length = 0;
+    mockStorage.clear();
+    mockGetSession.mockResolvedValue({ data: { session: null }, error: null });
+    mockAutoRegistration.mockImplementation(async (on: boolean) => void calls.push(`auto:${on}`));
+    mockUnregisterDevice.mockImplementation(async () => void calls.push('apagar'));
+    await registerForPushNotifications('user-1');
+  });
+
+  it('si al salir no se pudo borrar el token, apaga los push del teléfono una sola vez', async () => {
+    mockDeleteEq.mockResolvedValueOnce({ error: { message: 'sin red' } });
+    await unregisterPushToken();
+    await silencePushWithoutSession();
+    await silencePushWithoutSession();
+    expect(calls).toEqual(['auto:false', 'apagar']);
+    expect(mockStorage.size).toBe(0);
+  });
+
+  it('no hace nada si el token sí se borró al salir', async () => {
+    await unregisterPushToken();
+    await silencePushWithoutSession();
+    expect(calls).toEqual([]);
+  });
+
+  it.each([
+    ['todavía hay sesión', { data: { session: { user: { id: 'user-1' } } }, error: null }],
+    ['la sesión vencida sigue guardada y no hay red', { data: { session: null }, error: { message: 'sin red' } }],
+  ])('no los apaga si %s', async (_name, session) => {
+    mockGetSession.mockResolvedValue(session);
+    await silencePushWithoutSession();
+    expect(calls).toEqual([]);
+    expect(mockStorage.size).toBe(1);
+  });
+
+  it('si no se pudo, lo intenta otra vez al abrir la app', async () => {
+    mockUnregisterDevice.mockRejectedValueOnce(new Error('sin red'));
+    await silencePushWithoutSession();
+    expect(mockStorage.size).toBe(1);
+    await jest.isolateModulesAsync(async () => {
+      await (require('../pushService') as typeof import('../pushService')).silencePushWithoutSession();
+    });
+    expect(calls).toEqual(['auto:false', 'auto:false', 'apagar']);
+    expect(mockStorage.size).toBe(0);
+  });
+
+  it('quien entra mientras se apagan se registra después, y conserva su token', async () => {
+    let finish!: () => void;
+    mockUnregisterDevice.mockImplementationOnce(() => new Promise<void>((resolve) => (finish = () => resolve())));
+    mockGetToken.mockClear();
+    const silenced = silencePushWithoutSession();
+    const registered = registerForPushNotifications('user-2');
+    await new Promise<void>((resolve) => setImmediate(() => resolve()));
+    expect(mockGetToken).not.toHaveBeenCalled();
+    finish();
+    await Promise.all([silenced, registered]);
+    expect(mockUpsert).toHaveBeenLastCalledWith(expect.objectContaining({ user_id: 'user-2' }), { onConflict: 'token' });
+    expect(mockStorage.size).toBe(1);
   });
 });
 
