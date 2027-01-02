@@ -29,7 +29,7 @@ jest.mock('../supabase/client', () => ({
 
 import {
   sendRaiteRequest, cancelRaiteRequest, getRaiteRequest, acceptRaiteRequest,
-  getPendingRaitesForMe, subscribeToRaitesForMe,
+  getPendingRaitesForMe, subscribeToRaitesForMe, wasRaiteRequestSent,
 } from '../raiteService';
 
 const row = {
@@ -77,6 +77,30 @@ describe('sendRaiteRequest', () => {
   it('lanza si falla el insert', async () => {
     mockResults.raite_requests = { data: null, error: { message: 'x' } };
     await expect(sendRaiteRequest('u1', null, { latitude: 3, longitude: 4 }, [])).rejects.toEqual({ message: 'x' });
+  });
+});
+
+describe('wasRaiteRequestSent', () => {
+  const to = { latitude: 3, longitude: 4 };
+
+  it('busca la solicitud propia con ese destino y exactamente esos amigos, aceptada o no', async () => {
+    mockResults.raite_requests = { data: { requester_id: 'u1' }, error: null };
+    expect(await wasRaiteRequestSent('u1', to, ['f1', 'f2'])).toBe(true);
+    expect(mockCalls[0].args).toEqual([
+      ['select', 'requester_id'],
+      ['eq', 'requester_id', 'u1'],
+      ['eq', 'to_lat', 3],
+      ['eq', 'to_lng', 4],
+      ['contains', 'recipients', ['f1', 'f2']],
+      ['containedBy', 'recipients', ['f1', 'f2']],
+      ['maybeSingle'],
+    ]);
+  });
+  it('false si no está y lanza si no se pudo comprobar', async () => {
+    mockResults.raite_requests = { data: null, error: null };
+    expect(await wasRaiteRequestSent('u1', to, ['f1'])).toBe(false);
+    mockResults.raite_requests = { data: null, error: new Error('x') };
+    await expect(wasRaiteRequestSent('u1', to, ['f1'])).rejects.toThrow('x');
   });
 });
 
