@@ -1,8 +1,10 @@
 // Borra la cuenta del usuario que la invoca: objetos de Storage (avatars, post-images, housing-photos y plan-photos,
 // carpeta <uid>/) y después auth.users (el resto de los datos cae en cascada).
 // verify_jwt activo (valor por defecto al desplegar; no usar --no-verify-jwt).
-// El user_id sale SIEMPRE del JWT; el cuerpo de la petición se ignora.
+// El user_id sale SIEMPRE del JWT; del cuerpo solo se toma `apple_authorization_code`, para revocar el acceso de Apple.
+// Que falle la revocación nunca impide borrar la cuenta: se responde `apple: 'manual'` y la app explica cómo quitarlo.
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
+import { exchangeCode, readAppleConfig, revokeToken } from './apple.ts';
 
 const BUCKETS = ['avatars', 'post-images', 'housing-photos', 'plan-photos'];
 const PAGE = 100;
@@ -66,6 +68,23 @@ Deno.serve(async (req) => {
   const uid = userData?.user?.id;
   if (userError || !uid) return json({ error: 'Sesión inválida' }, 401);
 
+  const appleIdentity = userData.user.identities?.find((i) => i.provider === 'apple');
+  const appleUserId = appleIdentity?.identity_data?.sub;
+  const appleConfig = readAppleConfig((name) => Deno.env.get(name));
+  let appleToken: string | null = null;
+  if (appleIdentity) {
+    const code = (await req.json().catch(() => null))?.apple_authorization_code;
+    if (!appleConfig) console.error('delete-account: faltan APPLE_TEAM_ID, APPLE_KEY_ID o APPLE_PRIVATE_KEY');
+    else if (typeof code === 'string' && code && typeof appleUserId === 'string') {
+      try {
+        // Antes de borrar, porque el código vence en 5 minutos.
+        appleToken = await exchangeCode(appleConfig, code, appleUserId);
+      } catch (e) {
+        console.error('delete-account: no se validó el código de Apple', uid, e instanceof Error ? e.message : e);
+      }
+    }
+  }
+
   try {
     // Primero Storage: si falla, la cuenta sigue intacta y el usuario puede reintentar.
     await purgeStorage(admin, uid);
@@ -76,5 +95,17 @@ Deno.serve(async (req) => {
     return json({ error: 'No se pudo eliminar la cuenta. Intenta de nuevo.' }, 500);
   }
 
-  return json({ ok: true });
+  if (!appleIdentity) return json({ ok: true });
+
+  // Después de borrar: si el borrado falla, el acceso con Apple sigue sirviendo para reintentar.
+  let revoked = false;
+  if (appleConfig && appleToken) {
+    try {
+      await revokeToken(appleConfig, appleToken);
+      revoked = true;
+    } catch (e) {
+      console.error('delete-account: no se revocó el acceso de Apple', uid, e instanceof Error ? e.message : e);
+    }
+  }
+  return json({ ok: true, apple: revoked ? 'revoked' : 'manual' });
 });

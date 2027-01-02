@@ -20,7 +20,10 @@ jest.mock('react-native-safe-area-context', () => ({
 }));
 jest.mock('../ui/Skeleton', () => ({ __esModule: true, default: () => null, SkeletonGroup: () => null }));
 jest.mock('../../services/monitoring', () => ({ logError: jest.fn() }));
-jest.mock('../../services/auth', () => ({ getCurrentUser: () => mockUser() }));
+jest.mock('../../services/auth', () => ({
+  getCurrentUser: () => mockUser(),
+  AppleConfirmationCanceledError: class extends Error {},
+}));
 jest.mock('../../services/settingsService', () => ({
   getNotificationsEnabled: async () => true,
   setNotificationsEnabled: (...args: any[]) => mockSaveNotifications(...args),
@@ -31,6 +34,7 @@ jest.mock('../../services/settingsService', () => ({
 }));
 
 import { Alert } from '../../utils/alerts';
+import { AppleConfirmationCanceledError } from '../../services/auth';
 import SettingsScreen from '../../app/(drawer)/settings/index';
 import ErrorState from '../common/ErrorState';
 
@@ -44,7 +48,7 @@ beforeEach(() => {
   mockDiscoverable.mockReset().mockResolvedValue(false);
   mockSaveDiscoverable.mockReset().mockResolvedValue(undefined);
   mockSaveNotifications.mockReset().mockResolvedValue(undefined);
-  mockDelete.mockReset().mockResolvedValue(undefined);
+  mockDelete.mockReset().mockResolvedValue({ appleAccessRemains: false });
 });
 
 describe('Configuración', () => {
@@ -89,7 +93,25 @@ describe('Configuración', () => {
     expect(all('settings-delete-confirm')[0].props.disabled).toBe(true);
     await act(async () => { all('settings-delete-password')[0].props.onChangeText('secreta'); });
     await act(async () => { all('settings-delete-confirm')[0].props.onPress(); });
-    expect(mockDelete).toHaveBeenCalledWith('secreta');
+    expect(mockDelete).toHaveBeenCalledWith('secreta', { skipApple: false });
     expect(mockReplace).toHaveBeenCalledWith('/login');
+  });
+
+  it('si cancela con Apple lo explica, y al insistir borra y dice cómo quitar el acceso', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    alert.mockClear();
+    mockDelete
+      .mockRejectedValueOnce(new AppleConfirmationCanceledError())
+      .mockResolvedValueOnce({ appleAccessRemains: true });
+    await mount();
+    await act(async () => { all('settings-delete-account')[0].props.onPress(); });
+    await act(async () => { all('settings-delete-password')[0].props.onChangeText('secreta'); });
+    await act(async () => { all('settings-delete-confirm')[0].props.onPress(); });
+    expect(mockReplace).not.toHaveBeenCalled();
+    expect(JSON.stringify(tree.toJSON())).toContain('No confirmaste con Apple');
+    await act(async () => { all('settings-delete-confirm')[0].props.onPress(); });
+    expect(mockDelete).toHaveBeenLastCalledWith('secreta', { skipApple: true });
+    expect(mockReplace).toHaveBeenCalledWith('/login');
+    expect(alert).toHaveBeenCalledWith('Tu cuenta se eliminó', expect.stringContaining('Iniciar sesión con Apple'));
   });
 });

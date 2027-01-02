@@ -210,6 +210,27 @@ export const signInWithApple = async (): Promise<AuthUser | null> => {
   return data.user;
 };
 
+export class AppleConfirmationCanceledError extends Error {
+  constructor() {
+    super('No confirmaste con Apple.');
+    this.name = 'AppleConfirmationCanceledError';
+  }
+}
+
+// Código de un solo uso con el que el servidor revoca el acceso de Apple al borrar la cuenta.
+// null si no se puede pedir (Android o falla de Apple): la cuenta se borra igual.
+export const getAppleRevocationCode = async (): Promise<string | null> => {
+  try {
+    if (!(await isAppleSignInAvailable())) return null;
+    const { authorizationCode } = await AppleAuthentication.signInAsync();
+    return authorizationCode;
+  } catch (error: any) {
+    if (error?.code === 'ERR_REQUEST_CANCELED') throw new AppleConfirmationCanceledError();
+    logError('No se pudo confirmar con Apple antes de borrar la cuenta', error);
+    return null;
+  }
+};
+
 // Registra que el usuario autenticado aceptó los términos vigentes (altas con Google/Apple,
 // o cuentas existentes que aún no aceptan). RLS (profiles_update) limita la escritura a su perfil.
 export const acceptTerms = async (userId: string): Promise<void> => {

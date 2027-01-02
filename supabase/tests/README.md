@@ -123,6 +123,15 @@ set -a; eval "$(npx supabase@2.122.1 status -o env)"; set +a   # API_URL, ANON_K
 node --test supabase/tests/integration/borrado_cuenta.test.mjs
 ```
 
+## Edge Functions: revocar el acceso de Apple
+
+`supabase/tests/functions/apple_revocar.test.mjs` prueba `delete-account/apple.ts` con Apple simulado: firma del secreto, código de
+otra cuenta y errores. Sí está en CI. No prueba la llave real ni al Apple real: eso necesita un iPhone.
+
+```bash
+node --test supabase/tests/functions/*.test.mjs   # Node 22.18 o más nuevo
+```
+
 ## CI
 
 El job `db-tests` de `.github/workflows/ci.yml` corre en cada PR y en `main`: instala la CLI fijada

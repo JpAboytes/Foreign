@@ -67,6 +67,8 @@ import {
   GOOGLE_CONFIG,
   signInWithApple,
   isAppleSignInAvailable,
+  getAppleRevocationCode,
+  AppleConfirmationCanceledError,
   logout,
   getCurrentUser,
   subscribeToAuthChanges,
@@ -225,6 +227,29 @@ describe('isAppleSignInAvailable', () => {
   it('en iOS devuelve lo que diga Apple', async () => {
     mockAppleAvailable.mockResolvedValue(true);
     await expect(isAppleSignInAvailable()).resolves.toBe(true);
+  });
+});
+
+describe('getAppleRevocationCode', () => {
+  it('devuelve el código, sin iniciar otra sesión', async () => {
+    mockAppleAvailable.mockResolvedValue(true);
+    mockAppleSignIn.mockResolvedValue({ authorizationCode: 'codigo' });
+    await expect(getAppleRevocationCode()).resolves.toBe('codigo');
+    expect(mockSignInWithIdToken).not.toHaveBeenCalled();
+  });
+
+  it('en Android no lo pide', async () => {
+    mockOS = 'android';
+    await expect(getAppleRevocationCode()).resolves.toBeNull();
+    expect(mockAppleSignIn).not.toHaveBeenCalled();
+  });
+
+  it('distingue cancelar de una falla de Apple', async () => {
+    mockAppleAvailable.mockResolvedValue(true);
+    mockAppleSignIn.mockRejectedValueOnce({ code: 'ERR_REQUEST_CANCELED' });
+    await expect(getAppleRevocationCode()).rejects.toBeInstanceOf(AppleConfirmationCanceledError);
+    mockAppleSignIn.mockRejectedValueOnce({ code: 'ERR_REQUEST_FAILED' });
+    await expect(getAppleRevocationCode()).resolves.toBeNull();
   });
 });
 
