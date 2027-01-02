@@ -15,6 +15,9 @@
     "setupFiles": [
       "<rootDir>/jest.setup.js"
     ],
+    "setupFilesAfterEnv": [
+      "<rootDir>/jest.setupAfterEnv.js"
+    ],
     "modulePaths": [
       "<rootDir>/node_modules"
     ]
