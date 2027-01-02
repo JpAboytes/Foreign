@@ -43,6 +43,7 @@ export default function AnswerDetailScreen() {
     reloadComments,
     refresh: onRefresh,
     loadComments,
+    hideAuthor,
   } = useAnswerDetail(answerId as string | undefined, user?.id);
 
   // La notificación al autor de la respuesta la crea un trigger en la base de datos.
@@ -76,7 +77,8 @@ export default function AnswerDetailScreen() {
           targetType="user"
           targetId={item.user.id}
           reportTitle="Reportar al autor del comentario"
-          onBlocked={loadComments}
+          // Si también escribió la respuesta, se regresa: tampoco se quiere ver.
+          onBlocked={(id) => (id === answer?.userId ? router.back() : hideAuthor(id))}
           size={20}
         />
       </AuthorRow>

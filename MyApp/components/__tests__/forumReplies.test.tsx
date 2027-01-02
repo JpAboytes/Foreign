@@ -2,8 +2,9 @@ import React from 'react';
 import { describe, it, expect, beforeEach, afterEach, jest } from '@jest/globals';
 import TestRenderer, { act } from 'react-test-renderer';
 
+const mockBack: any = jest.fn();
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ push: jest.fn(), back: jest.fn() }),
+  useRouter: () => ({ push: jest.fn(), back: () => mockBack() }),
   useLocalSearchParams: () => ({ questionId: 'q1', answerId: 'a1' }),
   useFocusEffect: () => {},
 }));
@@ -28,16 +29,19 @@ jest.mock('../../services/forumService', () => ({
   toggleAnswerLike: (...a: any[]) => mockLike(...a),
 }));
 const mockReload: any = jest.fn();
+const mockHide: any = jest.fn();
 const mockAuthor = { id: 'u2', name: 'Ana', photo: '' };
+const mockReplies = ['u2', 'u3'].map((id) => ({ id: `r${id}`, userId: id, content: 'x', user: { ...mockAuthor, id } }));
 jest.mock('../../hooks/useQuestionDetail', () => ({
-  useQuestionDetail: () => ({ question: { id: 'q1', title: '¿?', user: mockAuthor }, answers: [], loadAnswers: mockReload }),
+  useQuestionDetail: () => ({ question: { id: 'q1', title: '¿?', user: mockAuthor }, answers: mockReplies, loadAnswers: mockReload, hideAuthor: mockHide }),
 }));
 jest.mock('../../hooks/useAnswerDetail', () => ({
-  useAnswerDetail: () => ({ answer: { id: 'a1', userId: 'u2', content: 'x', likes: 0, user: mockAuthor }, comments: [], loadComments: mockReload, isLiked: false, setIsLiked: mockSetLiked, setAnswer: mockSetAnswer }),
+  useAnswerDetail: () => ({ answer: { id: 'a1', userId: 'u2', content: 'x', likes: 0, user: mockAuthor }, comments: mockReplies, loadComments: mockReload, hideAuthor: mockHide, isLiked: false, setIsLiked: mockSetLiked, setAnswer: mockSetAnswer }),
 }));
 
 import AnswerDetailScreen from '../../app/extra/answerDetail';
 import QuestionDetailScreen from '../../app/extra/questionDetail';
+import ModerationActions from '../moderation/ModerationActions';
 import MessageBar from '../ui/MessageBar';
 import { ObjectionableContentError } from '../../utils/contentFilter';
 
@@ -65,6 +69,24 @@ describe.each([
     const bar = () => mounted!.root.findByType(MessageBar).props;
     return { bar, type: (text: string) => act(() => bar().onChangeText(text)) };
   };
+
+  it('al bloquear quita lo de esa persona, y regresa si también escribió lo que se está viendo', async () => {
+    await open();
+    const block = (authorId: string) =>
+      act(() =>
+        mounted!.root
+          .findAllByType(ModerationActions)
+          .filter(({ props }) => props.authorId === authorId)
+          .at(-1)!
+          .props.onBlocked(authorId)
+      );
+    block('u3');
+    expect(mockHide.mock.calls).toEqual([['u3']]);
+    expect(mockBack).not.toHaveBeenCalled();
+    block('u2');
+    expect(mockHide).toHaveBeenCalledTimes(1);
+    expect(mockBack).toHaveBeenCalledTimes(1);
+  });
 
   it('un doble toque la envía una sola vez', async () => {
     let finish: (id: string) => void = () => {};

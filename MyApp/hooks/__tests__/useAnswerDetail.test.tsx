@@ -119,4 +119,39 @@ describe('useAnswerDetail', () => {
     expect(ref.current!.comments).toEqual([{ id: 'nuevo' }]);
     expect(ref.current!.commentsError).toBeNull();
   });
+
+  it('sin la lista de bloqueados no muestra nada sin filtrar: avisa y deja reintentar', async () => {
+    mockAnswer.mockResolvedValue({ id: 'x' });
+    mockComments.mockResolvedValue([{ id: 'v1', user: { id: 'b1' } }]);
+    mockBlocked.mockRejectedValue(new Error('sin red'));
+    const { ref, done } = mount();
+    await done;
+    await act(async () => {
+      await ref.current!.loadComments();
+    });
+    expect(ref.current!.comments).toEqual([]);
+    expect(ref.current!.commentsError).toBe('No pudimos cargar los comentarios.');
+
+    mockBlocked.mockResolvedValue(['b1']);
+    mockComments.mockResolvedValue([]);
+    await act(async () => {
+      ref.current!.reloadComments();
+    });
+    expect(ref.current!.commentsError).toBeNull();
+    expect(mockComments).toHaveBeenLastCalledWith('a1', ['b1']);
+  });
+
+  it('al bloquear quita lo de esa persona aunque la lista no se pueda volver a leer', async () => {
+    mockAnswer.mockResolvedValue({ id: 'x' });
+    mockComments.mockResolvedValueOnce([{ id: 'v1', user: { id: 'b1' } }, { id: 'v2', user: { id: 'u2' } }]);
+    const { ref, done } = mount();
+    await done;
+    expect(ref.current!.comments).toHaveLength(2);
+
+    mockComments.mockRejectedValue(new Error('sin red'));
+    await act(async () => {
+      ref.current!.hideAuthor('b1');
+    });
+    expect(ref.current!.comments).toEqual([{ id: 'v2', user: { id: 'u2' } }]);
+  });
 });
