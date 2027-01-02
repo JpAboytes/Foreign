@@ -6,7 +6,11 @@ import TestRenderer, { act } from 'react-test-renderer';
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 const mockParams: { friendId: string; friendName?: string; draft?: string } = { friendId: 'diego', friendName: 'Diego' };
+// Como el de verdad: corre al tomar el foco y, con la pantalla a la vista, cada vez que cambia el efecto.
+let mockFocused = true;
 jest.mock('expo-router', () => ({
+  useFocusEffect: (effect: () => void) =>
+    require('react').useEffect(() => (mockFocused ? effect() : undefined), [effect, mockFocused]),
   useRouter: () => ({ back: jest.fn() }),
   useLocalSearchParams: () => mockParams,
 }));
@@ -19,7 +23,11 @@ jest.mock('../../hooks/useModeration', () => ({
 jest.mock('../../services/moderationService', () => ({ excludeBlocked: (items: unknown[]) => items }));
 let mockProfile: { name: string; photo?: string } | null = null;
 jest.mock('../../services/userService', () => ({ getUserProfile: () => Promise.resolve(mockProfile) }));
-jest.mock('../../services/notificationService', () => ({ markChatNotificationsRead: () => Promise.resolve() }));
+const mockMarkNotifications = jest.fn<(...args: unknown[]) => Promise<void>>();
+const mockMarkMessages = jest.fn<(...args: unknown[]) => Promise<void>>();
+jest.mock('../../services/notificationService', () => ({
+  markChatNotificationsRead: (...args: unknown[]) => mockMarkNotifications(...args),
+}));
 jest.mock('../ui/Skeleton', () => ({ __esModule: true, default: () => null, SkeletonGroup: () => null }));
 
 const mockSend = jest.fn<(...args: unknown[]) => Promise<void>>();
@@ -29,7 +37,7 @@ jest.mock('../../services/chatService', () => ({
   MAX_MESSAGE: 4000,
   sendMessage: (...args: unknown[]) => mockSend(...args),
   getOrCreateDirectSession: jest.fn(),
-  markMessagesAsRead: () => Promise.resolve(),
+  markMessagesAsRead: (...args: unknown[]) => mockMarkMessages(...args),
 }));
 
 const INITIAL = [
@@ -57,6 +65,9 @@ let tree: TestRenderer.ReactTestRenderer;
 beforeEach(async () => {
   mockIds = 0;
   mockMessages = INITIAL;
+  mockFocused = true;
+  mockMarkMessages.mockReset().mockResolvedValue(undefined);
+  mockMarkNotifications.mockReset().mockResolvedValue(undefined);
   mockSend.mockReset().mockResolvedValue(undefined);
   await act(async () => {
     tree = TestRenderer.create(<ChatScreen />);
@@ -163,6 +174,27 @@ describe('pantalla de chat', () => {
     await act(async () => fail(new Error('sin red')));
     expect(alert).not.toHaveBeenCalled();
     expect(input()).toBe('');
+  });
+
+  it('marca como leído lo que llega con el chat a la vista', async () => {
+    expect(mockMarkMessages.mock.calls).toEqual([['s1', 'yo']]);
+    expect(mockMarkNotifications.mock.calls).toEqual([['yo', 's1']]);
+    mockMessages = [...INITIAL, { id: '3', from: 'diego', text: '¿Vienes?', timestamp: Date.now() }];
+    await act(async () => tree.update(<ChatScreen />));
+    expect(mockMarkMessages).toHaveBeenCalledTimes(2);
+    expect(mockMarkNotifications).toHaveBeenCalledTimes(2);
+  });
+
+  it('debajo de otra pantalla no da por leído lo que llega; al volver, sí', async () => {
+    mockFocused = false;
+    mockMessages = [...INITIAL, { id: '3', from: 'diego', text: '¿Vienes?', timestamp: Date.now() }];
+    await act(async () => tree.update(<ChatScreen />));
+    expect(mockMarkMessages).toHaveBeenCalledTimes(1);
+    expect(mockMarkNotifications).toHaveBeenCalledTimes(1);
+    mockFocused = true;
+    await act(async () => tree.update(<ChatScreen />));
+    expect(mockMarkMessages).toHaveBeenCalledTimes(2);
+    expect(mockMarkNotifications).toHaveBeenCalledTimes(2);
   });
 
   it('no deja escribir más de lo que acepta la base', () => {

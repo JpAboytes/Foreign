@@ -1,8 +1,8 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useCallback, useState, useEffect, useMemo, useRef } from 'react';
 import { FlatList, KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
 import { Alert } from '../../utils/alerts';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useAuth } from '../../hooks/useAuth';
 import { getUserProfile, type UserProfile } from '../../services/userService';
 import {
@@ -122,13 +122,17 @@ export default function ChatScreen() {
     });
   }, [messages, blockedIds]);
 
-  // Marcar como leídos los mensajes del amigo (y sus notificaciones) cuando llegan
-  const lastIncomingId = uniqueMessages.filter(m => m.from !== currentUser?.id).at(-1)?.id;
-  useEffect(() => {
-    if (!sessionId || !currentUser || !lastIncomingId) return;
-    markMessagesAsRead(sessionId, currentUser.id).catch(() => {});
-    markChatNotificationsRead(currentUser.id, sessionId).catch(() => {});
-  }, [sessionId, currentUser?.id, lastIncomingId]);
+  // Marcar como leídos los mensajes del amigo (y sus notificaciones) cuando llegan. Solo con el chat a la vista: al tocar
+  // el aviso de otra persona, este queda abierto debajo y lo que llegara se daba por leído sin haberse visto.
+  const currentUserId = currentUser?.id;
+  const lastIncomingId = uniqueMessages.filter(m => m.from !== currentUserId).at(-1)?.id;
+  useFocusEffect(
+    useCallback(() => {
+      if (!sessionId || !currentUserId || !lastIncomingId) return;
+      markMessagesAsRead(sessionId, currentUserId).catch(() => {});
+      markChatNotificationsRead(currentUserId, sessionId).catch(() => {});
+    }, [sessionId, currentUserId, lastIncomingId])
+  );
 
   // La lista va invertida para abrir en lo más nuevo: el índice 0 es el último mensaje.
   const newestFirst = useMemo(() => [...uniqueMessages].reverse(), [uniqueMessages]);
