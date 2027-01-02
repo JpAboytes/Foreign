@@ -39,6 +39,7 @@ export default function QuestionDetailScreen() {
     reloadAnswers,
     refresh: onRefresh,
     loadAnswers,
+    hideAuthor,
   } = useQuestionDetail(questionId as string | undefined, user?.id);
 
   // Obtener las respuestas (también al volver del detalle de una respuesta)
@@ -103,7 +104,8 @@ export default function QuestionDetailScreen() {
               targetType="forum_answer"
               targetId={item.id}
               reportTitle="Reportar respuesta"
-              onBlocked={loadAnswers}
+              // Si también hizo la pregunta, se regresa: tampoco se quiere ver.
+              onBlocked={(id) => (id === question?.user?.id ? router.back() : hideAuthor(id))}
             />
           </AuthorRow>
           <AppText>{item.content}</AppText>

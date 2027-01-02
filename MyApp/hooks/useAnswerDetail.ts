@@ -7,6 +7,7 @@ import { logError } from '../services/monitoring';
  * Respuesta del foro y sus comentarios.
  * - `loading`/`error`: carga de la respuesta (pantalla completa). `reload` repite ambas cargas.
  * - `commentsLoading`/`commentsError`: carga de los comentarios. `loadComments` los recarga sin estado de carga.
+ * - `hideAuthor` quita los comentarios de quien se acaba de bloquear sin esperar a la lista.
  */
 export function useAnswerDetail(answerId?: string, userId?: string) {
   const [answer, setAnswer] = useState<ForumAnswer | null>(null);
@@ -25,7 +26,8 @@ export function useAnswerDetail(answerId?: string, userId?: string) {
     if (!answerId) return;
     const request = ++lastLoad.current;
     try {
-      const blockedIds = userId ? await getBlockedIds(userId).catch(() => []) : [];
+      // Si falla, falla la carga: sin los bloqueos saldrían los comentarios de quien bloqueaste.
+      const blockedIds = userId ? await getBlockedIds(userId) : [];
       const loaded = await getAnswerComments(answerId, blockedIds);
       if (request !== lastLoad.current) return;
       setComments(loaded);
@@ -87,6 +89,14 @@ export function useAnswerDetail(answerId?: string, userId?: string) {
     loadComments();
   }, [loadComments]);
 
+  const hideAuthor = useCallback(
+    (authorId: string) => {
+      setComments((current) => current.filter((comment) => comment.user.id !== authorId));
+      void loadComments();
+    },
+    [loadComments]
+  );
+
   return {
     answer,
     setAnswer,
@@ -102,5 +112,6 @@ export function useAnswerDetail(answerId?: string, userId?: string) {
     reloadComments,
     refresh,
     loadComments,
+    hideAuthor,
   };
 }

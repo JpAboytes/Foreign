@@ -7,7 +7,8 @@ import { logError } from '../services/monitoring';
  * Pregunta del foro y sus respuestas.
  * - `loading`/`error`: carga de la pregunta (pantalla completa). `reload` repite ambas cargas.
  * - `answersLoading`/`answersError`: carga de las respuestas. `loadAnswers` las recarga sin mostrar
- *   el estado de carga (al volver a enfocar la pantalla, tras responder o bloquear); `refresh` es el pull-to-refresh.
+ *   el estado de carga (al volver a enfocar la pantalla o tras responder); `refresh` es el pull-to-refresh.
+ * - `hideAuthor` quita las respuestas de quien se acaba de bloquear sin esperar a la lista.
  */
 export function useQuestionDetail(questionId?: string, userId?: string) {
   const [question, setQuestion] = useState<ForumQuestion | null>(null);
@@ -25,7 +26,8 @@ export function useQuestionDetail(questionId?: string, userId?: string) {
     if (!questionId) return;
     const request = ++lastLoad.current;
     try {
-      const blockedIds = userId ? await getBlockedIds(userId).catch(() => []) : [];
+      // Si falla, falla la carga: sin los bloqueos saldrían las respuestas de quien bloqueaste.
+      const blockedIds = userId ? await getBlockedIds(userId) : [];
       const loaded = await getAnswers(questionId, userId, blockedIds);
       if (request !== lastLoad.current) return;
       setAnswers(loaded);
@@ -80,5 +82,13 @@ export function useQuestionDetail(questionId?: string, userId?: string) {
     loadAnswers();
   }, [loadAnswers]);
 
-  return { question, answers, loading, error, answersLoading, answersError, refreshing, reload, reloadAnswers, refresh, loadAnswers };
+  const hideAuthor = useCallback(
+    (authorId: string) => {
+      setAnswers((current) => current.filter((answer) => answer.userId !== authorId));
+      void loadAnswers();
+    },
+    [loadAnswers]
+  );
+
+  return { question, answers, loading, error, answersLoading, answersError, refreshing, reload, reloadAnswers, refresh, loadAnswers, hideAuthor };
 }
